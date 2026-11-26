@@ -10,7 +10,15 @@ async function api(path,data) {
 function textBlocks() {
   el('text').replaceChildren()
   for(const [i,t] of [...(article.paragraphs||[]),...local].entries()){
-    const p=document.createElement('p');p.textContent=t;p.dataset.index=i;el('text').append(p)
+    const p=document.createElement('p')
+    p.dataset.index=i
+    let cursor=0
+    for(const [start,length,href] of article.inlineLinks?.[i]||[]){
+      p.append(t.slice(cursor,start))
+      const a=document.createElement('a');a.textContent=t.slice(start,start+length);a.href=href;a.target='_blank';a.rel='noopener noreferrer';p.append(a)
+      cursor=start+length
+    }
+    p.append(t.slice(cursor));el('text').append(p)
     for(const img of (article.illustrations||[]).filter(x=>x.after_paragraph===i+1)){const a=document.createElement('a');a.href=img.url;a.textContent=img.alt||'查看原图';a.target='_blank';a.rel='noopener noreferrer';el('text').append(a)}
   }
 }
@@ -25,9 +33,11 @@ function render(data){
   if(!article){say('本轮文章已全部评完。');return}
   for(const id of ['title','card-title'])el(id).textContent=article.title
   for(const id of ['account','card-account'])el(id).textContent=article.account
-  el('reads').textContent=article.reads==null?'':(article.reads>=100000?'10万+':article.reads.toLocaleString('zh-CN'))+' 阅读'
-  el('original').href=article.url;el('evidence').hidden=!article.evidence;el('evidence').href=article.evidence||''
-  el('credit').textContent=article.license||'';el('body-source').hidden=!article.bodySource;el('body-source').href=article.bodySource||''
+  el('reads').textContent=article.reads==null?'':(article.readsLabel||(article.reads>=100000?'10万+':article.reads.toLocaleString('zh-CN')))+' 阅读'
+  el('original').textContent=article.linkType==='publisher'?'作者原文 ↗':'在微信原文页阅读 ↗';el('original').href=article.url;el('evidence').hidden=!article.evidence;el('evidence').href=article.evidence||''
+  el('credit').textContent=article.license||''
+  if(article.licenseUrl){const a=document.createElement('a');a.href=article.licenseUrl;a.target='_blank';a.rel='noopener noreferrer';a.textContent='许可条款';el('credit').append(' · ',a)}
+  el('body-source').hidden=!article.bodySource||article.bodySource===article.url;el('body-source').href=article.bodySource||''
   el('paste').open=el('marks').open=false;el('input').value='';el('mark').hidden=true
   textBlocks();showMarks();window.scrollTo(0,0)
 }
@@ -67,8 +77,8 @@ window.addEventListener('wheel',e=>{const hit=reached();if(hit&&atEnd&&e.deltaY>
 el('back').onclick=()=>{el('decision').hidden=true;el('paper').hidden=false;el('paper').classList.remove('drain');el('end').scrollIntoView()}
 async function vote(verdict){
   if(busy||!article)return
-  busy=true
-  try{const data=await api('reading/vote',{article:article.id,verdict});say('评价已保存。');render(data)}catch(e){say(e.message)}finally{busy=false}
+  busy=true;el('pool').disabled=true
+  try{const data=await api('reading/vote',{article:article.id,verdict});say('评价已保存。');render(data)}catch(e){say(e.message)}finally{busy=false;el('pool').disabled=false}
 }
 const card=el('card'),hint='向右喜欢 · 向左不喜欢 · 长距离左滑 AI 味太重'
 function intent(dx){return dx < -Math.min(132,card.clientWidth*.38)?'ai':dx < -42?'dislike':dx>42?'like':''}
