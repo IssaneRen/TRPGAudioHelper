@@ -16,6 +16,7 @@ const ToolboxTab = lazy(() => import("@/pages/ToolboxTab"));
 const WorldWikiTab = lazy(() => import("@/pages/WorldWikiTab"));
 const WorldWikiModulesTab = lazy(() => import("@/pages/WorldWikiModulesTab"));
 const WorldWikiModuleDetailTab = lazy(() => import("@/pages/WorldWikiModuleDetailTab"));
+const ModuleDiary = lazy(() => import("@/pages/ModuleDiary"));
 const ModuleClueReviewTab = lazy(() => import("@/pages/ModuleClueReviewTab"));
 const SoundboardTab = lazy(() => import("@/pages/SoundboardTab"));
 const BattleSimulator = lazy(() => import("@/pages/ToolboxTab/BattleSimulator"));
@@ -82,7 +83,7 @@ export default function App() {
               <Route path="world-wiki/modules/:moduleId" element={<WorldWikiModuleDetailTab />} />
               <Route path="soundboard" element={<SoundboardTab />} />
               <Route path="module-clue" element={<ModuleClueReviewTab />} />
-              <Route element={<AccountGuard/>}><Route path="ai-chat" element={<AiChatTab />} /></Route>
+              <Route element={<AccountGuard/>}><Route path="ai-chat" element={<AiChatTab />} /><Route path="module-diary" element={<ModuleDiary />} /></Route>
               <Route element={<AccountGuard admin/>}><Route path="dashboard" element={<AnalyticsDashboardTab />} /></Route>
             </Route>
             <Route path="blog" element={<BlogTab />} />

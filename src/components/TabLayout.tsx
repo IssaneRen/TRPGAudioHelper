@@ -9,6 +9,7 @@ const toolItems = [
   { to: "/trpg/tools/battle", label: "模拟战斗", icon: Swords },
   { to: "/trpg/tools/world-wiki", label: "世界 wiki", icon: LibraryBig },
   { to: "/trpg/tools/soundboard", label: "音效键盘", icon: Music },
+  { to: "/trpg/tools/module-diary", label: "模组手记", icon: BookOpen },
   { to: "/trpg/tools/module-clue", label: "模组工具", icon: Map },
   { to: "/trpg/tools/ai-chat", label: "AI 对话", icon: MessageCircle },
   { to: "/trpg/tools/dashboard", label: "数据仪表盘", icon: BarChart3 },
@@ -18,7 +19,7 @@ function useVisibleTools() {
   const account = useSiteAccount();
   return toolItems.filter(item => {
     if (item.to.endsWith("/dashboard")) return account?.role === "admin";
-    if (item.to.endsWith("/ai-chat")) return Boolean(account);
+    if (item.to.endsWith("/ai-chat") || item.to.endsWith("/module-diary")) return Boolean(account);
     return true;
   });
 }

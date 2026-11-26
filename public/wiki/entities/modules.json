@@ -126,7 +126,8 @@
       "全球",
       "经典",
       "沙盒"
-    ]
+    ],
+    "cover": "/wiki/images/masks-of-nyarlathotep/masks-cover.jpg"
   },
   {
     "id": "module.collection.things-we-leave-behind.falling-leaves",
@@ -150,7 +151,10 @@
       "小镇",
       "亲友委托",
       "招募"
-    ]
+    ],
+    "author": "Simon Brake",
+    "sourceUrl": "https://blasphemoustomes.com/2015/08/07/new-kickstarter-the-things-we-leave-behind/",
+    "cover": "/wiki/images/things-we-leave-behind/falling-leaves-cover.jpg"
   },
   {
     "id": "module.profile.masks-of-nyarlathotep.peru-prologue",
@@ -209,7 +213,9 @@
     "tags": [
       "新手推荐",
       "推理"
-    ]
+    ],
+    "author": "Sandy Petersen",
+    "sourceUrl": "https://www.chaosium.com/blogtable-tales-you-never-forget-your-first-time-as-keeper/"
   },
   {
     "id": "module.reco.book-hunter",
@@ -465,5 +471,78 @@
       "余波",
       "调查"
     ]
+  },
+  {
+    "id": "module.cnmods.795",
+    "displayName": "二维",
+    "ruleSystem": "COC7",
+    "author": "都是好猫",
+    "sourceUrl": "https://www.cnmods.net/web/moduleDetail?keyId=795"
+  },
+  {
+    "id": "module.cnmods.1818",
+    "displayName": "暗影歌剧",
+    "ruleSystem": "COC7",
+    "author": "薄言",
+    "sourceUrl": "https://www.cnmods.net/web/moduleDetail?keyId=1818"
+  },
+  {
+    "id": "module.cnmods.1020",
+    "displayName": "浮士德",
+    "ruleSystem": "COC7",
+    "author": "落清",
+    "sourceUrl": "https://www.cnmods.net/web/moduleDetail?keyId=1020"
+  },
+  {
+    "id": "module.cnmods.1651",
+    "displayName": "如月车站",
+    "ruleSystem": "COC7",
+    "author": "恐猫",
+    "sourceUrl": "https://www.cnmods.net/web/moduleDetail?keyId=1651"
+  },
+  {
+    "id": "module.cnmods.454",
+    "displayName": "凄夜的游乐场2.0",
+    "ruleSystem": "COC7",
+    "author": "和大人",
+    "sourceUrl": "https://www.cnmods.net/web/moduleDetail?keyId=454"
+  },
+  {
+    "id": "module.cnmods.1352",
+    "displayName": "何不食肉糜",
+    "ruleSystem": "COC7",
+    "author": "通通通通草球",
+    "sourceUrl": "https://www.cnmods.net/web/moduleDetail?keyId=1352"
+  },
+  {
+    "id": "module.cnmods.651",
+    "displayName": "救世之星",
+    "ruleSystem": "COC6",
+    "author": "Apsud苹果暴菌",
+    "sourceUrl": "https://www.cnmods.net/web/moduleDetail?keyId=651"
+  },
+  {
+    "id": "module.cnmods.1415",
+    "displayName": "覆面之王",
+    "ruleSystem": "COC7",
+    "author": "洛萨",
+    "sourceUrl": "https://www.cnmods.net/web/moduleDetail?keyId=1415",
+    "cover": "https://file.dicecho.com/mod/6043130e37ec86001d48a8ab/king%20in%20mask%20%E5%B0%81%E9%9D%A2.png"
+  },
+  {
+    "id": "module.dicecho.66ae01e9d8caae67a948a64a",
+    "displayName": "山歌唤梦",
+    "ruleSystem": "COC7",
+    "author": "超级人类养成计划",
+    "sourceUrl": "https://www.dicecho.com/zh/scenario/66ae01e9d8caae67a948a64a",
+    "cover": "https://file.dicecho.com/mod/66adffe4d8caae67a948964d/437a3a64b4c98c86378c.jpg"
+  },
+  {
+    "id": "module.dicecho.611d1b083602280028d59ca5",
+    "displayName": "无名之鸭",
+    "ruleSystem": "COC7",
+    "author": "微波剃须刀",
+    "sourceUrl": "https://www.dicecho.com/zh/scenario/611d1b083602280028d59ca5",
+    "cover": "https://file.dicecho.com/mod/6054bf5db622f80028446210/2021081822304236.png"
   }
 ]

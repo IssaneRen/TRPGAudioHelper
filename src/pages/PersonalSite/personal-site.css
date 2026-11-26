@@ -1,9 +1,9 @@
 .personal-site {
-  --personal-paper: #fafaf7;
-  --personal-ink: #25312f;
+  --personal-paper: #f8f5ec;
+  --personal-ink: #2b2b35;
   --personal-muted: #68716c;
-  --personal-line: #dce1db;
-  --personal-accent: #315d52;
+  --personal-line: #dcd4c3;
+  --personal-accent: #344975;
   min-height: 100dvh;
   background: var(--personal-paper);
   color: var(--personal-ink);
@@ -34,7 +34,7 @@
 .personal-home h1 .personal-period { color: var(--personal-accent); }
 .personal-home-description { color: #515c55; line-height: 2; }
 .personal-home .personal-inline-link { display: inline-block; margin-top: 18px; font-size: 13px; color: var(--personal-accent); }
-.personal-directory { margin-top: 46px; border-top: 1px solid var(--personal-line); }
+.personal-directory { margin-top: 46px; border-top: 3px double #b5a277; }
 .personal-directory-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto 20px; gap: 16px; align-items: center; padding: 21px 0; border-bottom: 1px solid var(--personal-line); transition: background .15s ease; }
 .personal-directory-row:hover { background: #f0f3ed; }
 .personal-directory-number { font-family: Georgia, serif; color: var(--personal-muted); font-size: 13px; }

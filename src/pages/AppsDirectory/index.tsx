@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { SiteFrame } from "@/pages/PersonalSite/SiteFrame";
 import styles from "./apps.module.css";
 
 const apps = [
@@ -41,22 +41,12 @@ const apps = [
 
 export default function AppsDirectory() {
   return (
-    <div className={styles.directory}>
-      <header className={styles.siteBar}>
-        <nav className={`${styles.wrap} ${styles.siteNav}`} aria-label="站点导航">
-          <Link className={styles.siteName} to="/">Issane</Link>
-          <span aria-current="page">应用</span>
-        </nav>
-      </header>
-
-      <main className={`${styles.wrap} ${styles.page}`}>
+    <SiteFrame><main id="personal-main" tabIndex={-1} className={styles.directory}>
         <div className={styles.intro}>
           <h1>应用</h1>
-          <p>在浏览器里打开 Issane 的小工具。</p>
         </div>
 
-        <section aria-labelledby="app-list-heading">
-          <h2 className={styles.sectionTitle} id="app-list-heading">所有应用</h2>
+        <section aria-label="所有应用">
           <ul className={styles.appList} role="list">
             {apps.map((app) => (
               <li key={app.id}>
@@ -72,7 +62,6 @@ export default function AppsDirectory() {
             ))}
           </ul>
         </section>
-      </main>
-    </div>
+    </main></SiteFrame>
   );
 }

@@ -14,6 +14,9 @@ export interface WikiPlayer {
 }
 
 export interface WikiModule {
+  cover?: string;
+  author?: string;
+  sourceUrl?: string;
   id: string;
   displayName: string;
   aliases?: string[];
