@@ -41,6 +41,8 @@ permissions:
 
 jobs:
   deploy:
+    # 配置迁移交给全量流程，避免静态发布提前切换页面并取消 Nginx 更新。
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[full deploy]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -97,7 +99,7 @@ jobs:
               per_page: 50
             });
             for (const run of data.workflow_runs) {
-              if (run.name !== "Deploy to Server" || run.status === "completed") continue;
+              if (run.head_sha !== context.sha || run.name !== "Deploy to Server" || run.status === "completed") continue;
               await github.rest.actions.cancelWorkflowRun({
                 ...context.repo,
                 run_id: run.id
