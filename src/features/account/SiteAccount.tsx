@@ -12,6 +12,8 @@ import {
   storeAiToken,
 } from "@/features/ai/ai-gateway-client";
 import { identifyAnalyticsSession } from "@/features/analytics/analytics-client";
+import { SiteFrame } from "@/pages/PersonalSite/SiteFrame";
+import { ArrowRight, ArrowUpRight, ChevronLeft } from "lucide-react";
 import "./account.css";
 
 type User = {
@@ -116,7 +118,7 @@ export function AccountGuard({ admin = false }: { admin?: boolean }) {
   if (user === undefined) return <p>正在读取账号…</p>;
   if (!user || (admin && user.role !== "admin"))
     return (
-      <main className="account-page">
+      <main className="account-gate">
         <h1>{user ? "需要管理员权限" : "请先登录"}</h1>
         <Link
           to={
@@ -133,7 +135,8 @@ export function AccountGuard({ admin = false }: { admin?: boolean }) {
 export function AccountLink() {
   const user = useContext(AccountContext);
   const location = useLocation();
-  if (location.pathname.startsWith("/account")) return null;
+  if (location.pathname === "/" || location.pathname.startsWith("/account"))
+    return null;
   return (
     <Link className="site-account-link" to="/account">
       {user?.nickname || "账号登录"}
@@ -148,6 +151,7 @@ export function AccountPage() {
     [busy, setBusy] = useState(false),
     [users, setUsers] = useState<User[]>([]);
   const [remove, setRemove] = useState("");
+  const [creating, setCreating] = useState(false);
   useEffect(() => {
     let active = true;
     if (managing && user?.role === "admin")
@@ -181,9 +185,10 @@ export function AccountPage() {
           action === "setup" ? val("keeper") : undefined,
         );
         storeAiToken("site-session");
-        const next =
-          location.search.startsWith("?next=/weekly/") ? location.search.slice(6) :
-          new URLSearchParams(location.search).get("next") || location.pathname;
+        const next = location.search.startsWith("?next=/weekly/")
+          ? location.search.slice(6)
+          : new URLSearchParams(location.search).get("next") ||
+            location.pathname;
         const target = new URL(next, location.origin);
         location.assign(
           target.origin === location.origin ? target.href : "/account",
@@ -223,6 +228,7 @@ export function AccountPage() {
           password: val("password"),
         });
         setUsers(await api<User[]>("users"));
+        setCreating(false);
         setNote("账号已创建");
       } else if (action === "delete") {
         await api("users/" + encodeURIComponent(remove), "DELETE");
@@ -244,171 +250,272 @@ export function AccountPage() {
     name: string,
     label: string,
     type = "text",
-    required = true,
+    complete?: string,
     value = "",
+    required = true,
   ) => (
-    <label>
-      {label}
-      <input name={name} type={type} defaultValue={value} required={required} />
+    <label className="account-field">
+      <span>{label}</span>
+      <input
+        name={name}
+        type={type}
+        defaultValue={value}
+        required={required}
+        autoComplete={complete}
+      />
     </label>
   );
-  const button = (label: string) => <button disabled={busy}>{label}</button>;
+  const primary = (label: string) => (
+    <button className="account-primary" disabled={busy}>
+      {label}
+      <ArrowRight size={17} aria-hidden />
+    </button>
+  );
+  const feedback = (
+    <p className="account-feedback" role="status">
+      {note}
+    </p>
+  );
+  const titles: Record<string, string> = {
+    login: "账号登录",
+    register: "注册账号",
+    setup: "初始化管理员",
+  };
+  function changeMode(next: string) {
+    setMode(next);
+    setNote("");
+  }
+  const shortcuts = [
+    ["AI 对话", "/trpg/tools/ai-chat"],
+    ["战报", "/trpg/blog"],
+    ...(user?.role === "admin"
+      ? [
+          ["周报", "/weekly/"],
+          ["私人书库", "/apps/xinzhi-reader/"],
+          ["工作台", "/workbench"],
+          ["战报授权与内容管理", "/admin/content"],
+          ["账号管理", "/account/users"],
+        ]
+      : []),
+  ];
   return (
-    <div className="account-shell">
-      <header>
-        <Link to="/">ISSANE</Link>
-        <span>账号中心</span>
-      </header>
-      <main className="account-page">
-        <aside>
-          <Link to="/account">个人账号</Link>
-          {user?.role === "admin" && <Link to="/account/users">账号管理</Link>}
-          <Link to="/">返回首页</Link>
-        </aside>
-        <article>
-          <h1>
-            {managing && user?.role === "admin"
-              ? "账号管理"
-              : user
-                ? "个人账号"
-                : "账号登录"}
-          </h1>
-          <p role="status">{note}</p>
-          {user === undefined ? (
-            <p>正在加载…</p>
-          ) : !user ? (
-            <>
-              <nav>
-                {[
-                  ["login", "账号登录"],
-                  ["register", "注册入口"],
-                  ["setup", "初始化管理员"],
-                ].map(([k, t]) => (
-                  <button
-                    key={k}
-                    onClick={() => {
-                      setMode(k);
-                      setNote("");
-                    }}
-                  >
-                    {t}
-                  </button>
-                ))}
-              </nav>
-              <form key={mode} onSubmit={(e) => submit(e, mode)}>
-                {mode === "register" ? (
+    <SiteFrame>
+      <main className="account-content" id="personal-main" tabIndex={-1}>
+        {user === undefined ? (
+          <p role="status">正在读取账号…</p>
+        ) : !user ? (
+          <section className="account-spread" aria-labelledby="account-title">
+            <header className="account-intro">
+              <h1 id="account-title">{titles[mode]}</h1>
+              <p>
+                {mode === "register"
+                  ? "目前由管理员创建本站账号。"
+                  : mode === "setup"
+                    ? "首次使用时，凭原 KP 凭据为管理员 kp 设置密码。"
+                    : "登录后可继续 AI 对话，阅读已授权的战报。"}
+              </p>
+            </header>
+            <form
+              key={mode}
+              className="account-form account-auth"
+              onSubmit={(e) => submit(e, mode)}
+            >
+              {mode === "register" ? (
+                field("email", "邮箱", "email", "email")
+              ) : (
+                <>
+                  {mode === "setup"
+                    ? field("keeper", "原 KP 凭据", "password", "off")
+                    : field("id", "账号 ID", "text", "username")}
+                  {field(
+                    "password",
+                    mode === "setup" ? "设置管理员密码" : "密码",
+                    "password",
+                    mode === "setup" ? "new-password" : "current-password",
+                  )}
+                </>
+              )}
+              {primary(
+                mode === "register"
+                  ? "发送验证码"
+                  : mode === "setup"
+                    ? "创建管理员"
+                    : "登录",
+              )}
+              {feedback}
+              <div className="account-alternatives">
+                {mode === "login" ? (
                   <>
-                    {field("email", "邮箱", "email")}
-                    {button("发送验证码")}
+                    <button
+                      type="button"
+                      onClick={() => changeMode("register")}
+                    >
+                      注册账号
+                    </button>
+                    <button type="button" onClick={() => changeMode("setup")}>
+                      初始化管理员
+                    </button>
                   </>
                 ) : (
-                  <>
-                    {mode === "login"
-                      ? field("id", "账号 ID")
-                      : field("keeper", "原 KP 凭据", "password")}
-                    {field(
-                      "password",
-                      mode === "setup" ? "设置管理员密码" : "密码",
-                      "password",
-                    )}
-                    {button(mode === "setup" ? "创建管理员" : "登录")}
-                  </>
+                  <button type="button" onClick={() => changeMode("login")}>
+                    <ChevronLeft size={14} aria-hidden />
+                    返回登录
+                  </button>
                 )}
+              </div>
+            </form>
+          </section>
+        ) : managing ? (
+          <section className="account-admin">
+            <Link className="account-back" to="/account">
+              <ChevronLeft size={15} aria-hidden />
+              个人账号
+            </Link>
+            <header className="account-bar">
+              <h1>账号管理</h1>
+              <button
+                className="account-primary"
+                aria-expanded={creating}
+                onClick={() => {
+                  setCreating(!creating);
+                  setNote("");
+                }}
+              >
+                {creating ? "取消新增" : "新增账号"}
+              </button>
+            </header>
+            {creating && (
+              <form
+                className="account-form account-create"
+                onSubmit={(e) => submit(e, "create")}
+              >
+                {field("id", "唯一账号 ID", "text", "off")}
+                {field("nickname", "昵称", "text", "off")}
+                {field("password", "初始密码", "password", "new-password")}
+                {primary("创建账号")}
               </form>
-            </>
-          ) : (
-            <>
-              <p>
-                {user.avatar && <img src={user.avatar} alt="当前头像" />}{" "}
-                {user.id} · {roles[user.role]}
-              </p>
-              <nav>
-                <a href="/trpg/tools/ai-chat">AI Chat</a>
-                <a href="/trpg/blog">战报</a>
-                {user.role === "admin" && (
-                  <>
-                    <a href="/weekly/">周报</a>
-                    <a href="/admin/content">战报授权与内容管理</a>
-                    <a href="/workbench">工作台</a>
-                    <a href="/apps/xinzhi-reader/">私人书库</a>
-                  </>
-                )}
-              </nav>
-              {!managing && (
-                <form key={user.id} onSubmit={(e) => submit(e, "profile")}>
-                  <h2>个人资料</h2>
-                  {field("nickname", "昵称", "text", true, user.nickname)}
-                  <label>
-                    更换头像
+            )}
+            {feedback}
+            <table className="account-table">
+              <caption>全部账号 · {users.length}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">用户</th>
+                  <th scope="col">等级</th>
+                  <th scope="col">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr key={u.id}>
+                    <td>
+                      <strong>{u.nickname}</strong>
+                      <code>{u.id}</code>
+                    </td>
+                    <td>{roles[u.role]}</td>
+                    <td>
+                      {u.role === "admin" ? (
+                        "—"
+                      ) : remove === u.id ? (
+                        <form
+                          className="account-confirm"
+                          onSubmit={(e) => submit(e, "delete")}
+                        >
+                          <span>删除并终止登录？</span>
+                          <button className="account-danger" disabled={busy}>
+                            确认删除
+                          </button>
+                          <button type="button" onClick={() => setRemove("")}>
+                            取消
+                          </button>
+                        </form>
+                      ) : (
+                        <button
+                          className="account-danger"
+                          aria-label={`删除 ${u.nickname}`}
+                          onClick={() => setRemove(u.id)}
+                        >
+                          删除
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        ) : (
+          <>
+            <header className="account-identity">
+              {user.avatar ? (
+                <img
+                  className="account-avatar"
+                  src={user.avatar}
+                  alt="当前头像"
+                />
+              ) : (
+                <span className="account-avatar" aria-hidden>
+                  {Array.from(user.nickname)[0]}
+                </span>
+              )}
+              <div>
+                <h1>{user.nickname}</h1>
+                <p>
+                  <code>{user.id}</code> · {roles[user.role]}
+                </p>
+              </div>
+              <form onSubmit={(e) => submit(e, "logout")}>
+                <button className="account-text" disabled={busy}>
+                  退出登录
+                </button>
+              </form>
+            </header>
+            <div className="account-columns">
+              <section>
+                <h2>个人资料</h2>
+                <form
+                  className="account-form"
+                  key={user.id}
+                  onSubmit={(e) => submit(e, "profile")}
+                >
+                  {field("nickname", "昵称", "text", "nickname", user.nickname)}
+                  <label className="account-field">
+                    <span>更换头像</span>
                     <input
                       type="file"
                       name="photo"
                       accept="image/png,image/jpeg,image/webp"
                     />
+                    <small>PNG、JPEG 或 WebP，最大 250 KB</small>
                   </label>
                   {field(
                     "password",
-                    "新密码（选填，修改后重新登录）",
+                    "新密码（选填）",
                     "password",
+                    "new-password",
+                    "",
                     false,
                   )}
-                  {button("保存资料")}
+                  <small>修改密码后，所有设备需要重新登录。</small>
+                  {primary("保存资料")}
+                  {feedback}
                 </form>
-              )}
-              {managing && user.role === "admin" && (
-                <section>
-                  <h2>全部账号 · {users.length}</h2>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>ID</th>
-                        <th>昵称</th>
-                        <th>等级</th>
-                        <th>操作</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {users.map((u) => (
-                        <tr key={u.id}>
-                          <td>{u.id}</td>
-                          <td>{u.nickname}</td>
-                          <td>{roles[u.role]}</td>
-                          <td>
-                            {u.role !== "admin" && (
-                              <button onClick={() => setRemove(u.id)}>
-                                删除
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {remove && (
-                    <form onSubmit={(e) => submit(e, "delete")}>
-                      <p>删除 {remove} 并终止其登录？</p>
-                      {button("确认删除")}
-                      <button type="button" onClick={() => setRemove("")}>
-                        取消
-                      </button>
-                    </form>
-                  )}
-                  <form onSubmit={(e) => submit(e, "create")}>
-                    <h2>新增注册账号</h2>
-                    {field("id", "唯一账号 ID")}
-                    {field("nickname", "昵称")}
-                    {field("password", "初始密码", "password")}
-                    {button("创建账号")}
-                  </form>
-                </section>
-              )}
-              <form onSubmit={(e) => submit(e, "logout")}>
-                {button("退出本站账号")}
-              </form>
-            </>
-          )}
-        </article>
+              </section>
+              <section>
+                <h2>我的入口</h2>
+                <nav className="account-shortcuts" aria-label="我的入口">
+                  {shortcuts.map(([label, url]) => (
+                    <a key={url} href={url}>
+                      {label}
+                      <ArrowUpRight size={16} aria-hidden />
+                    </a>
+                  ))}
+                </nav>
+              </section>
+            </div>
+          </>
+        )}
       </main>
-    </div>
+    </SiteFrame>
   );
 }

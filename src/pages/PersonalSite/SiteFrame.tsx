@@ -17,6 +17,7 @@ export function SiteFrame({ children, profile = false }: { children: ReactNode; 
           <NavLink to="/" end>首页</NavLink>
           <NavLink to="/profile">关于我</NavLink>
           <Link to="/trpg">TRPG ↗</Link>
+          <NavLink to="/account">账号</NavLink>
         </nav>
       </header>
       {children}
