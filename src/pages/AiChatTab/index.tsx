@@ -44,63 +44,8 @@ function resolvePlayerPcProfile(playerId?: string, fallbackName?: string) {
   };
 }
 
-function LoginDialog({
-  open,
-  loading,
-  onClose,
-  onConfirm,
-}: {
-  open: boolean;
-  loading: boolean;
-  onClose: () => void;
-  onConfirm: (token: string) => void;
-}) {
-  const [value, setValue] = useState("");
-
-  useEffect(() => {
-    if (open) setValue("");
-  }, [open]);
-
-  if (!open) return null;
-
-  return (
-    <>
-      <div className="fixed inset-0 z-[70] bg-black/50" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="fixed left-1/2 top-1/3 z-[71] w-[min(90vw,340px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border bg-background p-6 shadow-2xl"
-      >
-        <h3 className="text-base font-heading font-semibold">登录 PL</h3>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          请输出pl的token码。如果你不知道要填什么，去询问你的kp。
-        </p>
-        <div className="mt-4 flex gap-2">
-          <input
-            autoFocus
-            type="password"
-            value={value}
-            disabled={loading}
-            onChange={(event) => setValue(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") onConfirm(value.trim());
-              if (event.key === "Escape") onClose();
-            }}
-            placeholder="输入 token"
-            className="min-w-0 flex-1 rounded-md border bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/50"
-          />
-          <Button type="button" disabled={loading} onClick={() => onConfirm(value.trim())}>
-            {loading ? "登录中" : "确认"}
-          </Button>
-        </div>
-      </div>
-    </>
-  );
-}
-
 export default function AiChatTab() {
   const aiSession = useAiSession();
-  const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [npcs, setNpcs] = useState<AiNpcSummary[]>([]);
   const [selectedNpcId, setSelectedNpcId] = useState("");
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
@@ -185,16 +130,6 @@ export default function AiChatTab() {
     };
   }, [aiSession.session?.playerId, aiSession.token, selectedNpcId]);
 
-  const handleLogin = async (token: string) => {
-    try {
-      const session = await aiSession.login(token);
-      toast.success(`已登录为 ${session.displayName}`);
-      setShowLoginDialog(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "登录失败");
-    }
-  };
-
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const trimmed = input.trim();
@@ -264,7 +199,7 @@ export default function AiChatTab() {
               退出
             </Button>
           ) : (
-            <Button variant="outline" size="sm" onClick={() => setShowLoginDialog(true)}>
+            <Button variant="outline" size="sm" onClick={() => window.location.assign("/account?next="+encodeURIComponent(location.pathname+location.search))}>
               登录
             </Button>
           )}
@@ -315,7 +250,7 @@ export default function AiChatTab() {
               <Bot className="mx-auto h-6 w-6 text-primary" />
               <p className="mt-4 text-sm leading-7 text-muted-foreground">{blockedMessage}</p>
               {!aiSession.session ? (
-                <Button className="mt-4" onClick={() => setShowLoginDialog(true)}>
+                <Button className="mt-4" onClick={() => window.location.assign("/account?next="+encodeURIComponent(location.pathname+location.search))}>
                   登录 PL
                 </Button>
               ) : null}
@@ -405,12 +340,6 @@ export default function AiChatTab() {
         </div>
       </form>
 
-      <LoginDialog
-        open={showLoginDialog}
-        loading={aiSession.loading}
-        onClose={() => setShowLoginDialog(false)}
-        onConfirm={handleLogin}
-      />
     </div>
   );
 }

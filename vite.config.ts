@@ -12,6 +12,7 @@ export default defineConfig({
     },
   },
   server: {
+    proxy: { "/wiki/entities/entries/report.": "http://127.0.0.1:3001", "/blog/images/report-": "http://127.0.0.1:3001", "/site-api": { target:"http://127.0.0.1:3001", rewrite:path=>path.replace(/^\/site-api/, "") } },
     port: 8291,
     strictPort: true,
   },

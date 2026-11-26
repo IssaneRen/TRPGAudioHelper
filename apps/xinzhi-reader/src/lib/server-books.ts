@@ -11,22 +11,19 @@ interface BookRecord {
 }
 
 const catalog = new Map<string, BookRecord>()
-let activeToken = ''
-const endpoint = 'https://ai.issane.cn/api/admin/reader-books'
+const endpoint = '/site-api/api/admin/reader-books'
 
 export function lockCatalog() {
-  activeToken = ''
   catalog.clear()
 }
 
-export async function unlockCatalog(token: string, signal: AbortSignal) {
-  const response = await fetch(endpoint, { signal, headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', redirect: 'error' })
-  if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? '需要有效的 KP 凭据' : '私人书库暂不可用')
+export async function unlockCatalog(signal: AbortSignal) {
+  const response = await fetch(endpoint, { signal, cache: 'no-store', redirect: 'error' })
+  if (!response.ok) throw new Error(response.status === 401 ? '登录管理员账号后可阅读服务器书籍' : response.status === 403 ? '私人书库仅对管理员开放' : '私人书库暂不可用')
   const records: BookRecord[] = await response.json()
   if (signal.aborted) return
   lockCatalog()
   records.forEach(record => catalog.set('server-' + record.sha256, record))
-  activeToken = token
 }
 
 export function reconcileBooks(articles: Article[], hidden: string[]): Article[] {
@@ -49,8 +46,8 @@ export function reconcileBooks(articles: Article[], hidden: string[]): Article[]
 
 export async function readServerBook(id: string, signal: AbortSignal) {
   const book = catalog.get(id)
-  if (!book || !activeToken) throw new Error('请先登录私人书库')
-  const response = await fetch(endpoint + '/' + book.sha256, { signal, headers: { Authorization: 'Bearer ' + activeToken }, cache: 'no-store', redirect: 'error' })
+  if (!book) throw new Error('请先登录私人书库')
+  const response = await fetch(endpoint + '/' + book.sha256, { signal, cache: 'no-store', redirect: 'error' })
   if (!response.ok) throw new Error('服务器正文下载失败')
   const bytes = await response.arrayBuffer()
   const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),

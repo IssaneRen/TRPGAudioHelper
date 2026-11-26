@@ -1,3 +1,4 @@
+import { AccountPage, SiteAccounts, AccountGuard, AccountLink } from "@/features/account/SiteAccount";
 import { lazy, Suspense } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router";
 import { Toaster } from "@/components/ui/sonner";
@@ -53,17 +54,19 @@ function PageLoader() {
 export default function App() {
   return (
     <>
-      <AnalyticsRouteTracker />
+      <SiteAccounts><AccountLink /><AnalyticsRouteTracker />
       <SiteMetadata />
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          <Route path="account" element={<AccountPage />} />
+          <Route element={<AccountGuard admin/>}><Route path="account/users" element={<AccountPage />} /></Route>
           <Route index element={<HomePage />} />
           <Route path="apps" element={<AppsDirectory />} />
           <Route path="profile" element={<PersonalProfile />} />
-          <Route path="admin/content" element={<ContentAdminTab />} />
+          <Route element={<AccountGuard admin/>}><Route path="admin/content" element={<ContentAdminTab />} />
           <Route path="workbench" element={<WorkbenchTab />} />
           <Route path="workbench/knowledge" element={<KnowledgeTab />} />
-          <Route path="portfolio" element={<PortfolioTab />} />
+          </Route><Route path="portfolio" element={<PortfolioTab />} />
           <Route path="portfolio/:workId" element={<PortfolioTab />} />
           <Route path="trpg" element={<TabLayout />}>
             <Route index element={<ProfileTab />} />
@@ -79,8 +82,8 @@ export default function App() {
               <Route path="world-wiki/modules/:moduleId" element={<WorldWikiModuleDetailTab />} />
               <Route path="soundboard" element={<SoundboardTab />} />
               <Route path="module-clue" element={<ModuleClueReviewTab />} />
-              <Route path="ai-chat" element={<AiChatTab />} />
-              <Route path="dashboard" element={<AnalyticsDashboardTab />} />
+              <Route element={<AccountGuard/>}><Route path="ai-chat" element={<AiChatTab />} /></Route>
+              <Route element={<AccountGuard admin/>}><Route path="dashboard" element={<AnalyticsDashboardTab />} /></Route>
             </Route>
             <Route path="blog" element={<BlogTab />} />
             <Route path="blog/:postId" element={<BlogTab />} />
@@ -94,7 +97,7 @@ export default function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
-      <Toaster position="top-right" richColors />
+      <Toaster position="top-right" richColors /></SiteAccounts>
     </>
   );
 }

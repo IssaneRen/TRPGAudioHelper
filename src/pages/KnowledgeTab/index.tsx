@@ -14,28 +14,7 @@ import "./knowledge.css";
 // 私人入口复用工作台的 KP 登录。游客作品页由独立的作品集路由处理。
 export default function KnowledgeTab() {
   const auth = useAiSession();
-  const [tokenInput, setTokenInput] = useState("");
-  const [error, setError] = useState("");
-
-  // 凭据变化时重新挂载工作区，旧会话的界面状态随之丢弃。
-  if (auth.session?.isKeeper) return <KnowledgeWorkspace key={auth.token} token={auth.token} />;
-  async function login(event: FormEvent) {
-    event.preventDefault();
-    setError("");
-    try {
-      const session = await auth.login(tokenInput);
-      if (!session.isKeeper) { auth.logout(); setError("请输入维护者的 KP Token。"); }
-    } catch { setError("维护者凭据校验失败。"); }
-  }
-  return <main className="knowledge kb-login">
-    <form className="kb-panel kb-stack" onSubmit={login}>
-      <Link to="/workbench"><ChevronLeft size={16} /> 返回工作台</Link>
-      <h1>世界观知识库</h1>
-      <label>KP Token<input required type="password" autoComplete="off" value={tokenInput} onChange={(event) => setTokenInput(event.target.value)} /></label>
-      <button className="kb-primary" disabled={auth.loading}>进入知识库</button>
-      {error && <p role="alert" className="kb-error">{error}</p>}
-    </form>
-  </main>;
+  return <KnowledgeWorkspace token={auth.token} />;
 }
 
 function KnowledgeWorkspace({ token }: { token: string }) {

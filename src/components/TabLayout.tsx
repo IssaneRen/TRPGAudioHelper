@@ -1,6 +1,7 @@
 import { Outlet, NavLink, useLocation, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Wrench, BookOpen, Swords, Music, Map, LibraryBig, MessageCircle, BarChart3 } from "lucide-react";
+import { useSiteAccount } from "@/features/account/SiteAccount";
 import { ModeToggle } from "@/components/mode-toggle";
 import { useState, useRef, useEffect } from "react";
 
@@ -13,6 +14,15 @@ const toolItems = [
   { to: "/trpg/tools/dashboard", label: "数据仪表盘", icon: BarChart3 },
 ];
 
+function useVisibleTools() {
+  const account = useSiteAccount();
+  return toolItems.filter(item => {
+    if (item.to.endsWith("/dashboard")) return account?.role === "admin";
+    if (item.to.endsWith("/ai-chat")) return Boolean(account);
+    return true;
+  });
+}
+
 const pageVariants = {
   initial: { opacity: 0, y: 12 },
   animate: { opacity: 1, y: 0 },
@@ -20,6 +30,7 @@ const pageVariants = {
 };
 
 export default function TabLayout() {
+  const visibleTools = useVisibleTools();
   const location = useLocation();
   const navigate = useNavigate();
   const animationKey = location.pathname.startsWith("/trpg/tools")
@@ -131,7 +142,7 @@ export default function TabLayout() {
                       transition={{ duration: 0.15 }}
                       className="absolute left-0 top-full mt-1 z-50 min-w-[10rem] rounded-md border bg-popover p-1 shadow-md"
                     >
-                      {toolItems.map((item) => (
+                      {visibleTools.map((item) => (
                         <NavLink
                           key={item.to}
                           to={item.to}
@@ -271,6 +282,7 @@ export default function TabLayout() {
 
 function MobileToolsMenu() {
   const [open, setOpen] = useState(false);
+  const visibleTools = useVisibleTools();
   const location = useLocation();
   const navigate = useNavigate();
   const isActive = location.pathname.startsWith("/trpg/tools");
@@ -306,7 +318,7 @@ function MobileToolsMenu() {
             transition={{ duration: 0.15 }}
             className="absolute bottom-full mb-2 z-50 min-w-[8rem] rounded-lg border bg-popover p-1 shadow-lg"
           >
-            {toolItems.map((item) => {
+            {visibleTools.map((item) => {
               const Icon = item.icon;
               const active = location.pathname === item.to;
               return (

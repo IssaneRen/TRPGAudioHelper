@@ -71,11 +71,11 @@ def main():
             subprocess.run(['nginx', '-t'], check=True)
             subprocess.run(['systemctl', 'reload', 'nginx'], check=True)
             for attempt in range(10):
-                if local_status() == 401:
+                if local_status() == 302:
                     break
                 time.sleep(0.5)
             else:
-                raise RuntimeError('周报本机 HTTPS 入口未返回 401')
+                raise RuntimeError('周报本机 HTTPS 入口未跳转到统一登录')
         except Exception:
             shutil.copy2(backup, config)
             subprocess.run(['nginx', '-t'], check=True)

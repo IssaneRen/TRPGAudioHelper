@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import {
   Search,
@@ -20,7 +20,6 @@ import {
   X,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -146,86 +145,6 @@ function CurrentPlButton({ plName, onClick }: { plName: string; onClick: () => v
     >
       {`[当前PL：${plName || "未设定"}]`}
     </button>
-  );
-}
-
-function PlNameDialog({
-  open,
-  loading,
-  isLoggedIn,
-  onClose,
-  onConfirm,
-  onLogout,
-}: {
-  open: boolean;
-  loading: boolean;
-  isLoggedIn: boolean;
-  onClose: () => void;
-  onConfirm: (token: string) => void;
-  onLogout: () => void;
-}) {
-  const [value, setValue] = useState("");
-
-  useEffect(() => {
-    if (open) setValue("");
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-      if (event.key === "Enter") onConfirm(value.trim());
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, onConfirm, open, value]);
-
-  if (!open) return null;
-
-  return (
-    <>
-      <div className="fixed inset-0 z-[70] bg-black/55" onClick={onClose} />
-      <motion.div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="wiki-pl-dialog-title"
-        initial={{ opacity: 0, y: 8, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 8, scale: 0.98 }}
-        className="fixed left-1/2 top-1/3 z-[71] w-[min(92vw,360px)] -translate-x-1/2 -translate-y-1/2 rounded-2xl border bg-background/95 p-6 shadow-2xl"
-      >
-        <h3 id="wiki-pl-dialog-title" className="text-base font-heading font-semibold">
-          登录 PL
-        </h3>
-        <p className="mt-2 text-sm text-muted-foreground">
-          请输出pl的token码。如果你不知道要填什么，去询问你的kp。
-        </p>
-        <div className="mt-4 flex gap-2">
-          <Input
-            type="password"
-            autoFocus
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            placeholder="输入 token"
-            disabled={loading}
-          />
-          <Button onClick={() => onConfirm(value.trim())} disabled={loading}>
-            {loading ? "登录中" : "确认"}
-          </Button>
-        </div>
-        {isLoggedIn ? (
-          <button
-            type="button"
-            className="mt-3 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            onClick={onLogout}
-          >
-            退出当前登录
-          </button>
-        ) : null}
-      </motion.div>
-    </>
   );
 }
 
@@ -438,7 +357,6 @@ export default function WorldWikiTab() {
   const [indexError, setIndexError] = useState(false);
   const [query, setQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<WikiCategory | "all">("all");
-  const [showPlDialog, setShowPlDialog] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState(false);
   const [isSearchPanelExpanded, setIsSearchPanelExpanded] = useState(false);
@@ -648,19 +566,6 @@ export default function WorldWikiTab() {
       .filter((entry): entry is WikiIndexEntry => entry !== null);
   }, [currentPlayer, indexData, revealAllWikiSecrets, selectedEntry]);
 
-  const handleSaveToken = useCallback(
-    async (value: string) => {
-      try {
-        const session = await aiSession.login(value);
-        toast.success(`已登录为 ${session.displayName}`);
-        setShowPlDialog(false);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : "登录失败");
-      }
-    },
-    [aiSession]
-  );
-
   const trimmedQuery = query.trim();
   const categoryListTitle = routeCategory ? `${CATEGORY_META[routeCategory].label}列表` : null;
   const showCollapsedZeroResultHint =
@@ -752,7 +657,7 @@ export default function WorldWikiTab() {
                   </>
                 )}
               </Button>
-              <CurrentPlButton plName={displayPlName} onClick={() => setShowPlDialog(true)} />
+              <CurrentPlButton plName={displayPlName} onClick={() => window.location.assign("/account?next="+encodeURIComponent(location.pathname+location.search))} />
               <Button variant="outline" size="sm" onClick={() => navigate("/trpg/tools/world-wiki/modules")}>模组总览</Button>
             </div>
           </div>
@@ -979,7 +884,7 @@ export default function WorldWikiTab() {
                   {selectedEntry.summary}
                 </p>
               </div>
-              <CurrentPlButton plName={displayPlName} onClick={() => setShowPlDialog(true)} />
+              <CurrentPlButton plName={displayPlName} onClick={() => window.location.assign("/account?next="+encodeURIComponent(location.pathname+location.search))} />
             </div>
 
             {selectedEntry.category === "character" && !detailLoading && detailCocData && (
@@ -1009,7 +914,7 @@ export default function WorldWikiTab() {
                 selectedEntryDetail && (
                   <WikiContentRenderer
                     blocks={detailNarrativeBlocks}
-                    currentPlayerId={currentPlayer?.id || null}
+                    currentPlayerId={aiSession.session?.playerId || null}
                     entriesById={entriesById}
                     revealAllSecrets={revealAllWikiSecrets}
                   />
@@ -1092,7 +997,7 @@ export default function WorldWikiTab() {
                   <WikiEntryCard
                     key={entry.id}
                     entry={entry}
-                    currentPlayerId={currentPlayer?.id || null}
+                    currentPlayerId={aiSession.session?.playerId || null}
                     playersById={playersById}
                     onPreviewAvatar={setPreviewAvatar}
                   />
@@ -1154,7 +1059,7 @@ export default function WorldWikiTab() {
                   <WikiEntryCard
                     key={entry.id}
                     entry={entry}
-                    currentPlayerId={currentPlayer?.id || null}
+                    currentPlayerId={aiSession.session?.playerId || null}
                     playersById={playersById}
                     onPreviewAvatar={setPreviewAvatar}
                   />
@@ -1166,17 +1071,6 @@ export default function WorldWikiTab() {
         </>
       )}
 
-      <PlNameDialog
-        open={showPlDialog}
-        loading={aiSession.loading}
-        isLoggedIn={Boolean(aiSession.session)}
-        onClose={() => setShowPlDialog(false)}
-        onConfirm={handleSaveToken}
-        onLogout={() => {
-          aiSession.logout();
-          setShowPlDialog(false);
-        }}
-      />
       <AvatarPreviewDialog avatar={previewAvatar} onClose={() => setPreviewAvatar(null)} />
     </div>
   );

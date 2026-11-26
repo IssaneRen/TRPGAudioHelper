@@ -31,17 +31,7 @@ const headings: Record<Section, [string, string]> = {
 
 export default function WorkbenchTab() {
   const auth = useAiSession();
-  const [tokenInput, setTokenInput] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [loggingIn, setLoggingIn] = useState(false);
-  async function login(event: React.FormEvent) {
-    event.preventDefault(); setLoginError(""); setLoggingIn(true);
-    try { const session = await auth.login(tokenInput); if (!session.isKeeper) { auth.logout(); setLoginError("需要 KP Token 才能进入私人工作台。"); } }
-    catch { setLoginError("登录失败，请检查 Token 和网络连接。"); }
-    finally { setLoggingIn(false); }
-  }
-  if (auth.session?.isKeeper) return <Workspace key={auth.token} token={auth.token} logout={auth.logout} />;
-  return <main className="studio studio-login"><section className="studio-login-story"><Link to="/" className="studio-brand"><span className="studio-monogram">i.</span><span>ISSANE<small>PERSONAL STUDIO</small></span></Link><p className="studio-kicker">A PLACE FOR YOUR NEXT IDEA</p><h1>让想法有个落脚点。<br /><em>让创作有下一步。</em></h1><p>写下计划，试一种新方法，<br />把练习留成自己的作品。</p><div className="studio-login-samples"><div><ListTodo /><strong>安排今天</strong><span>计划与行动看板</span></div><div><Layers3 /><strong>动手实践</strong><span>六份创作工作流</span></div><div><FolderOpen /><strong>留下作品</strong><span>从草稿到公开分享</span></div></div></section><section className="studio-login-panel"><form onSubmit={login}><LockKeyhole size={25} /><p className="studio-kicker">YOUR PRIVATE SPACE</p><h2>回到工作台</h2><p>使用 KP Token 进入你的私人创作空间。</p><label>KP Token<input type="password" autoComplete="current-password" value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="输入你的 KP Token" /></label><button className="studio-button studio-primary" disabled={auth.loading || loggingIn || !tokenInput.trim()}>{auth.loading || loggingIn ? "正在验证…" : "进入工作台"}<ArrowRight size={17} /></button>{(loginError || auth.error) && <p className="studio-error" role="alert">{loginError || auth.error}</p>}<small><LockKeyhole size={13} />私人记录加密保存，作品由你决定是否公开。</small></form></section></main>;
+  return <Workspace token={auth.token} logout={auth.logout} />;
 }
 
 function Workspace({ token, logout }: { token: string; logout: () => void }) {

@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Activity, BarChart3, Eye, MousePointerClick, RefreshCw, ShieldCheck, Users } from "lucide-react";
-import { toast } from "sonner";
+import { useEffect, useMemo, useState } from "react";
+import { Activity, BarChart3, Eye, MousePointerClick, RefreshCw, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAiSession } from "@/features/ai/use-ai-session";
 import { fetchAnalyticsSummary, type AnalyticsSummary } from "@/features/analytics/analytics-client";
@@ -151,7 +149,6 @@ function DonutPanel({
 
 export default function AnalyticsDashboardTab() {
   const aiSession = useAiSession();
-  const [tokenInput, setTokenInput] = useState("");
   const [summary, setSummary] = useState<AnalyticsSummary | null>(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
   const [summaryError, setSummaryError] = useState("");
@@ -178,17 +175,6 @@ export default function AnalyticsDashboardTab() {
   useEffect(() => {
     void loadSummary();
   }, [loadSummary]);
-
-  const handleLogin = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    try {
-      const session = await aiSession.login(tokenInput);
-      toast.success(`已登录为 ${session.displayName}`);
-      setTokenInput("");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "登录失败");
-    }
-  };
 
   return (
     <div className="space-y-6">
@@ -218,47 +204,6 @@ export default function AnalyticsDashboardTab() {
           </Button>
         </div>
       </section>
-
-      {!aiSession.session ? (
-        <Card className="rounded-lg">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-primary" />
-              需要 KP token
-            </CardTitle>
-            <CardDescription>仪表盘只向 KP 开放。登录后会读取聚合数据，不展示原始 IP。</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form className="flex flex-col gap-3 sm:flex-row" onSubmit={handleLogin}>
-              <Input
-                type="password"
-                value={tokenInput}
-                onChange={(event) => setTokenInput(event.target.value)}
-                placeholder="输入 KP token"
-                aria-label="KP token"
-              />
-              <Button type="submit" disabled={aiSession.loading}>
-                登录
-              </Button>
-            </form>
-            {aiSession.error ? <p className="mt-3 text-sm text-destructive">{aiSession.error}</p> : null}
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {aiSession.session && !aiSession.session.isKeeper ? (
-        <Card className="rounded-lg border-destructive/30">
-          <CardHeader>
-            <CardTitle>当前 token 无权查看统计</CardTitle>
-            <CardDescription>请切换到 KP token。PL 登录仍会被记录为访问维度。</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button type="button" variant="outline" onClick={aiSession.logout}>
-              退出当前 token
-            </Button>
-          </CardContent>
-        </Card>
-      ) : null}
 
       {loadingSummary ? (
         <div className="grid gap-4 md:grid-cols-4">

@@ -7,7 +7,7 @@ export function getCachedWikiEntry(entryId: string): WikiEntryRecord | undefined
 }
 
 export function setCachedWikiEntry(entry: WikiEntryRecord) {
-  entryCache[entry.id] = entry;
+  if (!entry.id.startsWith("report.")) entryCache[entry.id] = entry;
 }
 
 export function getWikiEntryCacheSnapshot(): Record<string, WikiEntryRecord> {
@@ -23,6 +23,6 @@ export async function fetchWikiEntry(entryId: string): Promise<WikiEntryRecord> 
     throw new Error(`Failed to load wiki entry detail: ${response.status}`);
   }
   const data = (await response.json()) as WikiEntryRecord;
-  entryCache[data.id] = data;
+  setCachedWikiEntry(data);
   return data;
 }

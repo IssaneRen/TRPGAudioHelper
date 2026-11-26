@@ -67,23 +67,8 @@ function isUiChatRole(role: GatewayChatMessage["role"]): role is AiChatMessage["
 export const AI_TOKEN_STORAGE_KEY = "ai-session-token";
 export const LEGACY_PL_STORAGE_KEY = "blog-pl-name";
 
-let runtimeConfigPromise: Promise<string> | null = null;
-
 export async function loadAiGatewayUrl(): Promise<string> {
-  runtimeConfigPromise ??= fetch("/config/runtime.json", { cache: "no-store" })
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error(`运行时配置加载失败：${response.status}`);
-      }
-      return response.json() as Promise<{ aiGatewayUrl?: string }>;
-    })
-    .then((config) => config.aiGatewayUrl?.replace(/\/+$/, "") || "");
-
-  const url = await runtimeConfigPromise;
-  if (!url) {
-    throw new Error("AI 网关地址未配置：请设置 /config/runtime.json");
-  }
-  return url;
+  return "/site-api";
 }
 
 export function getStoredAiToken(): string {

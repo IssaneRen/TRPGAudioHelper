@@ -1,3 +1,4 @@
+import { useSiteAccount } from "@/features/account/SiteAccount";
 import { Link } from "react-router";
 import { SiteFrame } from "./SiteFrame";
 import profile from "@/content/personal-profile.json";
@@ -10,6 +11,7 @@ const destinations = [
 ];
 
 export default function HomePage() {
+  const account=useSiteAccount();
   return <SiteFrame>
     <main id="personal-main" className="personal-home" tabIndex={-1}>
       <section className="personal-home-intro" aria-labelledby="home-title">
@@ -19,7 +21,7 @@ export default function HomePage() {
         <a className="personal-inline-link" href="https://github.com/IssaneRen" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a>
       </section>
       <nav className="personal-directory" aria-label="网站入口">
-        {destinations.map(item => <Link key={item.href} to={item.href} className="personal-directory-row">
+        {destinations.filter(item=>item.href!=="/workbench" || account?.role==="admin").map(item => <Link key={item.href} to={item.href} className="personal-directory-row">
           <span className="personal-directory-number" aria-hidden="true">{item.number}</span>
           <span className="personal-directory-copy"><strong>{item.name}</strong><span>{item.description}</span></span>
           <span className="personal-directory-path">{item.path}</span>

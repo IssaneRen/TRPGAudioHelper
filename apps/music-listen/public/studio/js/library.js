@@ -26,18 +26,12 @@ export function setupLibrary({ current, load, play }) {
   const $ = id => document.getElementById(id);
   const status = text => { $('library-status').textContent = text; };
   const storageKey = 'ai-session-token';
-  const token = () => localStorage.getItem(storageKey) || '';
   const catalog = $('catalog');
   const songsPath = '/api/music/songs';
-  let endpoint, session, cursor;
+  let session, cursor;
 
   async function api(path, options = {}) {
-    if (!endpoint) {
-      const config = await fetch('/config/runtime.json', { cache: 'no-store' });
-      if (!config.ok) throw Error('站点配置暂不可用。');
-      endpoint = new URL((await config.json()).aiGatewayUrl).origin;
-    }
-    const response = await fetch(endpoint + path, { cache: 'no-store', redirect: 'error', ...options });
+    const response = await fetch('/site-api' + path, { cache: 'no-store', redirect: 'error', ...options });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       throw Object.assign(Error(response.status === 401 ? '凭据已失效，请重新登录。' : body.error || '曲库暂不可用。'), { status: response.status });
@@ -48,19 +42,20 @@ export function setupLibrary({ current, load, play }) {
   function account(user) {
     session = user;
     $('publish').disabled = !user;
-    $('account').textContent = user ? '退出登录' : '登录';
+    $('account').textContent = user ? '账号管理' : '登录';
     $('identity').textContent = user ? user.displayName + ' 已登录。保存到公开曲库后，所有访客都能载入和播放该版本。' :
       '访客可临时编曲，导出曲谱或 WAV。登录保存的曲目将对所有人公开。';
   }
-  async function authenticate(value) {
-    return api('/api/session', { method: 'POST', headers: { authorization: 'Bearer ' + value, 'content-type': 'application/json' }, body: '{}' });
-  }
+  let revision = 0;
   async function sync() {
-    const value = token();
-    account(null);
-    if (value) {
-      try { const user = await authenticate(value); if (value === token()) account(user); }
-      catch (err) { if (value === token()) status(err.message); }
+    const currentRevision = ++revision;
+    try {
+      const user = await api('/api/account/me');
+      if (currentRevision === revision) account({ displayName: user.nickname });
+    } catch (err) {
+      if (currentRevision !== revision) return;
+      account(null);
+      if (err.status !== 401) status(err.message);
     }
   }
   async function refresh(append = false) {
@@ -74,27 +69,13 @@ export function setupLibrary({ current, load, play }) {
     } finally { $('more').disabled = false; }
   }
   $('more').onclick = () => refresh(true).catch(err => status(err.message));
-  $('account').onclick = () => {
-    if (session) { localStorage.removeItem(storageKey); account(null); status('已退出登录。'); }
-    else { $('login-form').hidden = !$('login-form').hidden; if (!$('login-form').hidden) $('credential').focus(); }
-  };
-  $('login-form').onsubmit = async event => {
-    event.preventDefault();
-    const value = $('credential').value.trim();
-    try {
-      const user = await authenticate(value);
-      localStorage.setItem(storageKey, value);
-      account(user);
-      $('credential').value = '';
-      $('login-form').hidden = true;
-      status('登录成功，当前曲谱已保留。');
-    } catch (err) { status(err.message); }
-  };
+  $('account').onclick = () => window.open('/account', '_blank', 'noopener');
+  window.addEventListener('focus', sync);
   $('publish').onclick = async () => {
     if (!session) return;
     $('publish').disabled = true;
     try {
-      const saved = await api(songsPath, { method: 'POST', headers: { authorization: 'Bearer ' + token(), 'content-type': 'application/json' },
+      const saved = await api(songsPath, { method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify(serialize(current())) });
       status('已保存到公开曲库：' + saved.title);
       await refresh();

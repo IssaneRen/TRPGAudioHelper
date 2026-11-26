@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
-import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -49,7 +48,7 @@ function shouldDisableSharedLayout(): boolean {
 let indexCache: BlogPostMeta[] | null = null;
 const contentCache = new Map<string, string>();
 let wikiIndexCache: WikiIndexPayload | null = null;
-const wikiEntryCache = new Map<string, WikiEntryRecord>();
+
 
 export default function BlogTab() {
   const navigate = useNavigate();
@@ -67,7 +66,6 @@ export default function BlogTab() {
   const [wikiError, setWikiError] = useState(false);
   const contentRequestRef = useRef(0);
   const [selectedTags, setSelectedTags] = useState<Set<string>>(new Set());
-  const [showPlDialog, setShowPlDialog] = useState(false);
   const [isMyPlayedMode, setIsMyPlayedMode] = useState(false);
   const [hasConfirmedSpoiler, setHasConfirmedSpoiler] = useState(false);
   const aiSession = useAiSession();
@@ -199,18 +197,12 @@ export default function BlogTab() {
         setWikiIndex(wikiIndexCache);
       }
 
-      const cached = wikiEntryCache.get(post.wikiEntryId);
-      if (cached) {
-        if (requestId === contentRequestRef.current) setWikiEntry(cached);
-        return;
-      }
-
       const entryRes = await fetch(`/wiki/entities/entries/${post.wikiEntryId}.json`, {
         cache: "no-store",
       });
       if (!entryRes.ok) throw new Error(`Failed to load wiki entry: ${entryRes.status}`);
       const entryData = (await entryRes.json()) as WikiEntryRecord;
-      wikiEntryCache.set(post.wikiEntryId, entryData);
+
       if (requestId === contentRequestRef.current) setWikiEntry(entryData);
     } catch {
       if (requestId === contentRequestRef.current) setWikiError(true);
@@ -283,15 +275,6 @@ export default function BlogTab() {
   }, [selectedPost?.id]);
 
   useEffect(() => {
-    if (!showPlDialog) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setShowPlDialog(false);
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [showPlDialog]);
-
-  useEffect(() => {
     if (!selectedPost) return;
 
     const handler = (e: KeyboardEvent) => {
@@ -345,7 +328,7 @@ export default function BlogTab() {
             }`}
             onClick={() => {
               if (!isMyPlayedMode && !aiSession.session) {
-                setShowPlDialog(true);
+                window.location.assign("/account?next="+encodeURIComponent(location.pathname));
                 return;
               }
               setIsMyPlayedMode((v) => !v);
@@ -367,10 +350,10 @@ export default function BlogTab() {
 
           {/* PL 名称（右上角） */}
           <button
-            onClick={() => setShowPlDialog(true)}
+            onClick={() => window.location.assign("/account?next="+encodeURIComponent(location.pathname))}
             className="ml-auto text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
-            {aiSession.session ? `PL: ${displayPlName}` : "登录PL"}
+            {aiSession.session ? `PL: ${displayPlName}` : "账号登录"}
           </button>
         </motion.div>
 
@@ -412,7 +395,7 @@ export default function BlogTab() {
                   是否已经正确登录：<strong className="text-foreground">{displayPlName || "未登录"}</strong>
                 </p>
                 <button
-                  onClick={() => setShowPlDialog(true)}
+                  onClick={() => window.location.assign("/account?next="+encodeURIComponent(location.pathname))}
                   className="text-sm text-primary hover:underline"
                 >
                   点击更新
@@ -591,93 +574,7 @@ export default function BlogTab() {
           )}
         </AnimatePresence>
 
-        {/* PL token 登录弹窗 */}
-        <AnimatePresence>
-          {showPlDialog && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-[70] bg-black/50"
-                onClick={() => setShowPlDialog(false)}
-              />
-              <motion.div
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="pl-dialog-title"
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="fixed left-1/2 top-1/3 z-[71] -translate-x-1/2 -translate-y-1/2 w-[min(90vw,320px)] rounded-xl border bg-background p-6 shadow-2xl"
-              >
-                <h3 id="pl-dialog-title" className="text-base font-heading font-semibold mb-3">登录 PL</h3>
-                <p className="text-xs text-muted-foreground mb-3">
-                  请输出pl的token码。如果你不知道要填什么，去询问你的kp。
-                </p>
-                <PlTokenInput
-                  loading={aiSession.loading}
-                  onConfirm={async (token) => {
-                    try {
-                      const session = await aiSession.login(token);
-                      toast.success(`已登录为 ${session.displayName}`);
-                      setShowPlDialog(false);
-                      if (session.playerId) setIsMyPlayedMode(true);
-                    } catch (error) {
-                      toast.error(error instanceof Error ? error.message : "登录失败");
-                    }
-                  }}
-                />
-                {aiSession.session ? (
-                  <button
-                    type="button"
-                    className="mt-3 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                    onClick={() => {
-                      aiSession.logout();
-                      setIsMyPlayedMode(false);
-                    setShowPlDialog(false);
-                    }}
-                  >
-                    退出当前登录
-                  </button>
-                ) : null}
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
       </div>
-  );
-}
-
-function PlTokenInput({
-  loading,
-  onConfirm,
-}: {
-  loading: boolean;
-  onConfirm: (token: string) => void;
-}) {
-  const [value, setValue] = useState("");
-  return (
-    <div className="flex gap-2">
-      <input
-        type="password"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder="输入 token"
-        className="flex-1 rounded-md border bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/50"
-        autoFocus
-        disabled={loading}
-        onKeyDown={(e) => { if (e.key === "Enter") onConfirm(value.trim()); }}
-      />
-      <button
-        type="button"
-        onClick={() => onConfirm(value.trim())}
-        disabled={loading}
-        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-      >
-        {loading ? "登录中" : "确认"}
-      </button>
-    </div>
   );
 }
 

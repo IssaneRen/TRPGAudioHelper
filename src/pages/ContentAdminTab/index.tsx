@@ -15,14 +15,12 @@ import {
   Save,
   Search,
   Settings2,
-  ShieldCheck,
   Trash2,
   Upload
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   deleteBlogDocument,
@@ -68,57 +66,6 @@ const categories: Array<{ value: WikiCategory; label: string }> = [
   { value: "magic-item", label: "魔法物品" }
 ];
 
-function LoginGate({ children }: { children: React.ReactNode }) {
-  const auth = useAiSession();
-  const [token, setToken] = useState("");
-  const [error, setError] = useState("");
-
-  async function handleLogin(event: React.FormEvent) {
-    event.preventDefault();
-    setError("");
-    try {
-      const session = await auth.login(token);
-      if (!session.isKeeper) {
-        auth.logout();
-        setError("该 Token 不是管理员账号。");
-      }
-    } catch {
-      setError("Token 无效或网关不可用。");
-    }
-  }
-
-  if (auth.session?.isKeeper) return <>{children}</>;
-
-  return (
-    <div className="content-login" role="dialog" aria-modal="true" aria-label="管理员登录">
-      <div className="content-login__sigil" aria-hidden="true">L</div>
-      <form className="content-login__card" onSubmit={handleLogin}>
-        <p className="content-kicker">KEEPER ACCESS / RESTRICTED</p>
-        <h1>档案室登录</h1>
-        <p>请输入现有 KP Token。身份通过前，后台内容不会加载。</p>
-        <Label htmlFor="keeper-token">KP Token</Label>
-        <Input
-          id="keeper-token"
-          type="password"
-          autoComplete="current-password"
-          value={token}
-          onChange={(event) => setToken(event.target.value)}
-          placeholder="••••••••••••"
-          disabled={auth.loading}
-        />
-        {(error || auth.error || (auth.session && !auth.session.isKeeper)) && (
-          <div className="content-login__error">{error || "当前登录不是管理员。"}</div>
-        )}
-        <Button type="submit" size="lg" disabled={auth.loading || !token.trim()}>
-          {auth.loading ? <LoaderCircle className="animate-spin" /> : <ShieldCheck />}
-          验证并进入
-        </Button>
-        <a href="/" className="content-login__return">返回主站</a>
-      </form>
-    </div>
-  );
-}
-
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return <label className="content-field"><span>{label}</span>{children}</label>;
 }
@@ -134,7 +81,7 @@ function EmptyEditor({ section }: { section: Section }) {
 }
 
 export default function ContentAdminTab() {
-  return <LoginGate><ContentAdminWorkspace /></LoginGate>;
+  return <ContentAdminWorkspace />;
 }
 
 function ContentAdminWorkspace() {
@@ -339,7 +286,7 @@ function ContentAdminWorkspace() {
   }
 
   async function handleEditorImageUpload(file: File) {
-    const result = await uploadContentImage(token, file);
+    const result = await uploadContentImage(token, file, section === "wiki" && wikiDraft?.id.startsWith("report."));
     setLastImageUrl(result.url);
     return result.url;
   }
@@ -348,7 +295,7 @@ function ContentAdminWorkspace() {
     if (!file) return;
     setTransferBusy(true);
     try {
-      const result = await uploadContentImage(token, file);
+      const result = await uploadContentImage(token, file, section === "wiki" && wikiDraft?.id.startsWith("report."));
       setLastImageUrl(result.url);
       if (section === "blog" && blogDraft) {
         setBlogDraft({ ...blogDraft, markdown: `${blogDraft.markdown.trimEnd()}\n\n![${file.name}](${result.url})\n` });

@@ -109,9 +109,9 @@ export function deleteWikiDocument(token: string, id: string): Promise<ContentDe
   return requestJson(`/api/admin/content/wiki/${encodeURIComponent(id)}`, token, { method: "DELETE" });
 }
 
-export async function uploadContentImage(token: string, file: File): Promise<ImageUploadResult> {
+export async function uploadContentImage(token: string, file: File, report = false): Promise<ImageUploadResult> {
   const response = await contentRequest(
-    `/api/admin/content/images?fileName=${encodeURIComponent(file.name)}`,
+    `/api/admin/content/images?fileName=${encodeURIComponent(file.name)}${report ? "&scope=report" : ""}`,
     token,
     { method: "POST", headers: { "content-type": file.type }, body: file }
   );

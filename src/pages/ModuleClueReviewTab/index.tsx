@@ -34,60 +34,6 @@ const ROW_GAP = 26;
 const CANVAS_PADDING_X = 32;
 const CANVAS_PADDING_Y = 34;
 
-function LoginDialog({
-  open,
-  loading,
-  onClose,
-  onConfirm,
-}: {
-  open: boolean;
-  loading: boolean;
-  onClose: () => void;
-  onConfirm: (token: string) => void;
-}) {
-  const [value, setValue] = useState("");
-
-  useEffect(() => {
-    if (open) setValue("");
-  }, [open]);
-
-  if (!open) return null;
-
-  return (
-    <>
-      <div className="fixed inset-0 z-[70] bg-black/55" onClick={onClose} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="fixed left-1/2 top-1/3 z-[71] w-[min(90vw,360px)] -translate-x-1/2 -translate-y-1/2 rounded-lg border bg-background p-5 shadow-2xl"
-      >
-        <h3 className="font-heading text-base font-semibold">登录线索回顾</h3>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">
-          输入当前 PL 或 KP 的 token。
-        </p>
-        <div className="mt-4 flex gap-2">
-          <input
-            autoFocus
-            type="password"
-            value={value}
-            disabled={loading}
-            onChange={(event) => setValue(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") onConfirm(value.trim());
-              if (event.key === "Escape") onClose();
-            }}
-            placeholder="token"
-            className="min-w-0 flex-1 rounded-md border bg-secondary px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-primary/50"
-          />
-          <Button type="button" disabled={loading} onClick={() => onConfirm(value.trim())}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
-          </Button>
-        </div>
-      </div>
-    </>
-  );
-}
-
 function DetailDialog({
   clue,
   isKeeper,
@@ -235,7 +181,6 @@ export default function ModuleClueReviewTab() {
   const dataRequestSeq = useRef(0);
   const selectedModuleIdRef = useRef<string | null>(null);
   const sessionTokenRef = useRef("");
-  const [showLoginDialog, setShowLoginDialog] = useState(false);
   const [modules, setModules] = useState<ModuleClueReviewModuleSummary[]>([]);
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const [data, setData] = useState<ModuleClueReviewData | null>(null);
@@ -386,16 +331,6 @@ export default function ModuleClueReviewTab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedModuleId]);
 
-  const handleLogin = async (token: string) => {
-    try {
-      const session = await aiSession.login(token);
-      toast.success(`已登录为 ${session.displayName}`);
-      setShowLoginDialog(false);
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "登录失败");
-    }
-  };
-
   const handleSaveVisibility = async (playerIds: string[]) => {
     const token = aiSession.token;
     const moduleId = selectedModuleId;
@@ -453,12 +388,6 @@ export default function ModuleClueReviewTab() {
 
   return (
     <section className="mobile-safe-width min-w-0 space-y-4">
-      <LoginDialog
-        open={showLoginDialog}
-        loading={aiSession.loading}
-        onClose={() => setShowLoginDialog(false)}
-        onConfirm={handleLogin}
-      />
       <DetailDialog
         clue={detailClue}
         isKeeper={isKeeper}
@@ -532,7 +461,7 @@ export default function ModuleClueReviewTab() {
               </Button>
             </>
           ) : (
-            <Button type="button" onClick={() => setShowLoginDialog(true)}>
+            <Button type="button" onClick={() => window.location.assign("/account?next="+encodeURIComponent(location.pathname+location.search))}>
               <LogIn className="h-4 w-4" />
               登录
             </Button>
