@@ -8,6 +8,7 @@ const destinations = [
   { number: "02", name: "TRPG", href: "/trpg", path: "/trpg", description: "跑团、模组、世界 Wiki 和工具箱。" },
   { number: "03", name: "作品集", href: "/portfolio", path: "/portfolio", description: "公开的作品与创作记录。" },
   { number: "04", name: "工作台", href: "/workbench", path: "需登录", description: "计划、笔记和进行中的事情。" },
+  { number: "05", name: "应用", href: "/apps", path: "/apps", description: "阅读、写作、音乐与美学。" },
 ];
 
 export default function HomePage() {

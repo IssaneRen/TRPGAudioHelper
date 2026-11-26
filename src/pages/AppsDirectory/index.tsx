@@ -10,6 +10,13 @@ const apps = [
     icon: "/apps/xinzhi-reader/reading-icon-192.png",
   },
   {
+    id: "reading-analysis",
+    name: "阅读·分析",
+    summary: "随机读公众号文章，记录偏好和 AI 感选段。",
+    href: "/apps/reading-analysis/",
+    icon: "/apps/reading-analysis/icon.svg",
+  },
+  {
     id: "writing",
     name: "写作·笔",
     summary: "章节、大纲连线、关系图谱与设定档案，内容可导入导出。",

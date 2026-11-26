@@ -712,6 +712,7 @@ function ReadingView() {
                 {article.status === 'archived' ? ' · 已归档' : ''}
               </p>
               <div className="reader-end-actions">
+                <Link className="ghost-button" to={"/book-reviews?article="+encodeURIComponent(article.id)}>共读书评</Link>
                 {article.status === 'archived' ? (
                   <button
                     type="button"

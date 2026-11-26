@@ -36,6 +36,7 @@ export interface Highlight {
 }
 
 export interface Article {
+  fileDigest?: string
   serverBook?: boolean
   id: string
   title: string

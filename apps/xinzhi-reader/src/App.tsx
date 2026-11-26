@@ -5,6 +5,7 @@ import { AppShell } from '@/components/AppShell'
 import { FeedsPage, FeedDetailPage } from '@/pages/FeedsPage'
 import { FlowPage } from '@/pages/FlowPage'
 import { HighlightsPage } from '@/pages/HighlightsPage'
+import { BookReviews } from '@/pages/BookReviews'
 import { ReaderPage } from '@/pages/ReaderPage'
 import { ReviewPage } from '@/pages/ReviewPage'
 import { TagsPage, TagDetailPage } from '@/pages/TagsPage'
@@ -42,6 +43,7 @@ export function App() {
       <Route path="/read/:articleId" element={<ReaderPage />} />
       <Route element={<AppShell />}>
         <Route index element={<FlowPage />} />
+        <Route path="book-reviews" element={<BookReviews />} />
         <Route path="feeds" element={<FeedsPage />} />
         <Route path="feeds/:feedId" element={<FeedDetailPage />} />
         <Route path="tags" element={<TagsPage />} />

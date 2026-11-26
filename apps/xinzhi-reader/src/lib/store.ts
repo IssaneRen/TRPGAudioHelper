@@ -16,6 +16,7 @@ import type {
 } from '@/types'
 
 export interface NewArticleInput {
+  fileDigest?: string
   title: string
   text: string
   blocks?: Block[]
@@ -72,6 +73,7 @@ export const useStore = create<StoreState>()(
             : parseBlocks(input.text, uid('p'))
         const article: Article = {
           id: uid('a'),
+          fileDigest: input.fileDigest,
           title,
           author: input.author?.trim() || undefined,
           source: {

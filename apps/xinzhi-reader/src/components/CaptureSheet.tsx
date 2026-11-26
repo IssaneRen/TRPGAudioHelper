@@ -15,6 +15,7 @@ interface ImportItem {
   name: string
   size: number
   status: 'parsing' | 'done' | 'error'
+  fileDigest?: string
   doc?: ImportedDoc
   error?: string
 }
@@ -81,8 +82,10 @@ export function CaptureSheet({ open, onClose }: { open: boolean; onClose: () => 
         const key = items[index].key
         try {
           const doc = await importFromFile(file)
+          const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer())
+          const fileDigest = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("")
           setImports((current) =>
-            current.map((item) => (item.key === key ? { ...item, status: 'done', doc } : item)),
+            current.map((item) => (item.key === key ? { ...item, status: 'done', doc, fileDigest } : item)),
           )
         } catch (error) {
           const message = error instanceof Error ? error.message : '解析失败'
@@ -106,6 +109,7 @@ export function CaptureSheet({ open, onClose }: { open: boolean; onClose: () => 
     const created = doneImports.map((item) =>
       addArticle({
         title: item.doc!.title,
+        fileDigest: item.fileDigest,
         text: '',
         blocks: item.doc!.blocks,
         author: item.doc!.author,

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f7f4ec"><title>阅读·分析 · Issane</title><link rel="icon" href="./icon.svg"><link rel="stylesheet" href="style.css"></head><body>
+<header class="mast"><a href="/apps/">← 应用目录</a><strong>阅读<span>·</span>分析</strong><a href="/account?next=%2Fapps%2Freading-analysis%2F" id="identity">本站账号</a></header>
+<main><div class="progress"><label hidden id="pool-label">抽取范围 <select id="pool"><option value="full">站内全文</option><option value="all">含微信原文</option></select></label><span id="progress">正在读取…</span><a id="export" hidden href="/site-api/api/reading/export" download="reading-evaluations.json">导出评测集</a></div>
+<p id="status" role="status"></p><div id="access" hidden><h1>登录后开始阅读</h1><a class="primary" href="/account?next=%2Fapps%2Freading-analysis%2F">账号登录 →</a></div>
+<article id="paper" hidden><div class="byline"><span id="account"></span><span id="reads"></span></div><h1 id="title"></h1><p id="credit"></p><a id="body-source" target="_blank" rel="noopener noreferrer">正文出处 ↗</a><div id="text"></div>
+<div id="source"><a id="original" target="_blank" rel="noopener noreferrer">在微信原文页阅读 ↗</a><a id="evidence" target="_blank" rel="noopener noreferrer">阅读量来源</a></div>
+<details id="paste"><summary>在这里选段标注</summary><label>从原文复制段落，放入本机阅读区<textarea id="input" rows="5"></textarea></label><button id="apply">载入段落</button></details>
+<button id="mark" hidden>标记选段 · AI 味太重</button><details id="marks"><summary>我的 AI 感选段 <span id="count"></span></summary><ul id="marked"></ul></details>
+<footer id="end"><span>读完了？继续上拉</span><button id="finish">收起并评价 ↑</button></footer></article>
+<section id="decision" hidden><div id="card" tabindex="0"><span id="card-account"></span><h2 id="card-title"></h2><p id="direction">向右喜欢 · 向左不喜欢 · 长距离左滑 AI 味太重</p></div><div class="choices"><button data-vote="dislike">不喜欢</button><button data-vote="ai">AI 味太重</button><button data-vote="like">喜欢</button></div><button id="back">返回原文</button></section>
+</main><script type="module" src="app.js"></script></body></html>

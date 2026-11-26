@@ -47,6 +47,7 @@ export function FlowPage() {
         <div className="flow-title-line">
           <h1 className="display">阅读·书</h1>
           <div className="head-actions">
+            <Link to="/book-reviews" className="inline-link">共读书评</Link>
             <Link to="/tags" className="icon-button" aria-label="标签" title="标签">
               <Hash size={18} strokeWidth={1.7} />
             </Link>
