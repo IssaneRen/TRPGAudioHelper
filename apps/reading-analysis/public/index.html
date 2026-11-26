@@ -2,10 +2,10 @@
 <header class="mast"><a href="/apps/">← 应用目录</a><strong>阅读<span>·</span>分析</strong><a href="/account?next=%2Fapps%2Freading-analysis%2F" id="identity">本站账号</a></header>
 <main><div class="progress"><label hidden id="pool-label">抽取范围 <select id="pool"><option value="full">站内全文</option><option value="popular">历史阅读 1 万以上</option><option value="all">全部文章</option></select></label><span id="progress">正在读取…</span><a id="export" hidden href="/site-api/api/reading/export" download="reading-evaluations.json">导出评测集</a></div>
 <p id="status" role="status"></p><div id="access" hidden><h1>登录后开始阅读</h1><a class="primary" href="/account?next=%2Fapps%2Freading-analysis%2F">账号登录 →</a></div>
-<article id="paper" hidden><div class="byline"><span id="account"></span><span id="reads"></span></div><h1 id="title"></h1><p id="credit"></p><a id="body-source" target="_blank" rel="noopener noreferrer">正文出处 ↗</a><div id="text"></div>
+<article id="paper" hidden><div class="byline"><span id="account"></span><span id="reads"></span></div><h1 id="title"></h1><p id="credit"></p><a id="body-source" target="_blank" rel="noopener noreferrer">正文出处 ↗</a><div id="views" hidden><button id="source-mode" type="button"></button><button id="annotation-mode" type="button">选段标注</button><a id="open-page" target="_blank" rel="noopener noreferrer">单独打开 ↗</a></div>
+<div id="frame-slot"></div><div id="text" hidden></div>
 <div id="source"><a id="original" target="_blank" rel="noopener noreferrer">在微信原文页阅读 ↗</a><a id="evidence" target="_blank" rel="noopener noreferrer">阅读量来源</a></div>
-<details id="paste"><summary>在这里选段标注</summary><label>从原文复制段落，放入本机阅读区<textarea id="input" rows="5"></textarea></label><button id="apply">载入段落</button></details>
 <button id="mark" hidden>标记选段 · AI 味太重</button><details id="marks"><summary>我的 AI 感选段 <span id="count"></span></summary><ul id="marked"></ul></details>
-<footer id="end"><span>读完了？继续上拉</span><button id="finish">收起并评价 ↑</button></footer></article>
-<section id="decision" hidden><div id="card" tabindex="0"><span id="card-account"></span><h2 id="card-title"></h2><p id="direction">向右喜欢 · 向左不喜欢 · 长距离左滑 AI 味太重</p></div><div class="choices"><button data-vote="dislike">不喜欢</button><button data-vote="ai">AI 味太重</button><button data-vote="like">喜欢</button></div><button id="back">返回原文</button></section>
+<footer id="end"><span>在此上拉收卡 · 下拉回文</span><button id="finish">收起并评价 ↑</button></footer></article>
+<section id="decision" hidden aria-label="文章评价" role="dialog" aria-modal="true"><div id="decision-inner"><div id="card" tabindex="0"><span id="card-account"></span><h2 id="card-title"></h2><p id="direction">右滑喜欢 · 左滑不喜欢 · 长左滑 AI 味太重 · 下拉回文</p></div><div class="choices"><button data-vote="dislike">不喜欢</button><button data-vote="ai">AI 味太重</button><button data-vote="like">喜欢</button></div><button id="back">↓ 返回阅读位置</button></div></section>
 </main><script type="module" src="app.js"></script></body></html>
