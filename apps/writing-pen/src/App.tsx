@@ -10,11 +10,18 @@ import CodexView from './views/CodexView'
 import IdeasView from './views/IdeasView'
 import StatsView from './views/StatsView'
 
+import StudioGuide from './views/StudioGuide'
+import ClueFlow from './views/ClueFlow'
+
 const VIEWS = [
+  { id:'guide', label:'开书向导' },
   { id: 'write', label: '写作' },
   { id: 'outline', label: '大纲' },
-  { id: 'graph', label: '图谱' },
+  { id: 'clues', label: '线索图' },
   { id: 'codex', label: '设定' },
+] as const
+const MORE_VIEWS = [
+  { id: 'graph', label: '关系图' },
   { id: 'ideas', label: '灵感' },
   { id: 'stats', label: '统计' },
 ] as const
@@ -27,7 +34,7 @@ export default function App() {
   const setView = useApp((s) => s.setView)
   const dirty = useApp((s) => s.dirty)
   const [theme, setTheme] = useState<'night' | 'day'>(
-    () => (localStorage.getItem('writing-pen:theme') as 'night' | 'day') || 'night',
+    () => (localStorage.getItem('writing-pen:theme') as 'night' | 'day') || 'day',
   )
 
   useEffect(() => {
@@ -59,12 +66,16 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <details className="tools-menu"><summary className="btn small">{MORE_VIEWS.find(v=>v.id===view)?.label??'更多'}</summary><div>
+        {MORE_VIEWS.map(v=><button className="btn small" key={v.id} onClick={e=>{setView(v.id);e.currentTarget.closest('details')!.open=false}}>{v.label}</button>)}
         <ImportExportButtons />
         <button className="btn small" onClick={() => setTheme(theme === 'night' ? 'day' : 'night')}>
           {theme === 'night' ? '日间' : '夜间'}
-        </button>
+        </button></div></details>
       </header>
       <main className="workspace">
+        {view === 'guide' && <StudioGuide key={book.id} />}
+        {view === 'clues' && <ClueFlow />}
         {view === 'write' && <WriteView />}
         {view === 'outline' && <OutlineView />}
         {view === 'graph' && <GraphView />}
@@ -135,6 +146,7 @@ function Bookshelf({ onOpen }: { onOpen: (id: string) => void }) {
     saveImportedBook(book)
     refresh()
     onOpen(book.id)
+    useApp.getState().setView('guide')
   }
 
   const restoreSample = () => {
@@ -179,9 +191,9 @@ function Bookshelf({ onOpen }: { onOpen: (id: string) => void }) {
               </button>
             </div>
           ))}
-          <div className="book-card" onClick={createBook} style={{ display: 'grid', placeItems: 'center', minHeight: 96, color: 'var(--text-dim)' }}>
-            ＋ 新建作品
-          </div>
+          <button className="book-card" onClick={createBook} style={{ display: 'grid', placeItems: 'center', minHeight: 96, color: 'var(--text-dim)' }}>
+            ＋ 新建作品 · 开始向导
+          </button>
           {items.length === 0 && (
             <div className="book-card" onClick={restoreSample} style={{ display: 'grid', placeItems: 'center', minHeight: 96, color: 'var(--text-dim)' }}>
               载入示例书《山海遗事》

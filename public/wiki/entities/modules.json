@@ -54,7 +54,8 @@
     "tags": [
       "近代",
       "美洲"
-    ]
+    ],
+    "cover": "/wiki/images/studio-jackets/midnight.jpg"
   },
   {
     "id": "module.miskatonic.newtales.wasted-youth",
@@ -88,7 +89,8 @@
     "tags": [
       "近代",
       "美洲"
-    ]
+    ],
+    "cover": "/wiki/images/studio-jackets/factory.jpg"
   },
   {
     "id": "module.miskatonic.newtales.last-chance",
@@ -105,7 +107,8 @@
     "tags": [
       "近代",
       "美洲"
-    ]
+    ],
+    "cover": "/wiki/images/studio-jackets/timber.jpg"
   },
   {
     "id": "module.profile.masks-of-nyarlathotep",
@@ -314,7 +317,8 @@
       "美洲",
       "心理恐怖",
       "沙漠"
-    ]
+    ],
+    "cover": "/wiki/images/studio-jackets/desert.jpg"
   },
   {
     "id": "module.campaign.sorrow.river-of-tears",
@@ -337,7 +341,8 @@
       "美洲",
       "心理恐怖",
       "洪水"
-    ]
+    ],
+    "cover": "/wiki/images/studio-jackets/river.jpg"
   },
   {
     "id": "module.campaign.primal-state.overview",

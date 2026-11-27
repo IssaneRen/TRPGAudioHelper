@@ -25,7 +25,7 @@ function lines(ctx: CanvasRenderingContext2D, value: string, width: number, limi
   return result;
 }
 
-export async function poster(module: WikiModule, nickname: string, rating: number | null, review: string) {
+export async function poster(module: WikiModule, nickname: string, rating: number | null, review: string, roleLabel: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 900;
   canvas.height = 1200;
@@ -64,7 +64,7 @@ export async function poster(module: WikiModule, nickname: string, rating: numbe
   ctx.font = '35px "Songti SC", serif';
   lines(ctx,review || module.summary || module.displayName,740,5).forEach((line,i)=>ctx.fillText(line,78,827+i*51));
   ctx.strokeStyle = accent;ctx.beginPath();ctx.moveTo(78,1110);ctx.lineTo(822,1110);ctx.stroke();
-  ctx.font = "24px sans-serif";ctx.fillText(nickname.slice(0,26),78,1160);
+  ctx.font = "24px sans-serif";ctx.fillText(nickname.slice(0,26)+" · "+roleLabel,78,1160);
   ctx.textAlign = "right";ctx.fillText("模组手记 · issane.cn",822,1160);
   return new Promise<Blob>((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error("图片生成失败")),"image/png"));
 }

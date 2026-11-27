@@ -58,7 +58,7 @@ export function saveImportedBook(book: Book) {
 
 interface AppState {
   book: Book | null
-  view: 'write' | 'outline' | 'graph' | 'codex' | 'ideas' | 'stats'
+  view: 'guide' | 'clues' | 'write' | 'outline' | 'graph' | 'codex' | 'ideas' | 'stats'
   dirty: boolean
   storageWarning: boolean
   openBook: (id: string) => void

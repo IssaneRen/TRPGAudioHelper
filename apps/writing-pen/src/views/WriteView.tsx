@@ -177,6 +177,7 @@ export default function WriteView() {
           {tab === 'clues' && (
             <>
               <div className="side-sect">本章相关线索 {chapterClues.length}</div>
+              <button className="btn small" onClick={()=>useApp.getState().setView('clues')}>查看线索分支图 →</button>
               {chapterClues.map((c) => (
                 <div key={c.id} className="mention-card">
                   <span className="avatar" style={{ background: c.color ?? KIND_COLOR.clue }}>线</span>

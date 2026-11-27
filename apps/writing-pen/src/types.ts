@@ -65,6 +65,7 @@ export interface Stage {
 }
 
 export interface OutlineThread {
+  kind?: 'main' | 'if'
   id: string
   name: string
   color?: string
@@ -114,6 +115,7 @@ export interface Idea {
 }
 
 export interface Book {
+  guideStep?: number
   id: string
   title: string
   author?: string
