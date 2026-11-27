@@ -1,0 +1,24 @@
+[Unit]
+Description=issane.cn private DSH workbench
+After=network.target trpg-ai-gateway.service
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=issane-agent
+StateDirectoryMode=0700
+Environment=NODE_OPTIONS=--max-old-space-size=96
+WorkingDirectory=/opt/issane-agent/app
+ExecStart=/opt/issane-agent/app/launch.sh
+Restart=on-failure
+RestartSec=3
+UMask=0077
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes
+MemoryHigh=290M
+MemoryMax=345M
+TasksMax=48
+
+[Install]
+WantedBy=multi-user.target

@@ -13,6 +13,7 @@
 | 阅读·分析文章目录、模组线索原文 | 独立仓库 trpg-ai-gateway | 线上在 `/var/www/trpg-ai-gateway/current/data/reading/`、`data/module-clues/`。文章反馈在账号库。远端内嵌文章、图片依赖原站。 |
 | 主站、应用代码、写作教程、静态资源 | 主仓 `src/`、`apps/`；通过 Git 发布 | `/var/www/trpg-helper/current`、`/var/www/trpg-ai-gateway/current` 均指向各自 `releases/`。备份保留当前链接和实际版本目录，包含发布目录中的运行数据、依赖和凭据配置。 |
 | 站点运行设置、路由、证书 | 服务器配置 | `/var/www/trpg-helper-config/`、`/home/ubuntu/trpg-ai-gateway.env`、`/etc/trpg-ai/`、`/etc/nginx/`、`/etc/letsencrypt/`。Nginx 的 `snippets/trpg-content-active.conf` 当前指向运行时内容。默认静态目录为 `/var/www/html/`。 |
+| AI 工作台 | KP 登录 → `/agent/` | `/var/lib/issane-agent/accounts.v1.json` 保存供应商凭据、预算和聚合用量，目录由 systemd 管理。备份须保密。代码与运行环境位于 `/opt/issane-agent/`，入口与部署见 [AI 工作台](dsh-workbench.md)。 |
 | 周报 | 管理员 → 周报 | `/opt/weekly-report/current` 和目标发布目录、`/var/lib/weekly-report/`、`/etc/weekly-report.env`。Nginx 内部认证配置随 `/etc/nginx/` 迁移。 |
 | 便签及附件、公开文件 | 便签页面、文件服务 | `/var/www/lucius-note/` 包含 `notes.json`、`secret.key`、`uploads/` 和 API。文件服务根目录为 `/home/ubuntu/public_files/gate/`。 |
 | 海豹骰子、NapCat、QQ 登录数据 | Docker Compose | 整个 `/opt/sealdice-dice/`，含 Compose、环境文件、`data/`、`backups/`、`napcat/config/`、`napcat/QQ_DATA/`。归档清单记录容器镜像名和本机镜像 ID。迁移 QQ 后可能需要重新登录。 |

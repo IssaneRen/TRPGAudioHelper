@@ -94,6 +94,15 @@ def create():
         overrides = units / (unit + ".service.d")
         if overrides.exists():
             paths.append(overrides)
+    for optional in (
+        "/opt/issane-agent",
+        "/var/lib/issane-agent",
+        "/var/lib/private/issane-agent",
+        "/etc/systemd/system/issane-agent.service",
+    ):
+        path = Path(optional)
+        if path.exists() or path.is_symlink():
+            paths.append(path)
     legacy = Path("/var/lib/trpg-ai-gateway")
     if legacy.exists():
         paths.append(legacy)

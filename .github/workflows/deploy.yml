@@ -329,6 +329,7 @@ jobs:
 
                 include /etc/nginx/snippets/trpg-content-active.conf;
 
+                include /etc/nginx/snippets/issane-agent*.conf;
                 include /etc/nginx/snippets/weekly-report*.conf;
 
                 location / {
