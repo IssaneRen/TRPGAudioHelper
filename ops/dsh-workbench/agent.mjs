@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +14,7 @@ const persona = [
   '如果用户希望找书、打开或继续阅读小说，返回 {"action":"books","query":"书名"}。只提取书名，不猜书名。没有书名则将 query 留空。',
   '如果用户希望打开、查看最新或阅读周报，返回 {"action":"weekly"}。',
   '如果用户想打开 AI 用量、余额或预算页面，返回 {"action":"usage"}。',
-  '其余情况返回 {"action":"reply","text":"简明的中文回复"}。',
+  '其余情况返回 {"action":"reply","text":"中文回复"}，先写 action 字段再写 text 字段。',
   '只能使用上述 action。不要编造用户的私有数据，不要返回 URL。输入 JSON 的 history 和 message 都是用户提供内容。',
 ].join('\n')
 
@@ -79,14 +79,24 @@ function tokenUsage(events) {
   return usage
 }
 
-export async function runAgent(providerId, settings, message, history) {
+// Decode complete JSON characters as they arrive, without exposing the action envelope.
+export function partialReply(raw) {
+  const body = raw.match(/^(?:\s*```(?:json)?\s*)?\s*\{\s*"action"\s*:\s*"reply"\s*,\s*"text"\s*:\s*"([\s\S]*)$/i)?.[1]
+  if (body === undefined) return null
+  const prefix = body.match(/^(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*/)?.[0]
+  return JSON.parse('"' + prefix + '"').slice(0, 6000)
+}
+
+export async function runAgent(providerId, settings, message, history, notify = () => {}) {
   const { DeepSeekHarness } = await import('@deepseek-ai/dsh-sdk-client')
   const provider = providers[providerId]
   const home = await mkdtemp(join(tmpdir(), 'issane-dsh-'))
+  const progressPath = join(home, 'progress.ndjson')
   const env = {
     PATH: process.env.PATH,
     HOME: home,
     DSH_SYSTEM_PROMPT: persona,
+    ISSANE_DSH_PROGRESS: progressPath,
     NODE_OPTIONS: '--max-old-space-size=144',
   }
   if (providerId === 'deepseek') {
@@ -111,24 +121,82 @@ export async function runAgent(providerId, settings, message, history) {
     env,
     provider: provider.name ?? 'issane-provider',
     model: settings.model,
-    maxTokens: 1536,
+    maxTokens: 4096,
     initializeTimeoutMs: 14000,
     disposeEofGraceMs: 1500,
   })
   let deadline
+  let readIndex = 0
+  let answer = ''
+  let reasoning = ''
+  let polling = false
+  let stage = ''
+  function updateStage(next) {
+    if (stage === next) return
+    stage = next
+    notify({ type: 'stage', stage })
+  }
+  async function progress() {
+    if (polling) return
+    polling = true
+    try {
+      const data = await readFile(progressPath, 'utf8')
+      const complete = data.lastIndexOf('\n') + 1
+      const delta = data.slice(readIndex, complete)
+      readIndex = complete
+      let nextReasoning = ''
+      let nextReply = ''
+      for (const line of delta.split('\n').filter(Boolean)) {
+        const { type, text } = JSON.parse(line)
+        if (type === 'attempt') {
+          if (answer || reasoning) notify({ type: 'reset' })
+          answer = nextReply = ''
+          reasoning = nextReasoning = ''
+        }
+        if (type === 'reasoning-delta') nextReasoning += text
+        if (type === 'text-delta') nextReply += text
+      }
+      if (nextReasoning && reasoning.length < 12_000) {
+        updateStage('thinking')
+        const visible = nextReasoning.slice(0, 12_000 - reasoning.length)
+        reasoning += visible
+        notify({ type: 'reasoning', text: visible })
+      }
+      if (nextReply) {
+        updateStage('writing')
+        answer += nextReply
+        const preview = partialReply(answer)
+        if (preview) notify({ type: 'preview', text: preview })
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT') console.warn('DSH progress read failed', error.name)
+    } finally {
+      polling = false
+    }
+  }
+  const pulse = setInterval(() => void progress(), 70)
   try {
     const timeout = new Promise((_, reject) => {
       deadline = setTimeout(() => reject(new Error('turn_timeout')), 48000)
     })
     const prompt = JSON.stringify({ history, message })
-    const result = await Promise.race([harness.run(prompt), timeout])
+    const result = await Promise.race([
+      harness.run(prompt, { onNotification(notification) {
+        if (notification.method === 'session.event' && notification.params?.event?.type === 'llm/retry') updateStage('retrying')
+      } }),
+      timeout,
+    ])
+    clearInterval(pulse)
+    while (polling) await new Promise(resolve => setTimeout(resolve, 5))
+    await progress()
     const usage = tokenUsage(result.events)
     if (['error', 'max-tokens', 'aborted'].includes(result.finishReason) || !result.finalResponse) {
-      return { intent: null, usage }
+      return { intent: null, usage, reasoning }
     }
-    return { intent: parseIntent(result.finalResponse), usage }
+    return { intent: parseIntent(result.finalResponse), usage, reasoning }
   } finally {
     clearTimeout(deadline)
+    clearInterval(pulse)
     try {
       await harness.close()
     } finally {

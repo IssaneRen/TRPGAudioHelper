@@ -12,6 +12,8 @@
     defaultContextWindow: 128000
     streamIdleTimeoutMs: 20000
 - insert:
+    - id: issane-model-progress
+      name: ./progress.mjs
     - id: issane-providers
       name: '@deepseek-ai/dsh-llm-pi-ai'
       config:

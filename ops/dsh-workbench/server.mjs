@@ -4,6 +4,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { env } from 'node:process'
 import { localIntent, matchBooks, providers, runAgent } from './agent.mjs'
+import { conversationIdPattern, openConversations } from './conversations.mjs'
 
 const gateway = env.ISSANE_GATEWAY_ORIGIN || 'http://127.0.0.1:3001'
 const stateDir = env.STATE_DIRECTORY || env.ISSANE_STATE_DIR
@@ -15,6 +16,7 @@ const modelPattern = /^[A-Za-z0-9._:/-]{1,100}$/
 const stateFile = join(stateDir, 'accounts.v1.json')
 const emptyState = { settings: {}, usage: {}, selected: 'deepseek' }
 const balanceCache = new Map()
+const activeTurns = new Map()
 let busy = false
 let writeQueue = Promise.resolve()
 
@@ -26,6 +28,8 @@ try {
   if (error.code !== 'ENOENT') throw error
   state = {}
 }
+
+const conversations = openConversations(join(stateDir, 'conversations.sqlite'))
 
 const publicFiles = new Map()
 for (const [path, mime] of [['', 'text/html'], ['styles.css', 'text/css'], ['app.js', 'text/javascript']]) {
@@ -55,6 +59,12 @@ function save(account, update) {
   })
   writeQueue = task.catch(() => undefined)
   return task
+}
+
+function streamJSON(res) {
+  res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'x-accel-buffering': 'no' })
+  res.flushHeaders()
+  return frame => { if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(frame) + '\n') }
 }
 
 function json(res, status, value) {
@@ -186,25 +196,36 @@ async function dispatch(req, intent) {
   }
 }
 
-async function chat(req, account) {
-  const input = await body(req)
-  const message = typeof input.message === 'string' ? input.message.trim() : ''
+function requireMessage(value) {
+  const message = typeof value === 'string' ? value.trim() : ''
   if (!message || message.length > 2000) throw new RequestError(400, '请输入 1 至 2000 个字符。')
+  return message
+}
+
+async function legacyChat(req, account) {
+  const input = await body(req)
+  const message = requireMessage(input.message)
   const history = Array.isArray(input.history)
     ? input.history.slice(-6).filter(row => ['user', 'assistant'].includes(row?.role) && typeof row?.text === 'string')
       .map(row => ({ role: row.role, text: row.text.slice(0, 650) }))
     : []
+  return answer(req, account, message, history)
+}
+
+async function answer(req, account, message, history, notify = () => {}) {
   const data = readAccount(account)
   const provider = data.selected
   const settings = data.settings[provider]
   let intent
   let mode = 'local'
-  if (settings?.key) {
-    if (busy) throw new RequestError(429, '上一条正在处理，请稍后再试。')
+  let reasoning = ''
+  if (settings?.key && !busy) {
     busy = true
+    notify({ type: 'stage', stage: 'connecting' })
     let result
     try {
-      result = await runAgent(provider, settings, message, history)
+      result = await runAgent(provider, settings, message, history, notify)
+      reasoning = result.reasoning || ''
       if (result.usage.input || result.usage.output) {
         const day = calendarDay()
         const oldest = calendarDay(-90)
@@ -227,11 +248,54 @@ async function chat(req, account) {
   }
   intent ??= localIntent(message)
   if (!intent) {
+    if (busy) throw new RequestError(429, '模型正在处理另一条消息，稍后可以重试这条。')
     throw new RequestError(settings?.key ? 502 : 400, settings?.key
       ? '模型暂时未能回答，请检查模型、凭据与供应商连通性。'
       : '当前可以查找书库、打开周报。先到「AI 用量」配置模型，就能进行自由对话。')
   }
-  return { ...(await dispatch(req, intent)), mode }
+  if (intent.action === 'books' && intent.query) notify({ type: 'stage', stage: 'searching' })
+  return { ...(await dispatch(req, intent)), mode, reasoning, ...(mode === 'dsh' ? { model: settings.model } : {}) }
+}
+
+async function postMessage(req, res, account, chat) {
+  const input = await body(req)
+  const message = requireMessage(input.message)
+  const requestId = input.requestId
+  if (typeof requestId !== 'string' || !conversationIdPattern.test(requestId)) throw new RequestError(400, '消息 ID 无效。')
+  const key = account + ':' + chat
+  if (activeTurns.has(key)) throw new RequestError(409, '这段对话还有一条消息正在处理。')
+  const started = conversations.start(account, chat, requestId, message, input.retry === true)
+  if (started.conflict) throw new RequestError(409, '消息已变化，请重新打开这段对话。')
+  if (started.replay) {
+    streamJSON(res)({ type: 'done', message: started.replay })
+    return res.end()
+  }
+  activeTurns.set(key, requestId)
+  const send = streamJSON(res)
+  send({ type: 'accepted', head: started.head })
+  const heartbeat = setInterval(() => send({ type: 'heartbeat' }), 9000)
+  let result
+  let reasoning = ''
+  try {
+    result = await answer(req, account, message, started.history, event => {
+      if (event.type === 'reset') reasoning = ''
+      if (event.type === 'reasoning') reasoning += event.text
+      send(event)
+    })
+  } catch (error) {
+    if (!(error instanceof RequestError)) console.warn('Chat turn failed', error?.name || 'Error')
+    result = { text: error instanceof RequestError ? error.message : '这条消息暂时无法完成，请重试。', error: true, reasoning }
+  }
+  try {
+    send({ type: 'done', ...conversations.complete(account, chat, requestId, { ...result, reasoning: result.reasoning || reasoning }) })
+  } catch (error) {
+    console.warn('Chat write failed', error?.name || 'Error')
+    send({ type: 'error', message: '答复保存失败，请重试。' })
+  } finally {
+    activeTurns.delete(key)
+    clearInterval(heartbeat)
+    res.end()
+  }
 }
 
 const server = createServer(async (req, res) => {
@@ -271,9 +335,23 @@ const server = createServer(async (req, res) => {
     }
     if (path === basePath + 'api/overview' && req.method === 'GET') return json(res, 200, await overview(account))
     if (path === basePath + 'api/providers' && req.method === 'PUT') return json(res, 200, await configure(req, account))
-    if (path === basePath + 'api/chat' && req.method === 'POST') return json(res, 200, await chat(req, account))
+    if (path === basePath + 'api/chat' && req.method === 'POST') return json(res, 200, await legacyChat(req, account))
+    const prefix = basePath + 'api/conversations'
+    if (path === prefix && req.method === 'GET') return json(res, 200, { conversations: conversations.list(account) })
+    if (path.startsWith(prefix + '/')) {
+      const [id, section, extra] = path.slice(prefix.length + 1).split('/')
+      if (!conversationIdPattern.test(id) || extra !== undefined) return json(res, 404, { error: '对话不存在。' })
+      if (!section && req.method === 'GET') {
+        const data = conversations.read(account, id)
+        return data
+          ? json(res, 200, { ...data, pending: activeTurns.get(account + ':' + id) ?? null })
+          : json(res, 404, { error: '对话不存在。' })
+      }
+      if (section === 'messages' && req.method === 'POST') return await postMessage(req, res, account, id)
+    }
     return json(res, 404, { error: '请求不存在。' })
   } catch (error) {
+    if (res.headersSent) return res.end()
     if (error instanceof RequestError) return json(res, error.status, { error: error.message })
     console.warn('Workbench request failed', error?.name || 'Error')
     return json(res, 502, { error: '服务暂时不可用，请稍后重试。' })

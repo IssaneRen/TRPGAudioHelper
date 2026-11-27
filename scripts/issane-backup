@@ -32,7 +32,7 @@ REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
 def sqlite_snapshots(root):
     snapshots = []
     # Application databases with standard SQLite headers, including extensionless files.
-    for directory in ("var/www/trpg-ai-gateway/shared", "var/lib/weekly-report", "opt/sealdice-dice", "var/www/lucius-note"):
+    for directory in ("var/www/trpg-ai-gateway/shared", "var/lib/weekly-report", "opt/sealdice-dice", "var/www/lucius-note", "var/lib/private/issane-agent"):
         for base, _, files in os.walk(root / directory):
             for name in files:
                 dest = Path(base) / name

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash, randomUUID } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { createServer } from 'node:http'
@@ -6,7 +7,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import test from 'node:test'
-import { localIntent, matchBooks } from './agent.mjs'
+import { localIntent, matchBooks, partialReply } from './agent.mjs'
+
+import { openConversations } from './conversations.mjs'
 
 const id = 'a'.repeat(64)
 const otherId = 'b'.repeat(64)
@@ -24,6 +27,12 @@ test('normalizes book names and puts the exact match first', () => {
     { kind: 'book', title: '三体', href: '/apps/xinzhi-reader/read/server-' + id },
     { kind: 'book', title: '三体 · 试读版', href: '/apps/xinzhi-reader/read/server-' + otherId },
   ])
+})
+
+test('decodes streamed JSON reply text without showing incomplete escapes', () => {
+  assert.equal(partialReply('{"action":"reply","text":"hello\\nwor'), 'hello\nwor')
+  assert.equal(partialReply('{"action":"reply","text":"hello\\u4e'), 'hello')
+  assert.equal(partialReply('{"action":"books","query":"三体"}'), null)
 })
 
 test('requires a KP session for the page, cards and quota settings', async t => {
@@ -75,6 +84,28 @@ test('requires a KP session for the page, cards and quota settings', async t => 
   const result = await sameOrigin.json()
   assert.equal(result.mode, 'local')
   assert.equal(result.cards[0].href, '/apps/xinzhi-reader/read/server-' + id)
+
+  const chat = randomUUID()
+  const requestId = randomUUID()
+  const input = { requestId, message: '我想读《三体》' }
+  const send = () => request('api/conversations/' + chat + '/messages', { method: 'POST', headers, body: JSON.stringify(input) })
+  const stream = await send()
+  assert.equal(stream.headers.get('x-accel-buffering'), 'no')
+  const frames = (await stream.text()).trim().split('\n').map(JSON.parse)
+  assert.deepEqual(frames.map(frame => frame.type), ['accepted', 'stage', 'done'])
+  assert.equal(frames[1].stage, 'searching')
+  assert.equal(frames.at(-1).message.cards[0].href, '/apps/xinzhi-reader/read/server-' + id)
+  assert.equal((await send()).status, 200)
+  const history = await (await request('api/conversations/' + chat, { headers })).json()
+  assert.equal(history.messages.length, 2)
+  assert.deepEqual(history.messages[1].cards, frames.at(-1).message.cards)
+  assert.equal((await request('api/conversations/' + chat, { headers: { cookie: 'session=other-keeper' } })).status, 404)
+  assert.deepEqual(await (await request('api/conversations', { headers: { cookie: 'session=other-keeper' } })).json(), { conversations: [] })
+  const store = openConversations(join(data, 'conversations.sqlite'))
+  const owner = createHash('sha256').update('keeper').digest('hex')
+  assert.equal(store.list(owner)[0].id, chat)
+  assert.deepEqual(store.read(owner, chat).messages, history.messages)
+  assert.equal((await stat(join(data, 'conversations.sqlite'))).mode & 0o777, 0o600)
 
   const change = { provider: 'openai', model: 'custom-model', key: 'test-only-fake-key', selected: true, tokenBudget: 1000 }
   const settings = await request('api/providers', { method: 'PUT', headers, body: JSON.stringify(change) })

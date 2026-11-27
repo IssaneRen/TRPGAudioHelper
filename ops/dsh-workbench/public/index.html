@@ -9,38 +9,53 @@
   <script type="module" src="/agent/app.js"></script>
 </head>
 <body>
-  <header class="masthead">
-    <a class="brand" href="/agent/"><strong>issane.</strong><span>AI 工作台</span></a>
-    <nav aria-label="工作台导航">
-      <a href="#chat" data-view="chat">对话</a>
-      <a href="#usage" data-view="usage">AI 用量</a>
-    </nav>
-    <a class="account" href="/account?next=%2Fagent%2F">本站账号 ↗</a>
-  </header>
-  <main>
-    <section id="chat" class="view">
-      <header class="view-head">
-        <div><p class="overline">DeepSeek Harness</p><h1>今天想做什么？</h1></div>
+  <div class="layout">
+    <button type="button" id="backdrop" class="backdrop" aria-label="关闭对话导航" hidden></button>
+    <aside class="rail" id="sidebar" aria-label="工作台导航">
+      <a href="/agent/" class="brand"><span class="seal" aria-hidden="true">i</span><span>issane<span class="brand-dot">.</span><small>AI 工作台</small></span></a>
+      <button type="button" class="new-chat" id="new-chat"><span aria-hidden="true">＋</span> 新对话</button>
+      <nav aria-label="工作台页面">
+        <a href="#chat" data-view="chat" class="nav-link"><span class="nav-mark" aria-hidden="true">☰</span> 对话</a>
+        <a href="#usage" data-view="usage" class="nav-link"><span class="nav-mark" aria-hidden="true">▥</span> AI 用量</a>
+      </nav>
+      <div class="history-panel">
+        <h2>对话记录</h2>
+        <div id="conversation-list" class="chat-list"></div>
+      </div>
+      <a class="account" href="/account?next=%2Fagent%2F">本站账号 <span aria-hidden="true">↗</span></a>
+    </aside>
+    <main class="workspace">
+      <header class="toolbar">
+        <button class="menu-toggle" id="menu-toggle" type="button" aria-label="打开对话导航" aria-controls="sidebar" aria-expanded="false"><span aria-hidden="true">☰</span></button>
+        <span id="view-title" class="view-title">新对话</span>
         <a class="model-chip" href="#usage" id="active-model">配置模型</a>
       </header>
-      <section class="conversation" aria-label="对话记录">
-        <div id="stream" class="stream" role="log" aria-live="polite">
-          <div id="suggestions" class="suggestions">
-            <button type="button" data-prompt="我想读《》">找一本书 <span>↗</span></button>
-            <button type="button" data-prompt="打开最新周报">打开周报 <span>↗</span></button>
-            <button type="button" data-prompt="查看 AI 用量">查看用量 <span>↗</span></button>
+      <section id="chat" class="view chat-view">
+        <div id="stream" class="stream">
+          <div id="welcome" class="welcome">
+            <div class="studio-mark" aria-hidden="true"><span></span></div>
+            <h1>今天想做什么？</h1>
+            <div id="suggestions" class="suggestions">
+              <button type="button" data-prompt="我想读《》"><span aria-hidden="true">册</span> 找一本书</button>
+              <button type="button" data-prompt="打开最新周报"><span aria-hidden="true">周</span> 打开周报</button>
+              <button type="button" data-prompt="查看 AI 用量"><span aria-hidden="true">量</span> 查看用量</button>
+            </div>
           </div>
+          <div id="transcript" class="transcript" role="log" aria-label="对话记录" aria-live="polite"></div>
         </div>
-        <form id="composer">
-          <label class="sr-only" for="message">输入消息</label>
-          <textarea id="message" rows="2" maxlength="2000" placeholder="例如，我想读《书名》" required></textarea>
-          <button class="primary" type="submit" id="send">发送 <span aria-hidden="true">↑</span></button>
-        </form>
+        <p id="chat-status" class="chat-status" role="status" hidden></p>
+        <div class="composer-wrap">
+          <form id="composer">
+            <label class="sr-only" for="message">输入消息</label>
+            <textarea id="message" rows="1" maxlength="2000" placeholder="发消息，或说你想读哪一本书…" required></textarea>
+            <button class="send" type="submit" id="send" aria-label="发送" title="发送"><span aria-hidden="true">↑</span></button>
+          </form>
+          <p class="keys"><kbd>Enter</kbd> / <kbd>⌘↵</kbd> 发送 <span></span> <kbd>Shift</kbd> + <kbd>Enter</kbd> 换行</p>
+        </div>
       </section>
-    </section>
-    <section id="usage" class="view" hidden>
+    <section id="usage" class="view usage-view" hidden>
       <header class="view-head">
-        <div><p class="overline">模型与预算</p><h1>AI 用量</h1></div>
+        <div><h1>AI 用量</h1></div>
         <button type="button" class="secondary" id="refresh">刷新</button>
       </header>
       <p id="usage-status" role="status"></p>
@@ -72,6 +87,7 @@
         </article>
       </template>
     </section>
-  </main>
+    </main>
+  </div>
 </body>
 </html>
