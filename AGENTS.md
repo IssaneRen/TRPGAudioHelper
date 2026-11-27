@@ -12,6 +12,8 @@ This repository is a TRPG assistant workspace. The project now includes a reusab
 
 ## 网页应用维护
 
+- 新增持久化数据或上传入口时，同步维护[服务器文件位置与迁移清单](docs/ops/storage-and-migration.md)和 `scripts/issane-backup`。网页编辑模组复用运行时 Wiki 目录，部署不得用 Git 种子覆盖。
+
 - 阅读·书服务器书库仅 KP 登录可读；文件不得进入网站静态目录或代码仓库。发布前逐本在对话中发送书名、语言、来源与使用依据、原文件直链、实际大小（KB/MB）和 SHA-256，等用户明确批准。只收完整正文，不收链接占位、AI 示例、未经授权的译文或付费正文。书库审核与上线流程见 [阅读·书维护说明](docs/apps/xinzhi-reader.md)。
 
 - 先同步最新 `origin/master`。`/apps/` 应用目录维护在 `src/pages/AppsDirectory/`，「阅读·书」源码在 `apps/xinzhi-reader/`。旧 `lucius_reading/` 仅作参考。

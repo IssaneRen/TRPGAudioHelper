@@ -4,6 +4,7 @@
 
 | 要做的事 | 开发位置 |
 | --- | --- |
+| 管理模组资料和封面、查生产数据路径、整站备份及换机 | [文件位置与迁移清单](../ops/storage-and-migration.md) |
 | 管理网站账号、周报与战报权限 | [全站账号](site-accounts.md) |
 | 修改目录里的应用名称、顺序、图标或占位 | [应用目录配置](../../src/pages/AppsDirectory/index.tsx) |
 | 修改「阅读·书」的页面、交互或数据 | [apps/xinzhi-reader/](../../apps/xinzhi-reader/) |

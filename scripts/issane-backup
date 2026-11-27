@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Create a private migration archive on the production host (Ubuntu, as root)."""
+import fcntl
+import hashlib
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+from contextlib import closing
+from datetime import datetime, timezone
+from pathlib import Path
+
+DESTINATION = Path("/var/backups/issane")
+DATA = """
+/var/www/trpg-content /var/www/trpg-ai-gateway/shared /var/www/trpg-helper-config
+/home/ubuntu/public_files/gate /home/ubuntu/trpg-ai-gateway.env /etc/trpg-ai
+/var/www/lucius-note /var/lib/weekly-report /etc/weekly-report.env
+/opt/sealdice-dice /etc/nginx /etc/letsencrypt /var/www/html
+/usr/local/sbin/issane-backup
+""".split()
+UNITS = ["trpg-ai-gateway", "weekly-report", "lucius-note", "public-files"]
+RELEASES = [Path(p) for p in ("/var/www/trpg-helper", "/var/www/trpg-ai-gateway", "/opt/weekly-report")]
+REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
+            "var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite",
+            "home/ubuntu/trpg-ai-gateway.env", "var/www/lucius-note/secret.key",
+            "opt/sealdice-dice/docker-compose.yml"]
+
+
+def sqlite_snapshots(root):
+    snapshots = []
+    # Application databases with standard SQLite headers, including extensionless files.
+    for directory in ("var/www/trpg-ai-gateway/shared", "var/lib/weekly-report", "opt/sealdice-dice", "var/www/lucius-note"):
+        for base, _, files in os.walk(root / directory):
+            for name in files:
+                dest = Path(base) / name
+                if dest.is_symlink() or not dest.is_file() or name.endswith(("-wal", "-shm", "-journal")):
+                    continue
+                with dest.open("rb") as f:
+                    if f.read(16) != b"SQLite format 3\0":
+                        continue
+                rel = dest.relative_to(root)
+                source = Path("/") / rel
+                tmp = dest.with_name(dest.name + ".snapshot-tmp")
+                with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as live, closing(sqlite3.connect(tmp)) as db:
+                    live.backup(db, pages=256)
+                    if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+                        raise RuntimeError(f"SQLite verification failed: {rel}")
+                stat = dest.stat()
+                os.chown(tmp, stat.st_uid, stat.st_gid)
+                shutil.copystat(dest, tmp)
+                tmp.replace(dest)
+                for suffix in ("-wal", "-shm", "-journal"):
+                    Path(str(dest) + suffix).unlink(missing_ok=True)
+                snapshots.append(str(rel))
+    return snapshots
+
+
+def create():
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    name = f"issane-{stamp}.tar.gz"
+    paths = list(map(Path, DATA))
+    units = Path("/etc/systemd/system")
+    for unit in UNITS:
+        paths.append(units / (unit + ".service"))
+        overrides = units / (unit + ".service.d")
+        if overrides.exists():
+            paths.append(overrides)
+    legacy = Path("/var/lib/trpg-ai-gateway")
+    if legacy.exists():
+        paths.append(legacy)
+    versions = {}
+    for service in RELEASES:
+        active = service / "current"
+        target = active.resolve(strict=True)
+        if target.parent != service / "releases":
+            raise RuntimeError(f"Unexpected active release: {active}")
+        paths.extend([active, target])
+        versions[str(active)] = str(target)
+    with tempfile.TemporaryDirectory(dir=DESTINATION, prefix=".stage-") as tmp:
+        stage = Path(tmp)
+        root = stage / "root"
+        root.mkdir()
+        subprocess.run(["rsync", "-aHR", "--numeric-ids", "--", *paths, root], check=True)
+        for path in REQUIRED:
+            if not (root / path).is_file():
+                raise RuntimeError(f"Missing: {path}")
+        databases = sqlite_snapshots(root)
+        images = subprocess.check_output(["docker", "inspect", "--format",
+            "{{.Name}} {{.Config.Image}} {{.Image}}", "sealdice-dice", "napcat-dice"], text=True)
+        if any(str(Path(link).resolve()) != target for link, target in versions.items()):
+            raise RuntimeError("Release switched during backup. Retry after deployment.")
+        (root / "issane-manifest.json").write_text(json.dumps({
+            "createdUtc": stamp, "paths": list(map(str, paths)), "activeReleases": versions,
+            "sqliteSnapshots": databases, "containers": images.splitlines(),
+            "mode": "live file copy with per-database SQLite snapshots"
+        }, indent=2) + "\n")
+        archive = stage / name
+        subprocess.run(["tar", "--numeric-owner", "-I", "gzip -1", "-cf", archive, "-C", root, "."], check=True)
+        # Read the complete compressed stream and check restore-critical members.
+        listing = subprocess.check_output(["tar", "-tzf", archive], text=True).splitlines()
+        if not all("./" + p in listing for p in [*REQUIRED, "issane-manifest.json"]):
+            raise RuntimeError("Incomplete archive")
+        digest = hashlib.sha256()
+        with archive.open("rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                digest.update(chunk)
+        checksum = stage / (name + ".sha256")
+        checksum.write_text(f"{digest.hexdigest()}  {name}\n")
+        archive.replace(DESTINATION / name)
+        checksum.replace(DESTINATION / checksum.name)
+        print(f"{DESTINATION / name} ({(DESTINATION / name).stat().st_size / 1048576:.2f} MB); {len(databases)} SQLite snapshots")
+
+
+if __name__ == "__main__":
+    if os.geteuid() != 0:
+        raise SystemExit("Run with sudo on the production host")
+    os.umask(0o077)
+    DESTINATION.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (DESTINATION / ".lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        create()

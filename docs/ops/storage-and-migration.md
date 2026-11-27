@@ -1,0 +1,52 @@
+# issane.cn 文件位置与迁移清单
+
+2026-11-27 按线上 Nginx、systemd、容器挂载和应用源码核对。下表的绝对路径都在生产服务器。新增上传目录、服务或数据库时，同时更新本表和 [整站备份脚本](../../scripts/issane-backup)。
+
+| 内容 | 日常维护入口 | 生产位置及迁移要点 |
+| --- | --- | --- |
+| 模组名称、规则、人数、时长、作者、简介、封面 | 管理员登录 → TRPG 工具箱 → 模组手记 → 任选一本 → 编辑资料与封面 | 主数据在 `/var/www/trpg-content/wiki/entities/modules.json`，保存时同步生成 `wiki/index.json`。评价关联固定的模组 ID。Git 中的 `public/wiki/` 是发布种子。 |
+| 模组封面、Wiki 插图、博客图片 | 模组编辑页可直接选图；其他图片使用「内容管理」上传 | 网页上传的公开图片在 `/home/ubuntu/public_files/gate/trpg-content/YYYY/MM/`，网址前缀 `/content-assets/`。预置模组封面在 `/var/www/trpg-content/wiki/images/studio-jackets/`。外站封面只保存 URL。 |
+| 博客、战报、Wiki 词条 | 管理员 → 内容管理 | `/var/www/trpg-content/blog/` 和 `/var/www/trpg-content/wiki/`。受限战报图片在 `blog/images/report-uploads/`，权限由网关判断。内容导入前备份在 `/var/www/trpg-content/backups/`。整棵内容目录随迁。 |
+| 账号、共享书评、文章评测、跑团与带团记录 | 账号管理、阅读·书、阅读·分析、模组手记 | `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`。各类业务记录与账号共库，跑过和带过分别保存。 |
+| 服务器书库、工作台、曲库 | 阅读·书、工作台、音乐应用 | `/var/www/trpg-ai-gateway/shared/workbench/` 下的 `reader-books/`、`workbench.v1.enc.json`、`music/`。工作台恢复时要配套原网关环境密钥。私有书库审核见[书库维护说明](../apps/xinzhi-reader.md)。 |
+| 世界观、NPC、对话记忆、线索授权、统计 | 各应用管理功能、网关 | `/var/www/trpg-ai-gateway/shared/` 下的 `knowledge/`、`knowledge-backups/`、`npcs/`、`chat-memory/`、`module-clue-visibility/`、`analytics/`。历史目录 `/var/lib/trpg-ai-gateway/` 存在时也备份。 |
+| 阅读·分析文章目录、模组线索原文 | 独立仓库 trpg-ai-gateway | 线上在 `/var/www/trpg-ai-gateway/current/data/reading/`、`data/module-clues/`。文章反馈在账号库。远端内嵌文章、图片依赖原站。 |
+| 主站、应用代码、写作教程、静态资源 | 主仓 `src/`、`apps/`；通过 Git 发布 | `/var/www/trpg-helper/current`、`/var/www/trpg-ai-gateway/current` 均指向各自 `releases/`。备份保留当前链接和实际版本目录，包含发布目录中的运行数据、依赖和凭据配置。 |
+| 站点运行设置、路由、证书 | 服务器配置 | `/var/www/trpg-helper-config/`、`/home/ubuntu/trpg-ai-gateway.env`、`/etc/trpg-ai/`、`/etc/nginx/`、`/etc/letsencrypt/`。Nginx 的 `snippets/trpg-content-active.conf` 当前指向运行时内容。默认静态目录为 `/var/www/html/`。 |
+| 周报 | 管理员 → 周报 | `/opt/weekly-report/current` 和目标发布目录、`/var/lib/weekly-report/`、`/etc/weekly-report.env`。Nginx 内部认证配置随 `/etc/nginx/` 迁移。 |
+| 便签及附件、公开文件 | 便签页面、文件服务 | `/var/www/lucius-note/` 包含 `notes.json`、`secret.key`、`uploads/` 和 API。文件服务根目录为 `/home/ubuntu/public_files/gate/`。 |
+| 海豹骰子、NapCat、QQ 登录数据 | Docker Compose | 整个 `/opt/sealdice-dice/`，含 Compose、环境文件、`data/`、`backups/`、`napcat/config/`、`napcat/QQ_DATA/`。归档清单记录容器镜像名和本机镜像 ID。迁移 QQ 后可能需要重新登录。 |
+| 开机服务 | systemd | `/etc/systemd/system/` 中的 `trpg-ai-gateway.service`、`lucius-note.service`、`weekly-report.service`、`public-files.service` 及同名 `.service.d/`。还原后重新 enable。 |
+| 写作手稿、世界观、IF 线；阅读器本地数据 | 原设备上「写作·笔 → 更多 → 导出」整书 JSON；「阅读·书 → 设置 → 导出备份」 | 保存在原浏览器。另存本地书籍原文件，换设备时一并带走。共享书评和服务器书库随服务器备份迁移。 |
+| 域名、IP 白名单、安全组 | 腾讯云控制台及域名解析控制台 | 单独核对 DNS、安全组、IP 访问限制和各设备出口地址。主机文件归档无法复制云侧规则。 |
+
+## 备份
+
+日常博客/Wiki 转移可用「内容管理 → 备份 → 导出 ZIP」，包含博客、Wiki、公开上传图片。模组手记的 JSON 导出适合核对模组和评价。换服务器时运行以下命令生成完整的**服务数据包**。
+
+```sh
+ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa ubuntu@issane.cn 'sudo /usr/local/sbin/issane-backup'
+```
+
+成品和同名 `.sha256` 在 `/var/backups/issane/`，目录权限 0700，文件权限 0600。包内有账号数据库、私有正文、密钥、证书和 QQ 数据，只交给服务器管理者。脚本按文件表复制线上当前版本，使用 SQLite 备份 API 复制标准数据库并做 quick_check，再完整读取压缩包校验。磁盘应能同时容纳一份解压数据和压缩包。已有备份由管理员管理。
+
+异机保存时，把下面的文件名换成命令实际输出的名称，在自己的私有目录执行。
+
+```sh
+umask 077
+archive=issane-实际时间戳.tar.gz
+for file in "$archive" "$archive.sha256"; do
+  ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa ubuntu@issane.cn "sudo cat /var/backups/issane/$file" > "$file.part" && mv "$file.part" "$file" || exit 1
+done
+shasum -a 256 -c "$archive.sha256"
+```
+
+## 换机顺序
+
+1. 日常备份可在线执行，各 SQLite 库分别取得一致快照。正式切换前安排停写窗口，暂停写入的服务和容器，再做最后一次备份。普通文件、QQ 私有格式与多库数据需要同一次停写才能保证同一时点。
+2. 在新机准备对应架构、Ubuntu、Node、Nginx 及模块、Docker Compose、Python 3、rsync，按原机 UID/GID 建好服务用户和组。参照原机准备容器镜像；归档清单中的镜像 ID 可用于比对，镜像二进制另行迁移或拉取。SSH 登录密钥由管理员在新机配置。
+3. 校验 SHA-256。在私有空目录用 `sudo tar --numeric-owner -xzpf "$archive" -C "$staging"` 展开；查看顶层 `issane-manifest.json` 的路径和版本。确认新机目标为空或有独立回滚点后，以 root 按原路径和属主恢复，保留符号链接。替换既有 SQLite 库时将旧库及旧 WAL/SHM 一并移到回滚目录。
+4. 在新机检查三个 `current` 链接、Nginx 内容别名、证书及文件权限，执行 `nginx -t`、`systemctl daemon-reload`，启用并启动表中服务。运行 Compose 前先关闭旧机的同一 QQ 实例。
+5. 使用新机地址配合域名测试登录、读取服务器书籍、显示上传图、模组评价、周报和骰子回复。核对无误后切换 DNS 与腾讯云访问规则，保留旧机和异机备份直至验收结束。
+
+脚本更新后以 root 安装仓内 `scripts/issane-backup` 至 `/usr/local/sbin/issane-backup`，属主 root、权限 0755。只有根用户可以执行实际备份。

@@ -432,13 +432,16 @@ function ContentAdminWorkspace() {
           {section === "backup" ? (
             <section className="content-backup">
               <p className="content-kicker">PORTABLE ARCHIVE / FORMAT V1</p>
-              <h2>整站内容备份</h2>
+              <h2>博客与 Wiki 备份</h2>
               <p>ZIP 包含 manifest、博客、Wiki 与后台上传图片。导入前服务器会自动备份当前内容。</p>
               <div className="content-backup__actions">
                 <Button size="lg" onClick={() => void handleExport()} disabled={transferBusy}><Download />导出 ZIP</Button>
                 <label className="content-backup__import"><Upload />导入 ZIP<input type="file" accept=".zip,application/zip" disabled={transferBusy} onChange={(event) => void handleImport(event.target.files?.[0])} /></label>
               </div>
               <pre>{`manifest.json  # formatVersion: 1\nblog/          # Markdown + index.json\nwiki/          # 完整结构化 JSON\nuploads/       # 后台上传图片`}</pre>
+              <h2>整站迁移</h2>
+              <p>通过 SSH 在服务器生成私有备份，包含账号、书库、上传文件和服务配置。</p>
+              <pre>sudo /usr/local/sbin/issane-backup</pre>
             </section>
           ) : null}
 

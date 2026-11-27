@@ -36,7 +36,7 @@ export async function poster(module: WikiModule, nickname: string, rating: numbe
   ctx.fillRect(0, 0, 900, 1200);
   ctx.fillStyle = accent;
   ctx.fillRect(34, 34, 832, 615);
-  if (module.cover && (module.cover.startsWith("/wiki/images/") || module.cover.startsWith("https://file.dicecho.com/"))) {
+  if (module.cover && (module.cover.startsWith("/content-assets/") || module.cover.startsWith("/wiki/images/") || module.cover.startsWith("https://file.dicecho.com/"))) {
     try {
       const img = new Image();
       img.crossOrigin = "anonymous";

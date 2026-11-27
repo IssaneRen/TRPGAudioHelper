@@ -133,3 +133,10 @@ export async function importContentZip(token: string, file: File): Promise<Conte
   });
   return response.json() as Promise<ContentImportResult>;
 }
+
+export function saveModuleDocument(expected: WikiModule, changes: Partial<WikiModule>): Promise<WikiModule> {
+  return requestJson(`/api/admin/content/modules/${encodeURIComponent(expected.id)}`, "site-session", {
+    method: "PUT",
+    body: JSON.stringify({ expected, changes }),
+  });
+}
