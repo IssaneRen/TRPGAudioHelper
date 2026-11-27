@@ -4,6 +4,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import subprocess
@@ -57,6 +58,32 @@ def sqlite_snapshots(root):
     return snapshots
 
 
+def publish_backup(archive, checksum):
+    destination = archive.parent.parent
+    subprocess.run(["sha256sum", "--check", "--status", checksum.name], cwd=archive.parent, check=True)
+    for path in (archive, checksum):
+        if (destination / path.name).exists():
+            raise FileExistsError(path.name)
+        with path.open("rb") as source:
+            os.fsync(source.fileno())
+
+    # The archive becomes visible only after its checksum is in place.
+    checksum.replace(destination / checksum.name)
+    archive.replace(destination / archive.name)
+    directory = os.open(destination, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(directory)
+        for previous in destination.iterdir():
+            if previous.name in (archive.name, checksum.name):
+                continue
+            if (re.fullmatch(r"issane-[0-9]{8}T[0-9]{12}Z\.tar\.gz(?:\.sha256)?", previous.name)
+                    and previous.is_file() and not previous.is_symlink()):
+                previous.unlink()
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
 def create():
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     name = f"issane-{stamp}.tar.gz"
@@ -108,8 +135,7 @@ def create():
                 digest.update(chunk)
         checksum = stage / (name + ".sha256")
         checksum.write_text(f"{digest.hexdigest()}  {name}\n")
-        archive.replace(DESTINATION / name)
-        checksum.replace(DESTINATION / checksum.name)
+        publish_backup(archive, checksum)
         print(f"{DESTINATION / name} ({(DESTINATION / name).stat().st_size / 1048576:.2f} MB); {len(databases)} SQLite snapshots")
 
 
