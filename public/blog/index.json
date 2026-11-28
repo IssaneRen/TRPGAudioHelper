@@ -1,5 +1,21 @@
 [
   {
+    "id": "field-notes",
+    "title": "第一次跑团，轮到我时做什么？",
+    "file": "posts/field-notes.md",
+    "cover": [
+      "/blog/images/field-notes-table.webp"
+    ],
+    "tags": [
+      "跑团入门",
+      "CoC",
+      "最终物语"
+    ],
+    "renderMode": "markdown",
+    "createdAt": "2026-11-28T12:00:00Z",
+    "updatedAt": "2026-11-28T12:00:00Z"
+  },
+  {
     "id": "invite-to-dance-record",
     "title": "战报：《邀君共舞》2026.06.07",
     "file": "posts/invite-to-dance-record.md",

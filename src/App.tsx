@@ -89,6 +89,7 @@ export default function App() {
             </Route>
             <Route path="field-notes" element={<CommunityDigest />} />
             <Route path="blog" element={<BlogTab />} />
+            <Route path="blog/field-notes" element={<Navigate to="/trpg/field-notes" replace />} />
             <Route path="blog/:postId" element={<BlogTab />} />
           </Route>
           {/* 旧路由兼容重定向 */}

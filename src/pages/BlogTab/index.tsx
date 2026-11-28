@@ -15,7 +15,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkFrontmatter from "remark-frontmatter";
 import { TAG_CATEGORIES } from "@/constants/tag-categories";
-import { Link, useNavigate, useParams } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import type { WikiEntryRecord, WikiIndexPayload } from "@/types/wiki";
 import { WikiContentRenderer } from "@/features/wiki/WikiContentRenderer";
 import { useAiSession } from "@/features/ai/use-ai-session";
@@ -314,7 +314,6 @@ export default function BlogTab() {
 
   return (
       <div className="mx-auto max-w-2xl space-y-5">
-        <Link to="/trpg/field-notes" className="block rounded-md border px-4 py-3 font-medium hover:bg-accent">跑团现场手册 · CoC 与最终物语 ↗</Link>
         {/* 顶部栏：筛选 + PL 名称 */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
