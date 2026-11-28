@@ -179,6 +179,7 @@ export default function ProfileTab() {
           >
             {profile.subtitle}
           </motion.p>
+          <Button asChild variant="outline"><Link to="/trpg/field-notes">跑团现场手册 ↗</Link></Button>
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.4 }}

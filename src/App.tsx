@@ -27,6 +27,7 @@ const ContentAdminTab = lazy(() => import("@/pages/ContentAdminTab"));
 const KnowledgeTab = lazy(() => import("@/pages/KnowledgeTab"));
 const WorkbenchTab = lazy(() => import("@/pages/WorkbenchTab"));
 const PortfolioTab = lazy(() => import("@/pages/PortfolioTab"));
+const CommunityDigest = lazy(() => import("@/pages/CommunityDigest"));
 const BlogTab = lazy(() => import("@/pages/BlogTab"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const WikiAdminTab = import.meta.env.DEV ? lazy(() => import("@/pages/WikiAdminTab")) : null;
@@ -86,6 +87,7 @@ export default function App() {
               <Route element={<AccountGuard/>}><Route path="ai-chat" element={<AiChatTab />} /><Route path="module-diary" element={<ModuleDiary />} /></Route>
               <Route element={<AccountGuard admin/>}><Route path="dashboard" element={<AnalyticsDashboardTab />} /></Route>
             </Route>
+            <Route path="field-notes" element={<CommunityDigest />} />
             <Route path="blog" element={<BlogTab />} />
             <Route path="blog/:postId" element={<BlogTab />} />
           </Route>
