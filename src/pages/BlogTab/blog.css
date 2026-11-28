@@ -1,0 +1,27 @@
+[data-blog="list"] > main.app-scroll-area { max-width: 100%; padding-inline: clamp(12px, 2.4vw, 52px); }
+.blog-feed { columns: 2; column-gap: clamp(10px, 1.25vw, 24px); }
+@media (min-width: 768px) { .blog-feed { columns: 3; } }
+@media (min-width: 1080px) { .blog-feed { columns: 4; } }
+@media (min-width: 1400px) { .blog-feed { columns: 5; } }
+@media (min-width: 1850px) { .blog-feed { columns: 6; } }
+.blog-card-link { display: block; break-inside: avoid; margin-bottom: clamp(12px,1.5vw,24px); border-radius: .75rem; }
+.blog-card-link:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
+.blog-dialog[open] { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: clamp(24px,4vh,52px) 5vw; border: 0; background: transparent; color: var(--foreground); display: grid; place-items: center; overscroll-behavior: contain; }
+.blog-dialog::backdrop { background: rgb(18 20 24 / .58); }
+.blog-sheet { position: relative; width: min(880px,100%); min-height: 0; max-height: 100%; background: var(--background); border-radius: 18px; box-shadow: 0 18px 84px #0005; }
+.blog-sheet-scroll { max-height: 88dvh; overflow: auto; border-radius: inherit; overscroll-behavior: contain; scrollbar-width: thin; }
+.blog-dismiss { position: absolute; top: 12px; right: 12px; z-index: 20; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--background); color: var(--foreground); border: 1px solid var(--border); cursor: pointer; box-shadow: 0 2px 8px #0002; }
+.blog-article { position: relative; overflow-wrap:anywhere; }
+.blog-article .prose { max-width: 68ch; margin-inline:auto; }
+.blog-gated { min-height: 260px; max-height: min(80dvh, 610px); overflow: hidden; }
+.blog-cover-single,.blog-slides img { display:block; width:100%; max-height:52dvh; object-fit:contain; background:var(--secondary); }
+.blog-slides { display:flex; overflow-x:auto; scrollbar-width:none; scroll-snap-type:x mandatory; }
+.blog-slides img { flex:0 0 100%; min-width:0; height: min(52dvh,440px); scroll-snap-align:center; }
+.blog-reader-page > header { position:sticky; top:0; z-index:21; padding: max(4px,env(safe-area-inset-top)) 12px 4px; border-bottom:1px solid var(--border); background:var(--background); }
+.blog-reader-page > header button { display:flex; align-items:center; gap:7px; min-height:44px; cursor:pointer; }
+@media(max-width:767px) {
+  [data-blog-reader] > header, [data-blog-reader] > nav, [data-blog-reader] > main > footer, body:has([data-blog-reader]) .site-account-link { display:none; }
+  [data-blog-reader] > main.app-scroll-area { padding:0; }
+  [data-blog-reader] > main > .mobile-safe-width { overflow:visible; }
+  .blog-reader-page { min-height:100dvh; padding-bottom:env(safe-area-inset-bottom); }
+}

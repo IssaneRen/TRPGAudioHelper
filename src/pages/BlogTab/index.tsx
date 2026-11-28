@@ -1,6 +1,8 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { ChevronDown } from "lucide-react";
+import { BlogDialog } from "./BlogDialog";
+import "./blog.css";
+import { useState, useEffect, useMemo, useCallback, useRef, useLayoutEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -15,7 +17,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkFrontmatter from "remark-frontmatter";
 import { TAG_CATEGORIES } from "@/constants/tag-categories";
-import { useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { WikiEntryRecord, WikiIndexPayload } from "@/types/wiki";
 import { WikiContentRenderer } from "@/features/wiki/WikiContentRenderer";
 import { useAiSession } from "@/features/ai/use-ai-session";
@@ -34,16 +36,6 @@ interface BlogPostMeta {
 }
 
 const SPECIAL_TAG_MY_PLAYED = "我跑过的";
-
-/** Safari / iOS WebKit 在 CSS columns + fixed 浮层下对 layoutId 共享动画定位不准，会闪到错误位置 */
-function shouldDisableSharedLayout(): boolean {
-  if (typeof window === "undefined") return true;
-  const ua = navigator.userAgent;
-  const isIOS = /iPhone|iPad|iPod/i.test(ua);
-  const isSafari =
-    /Safari/i.test(ua) && !/Chrome|CriOS|FxiOS|EdgiOS|OPiOS|Chromium/i.test(ua);
-  return isIOS || isSafari;
-}
 
 let indexCache: BlogPostMeta[] | null = null;
 const contentCache = new Map<string, string>();
@@ -69,8 +61,20 @@ export default function BlogTab() {
   const [isMyPlayedMode, setIsMyPlayedMode] = useState(false);
   const [hasConfirmedSpoiler, setHasConfirmedSpoiler] = useState(false);
   const aiSession = useAiSession();
-  const prefersReducedMotion = useReducedMotion();
-  const useSharedLayout = !prefersReducedMotion && !shouldDisableSharedLayout();
+  const locationState = useLocation().state;
+  const [mobile, setMobile] = useState(() => window.matchMedia("(max-width: 767px)").matches);
+  const listScroll = useRef(0);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 767px)");
+    const update = () => setMobile(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  useLayoutEffect(() => {
+    if (!mobile) return;
+    const main = document.querySelector("main.app-scroll-area");
+    main?.scrollTo({ top: postId ? 0 : listScroll.current, behavior: "instant" });
+  }, [mobile, postId]);
 
   useEffect(() => {
     if (!isMyPlayedMode) return;
@@ -159,6 +163,11 @@ export default function BlogTab() {
     setContentError(false);
     setWikiEntry(null);
     setWikiError(false);
+    if (post.renderMode === "wiki" && post.wikiEntryId) {
+      setPostContent("");
+      setContentLoading(false);
+      return;
+    }
     const cached = contentCache.get(post.file);
     if (cached) {
       setPostContent(cached);
@@ -235,12 +244,6 @@ export default function BlogTab() {
     void loadWikiForPost(post);
   }, [loadPost, loadWikiForPost, loading, navigate, postId, posts, selectedPost?.id]);
 
-  const handleSelectPost = (post: BlogPostMeta) => {
-    void loadPost(post);
-    void loadWikiForPost(post);
-    navigate(`/trpg/blog/${encodeURIComponent(post.id)}`);
-  };
-
   const currentWikiPlayerId = aiSession.session?.playerId || null;
   const revealAllWikiSecrets = Boolean(aiSession.session?.isKeeper);
   const displayPlName = aiSession.session?.displayName || "";
@@ -267,34 +270,23 @@ export default function BlogTab() {
     selectedPostIsReport && !selectedPostPlayerMatched && !hasConfirmedSpoiler;
 
   const closeDetail = useCallback(() => {
-    navigate("/trpg/blog", { replace: true });
-  }, [navigate]);
+    if (locationState?.fromBlogList) navigate(-1);
+    else navigate("/trpg/blog", { replace: true });
+  }, [navigate, locationState]);
 
   useEffect(() => {
     setHasConfirmedSpoiler(false);
   }, [selectedPost?.id]);
 
-  useEffect(() => {
-    if (!selectedPost) return;
-
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDetail();
-    };
-    document.addEventListener("keydown", handler);
-    return () => {
-      document.removeEventListener("keydown", handler);
-    };
-  }, [selectedPost, closeDetail]);
-
   if (loading && posts.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4">
+      <div className="w-full space-y-4">
         <div className="flex gap-2">
           <Skeleton className="h-6 w-16 rounded-full" />
           <Skeleton className="h-6 w-16 rounded-full" />
           <Skeleton className="h-6 w-16 rounded-full" />
         </div>
-        <div className="columns-2 gap-3">
+        <div className="blog-feed">
           <Skeleton className="mb-3 aspect-[3/4] rounded-xl break-inside-avoid" />
           <Skeleton className="mb-3 aspect-square rounded-xl break-inside-avoid" />
           <Skeleton className="mb-3 aspect-[4/5] rounded-xl break-inside-avoid" />
@@ -312,8 +304,113 @@ export default function BlogTab() {
     );
   }
 
+  const detail = selectedPost && <div className={shouldShowReportSpoilerGate ? "blog-article blog-gated" : "blog-article"}>
+    <div inert={shouldShowReportSpoilerGate}
+      className={
+        shouldShowReportSpoilerGate
+          ? "pointer-events-none select-none blur-md saturate-50"
+          : ""
+      }
+    >
+      {/* Cover 滑动区域 */}
+      {selectedPost.cover && selectedPost.cover.length > 0 && (
+        <CoverSlider covers={selectedPost.cover} />
+      )}
+
+      {/* 标签 + 日期 */}
+      <div className="px-6 pt-6 pb-2 flex flex-wrap items-center gap-2">
+        {selectedPost.tags.map((tag) => (
+          <Badge key={tag} variant="outline" className="text-xs">
+            {tag}
+          </Badge>
+        ))}
+        <time className="text-xs text-muted-foreground">
+          {new Date(selectedPost.createdAt).toLocaleDateString("zh-CN")}
+        </time>
+      </div>
+
+      {/* 标题 */}
+      <div className="px-6 pb-4">
+        <h2 id="detail-title" className="text-2xl font-heading font-semibold leading-snug">
+          <span className="block">
+            {selectedPost.title}
+          </span>
+        </h2>
+      </div>
+
+      {/* 正文（Markdown / Wiki 内嵌） */}
+      <div className="border-t px-6 py-6">
+        {selectedPost.renderMode === "wiki" && selectedPost.wikiEntryId ? (
+          wikiLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-4 w-4/5" />
+            </div>
+          ) : wikiError || !wikiIndex || !wikiEntry ? (
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              Wiki 词条加载失败，请刷新后重试。
+            </p>
+          ) : (
+            <WikiContentRenderer
+              blocks={wikiEntry.content}
+              currentPlayerId={currentWikiPlayerId}
+              entriesById={new Map(wikiIndex.entries.map((e) => [e.id, e]))}
+              revealAllSecrets={revealAllWikiSecrets}
+              entryBaseRoute="/trpg/tools/world-wiki"
+            />
+          )
+        ) : contentLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+            <Skeleton className="h-4 w-4/5" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-3/4" />
+          </div>
+        ) : contentError ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            文章内容加载失败，请刷新后重试。
+          </p>
+        ) : (
+          <article className="prose prose-neutral dark:prose-invert max-w-none prose-headings:font-heading prose-a:text-primary prose-blockquote:border-l-primary/50 prose-code:text-primary/80 prose-pre:bg-secondary prose-pre:border prose-img:rounded-lg">
+            <Markdown remarkPlugins={[remarkGfm, remarkFrontmatter]}>
+              {postContent}
+            </Markdown>
+          </article>
+        )}
+      </div>
+    </div>
+    {shouldShowReportSpoilerGate ? (
+      <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 p-6 backdrop-blur-sm">
+        <div className="w-full max-w-md rounded-2xl border border-border/70 bg-background/95 p-6 text-center shadow-2xl">
+          <p className="text-sm leading-7 text-foreground/90">
+            你可能没有参与这次游戏，或者没有玩过这个模组。确定要查看战报吗？这可能带来轻微剧透
+          </p>
+          <div className="mt-5 flex items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setHasConfirmedSpoiler(true)}
+              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            >
+              确定
+            </button>
+            <button
+              type="button"
+              onClick={closeDetail}
+              className="rounded-md border border-border/70 bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent/40"
+            >
+              取消
+            </button>
+          </div>
+        </div>
+      </div>
+    ) : null}
+  </div>;
+
   return (
-      <div className="mx-auto max-w-2xl space-y-5">
+      <div>
+        <div className="space-y-5" hidden={mobile && !!postId}>
         {/* 顶部栏：筛选 + PL 名称 */}
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -357,31 +454,20 @@ export default function BlogTab() {
           </button>
         </motion.div>
 
-        {/* 等宽双列瀑布流 */}
-        <div className="columns-2 gap-3">
+        {/* 帖子列表 */}
+        <div className="blog-feed">
           {filteredPosts.map((post) => {
             const hasCover = !!(post.cover && post.cover.length > 0);
             return (
-            <motion.div
-              key={post.id}
-              layout={false}
-              layoutId={
-                useSharedLayout && hasCover && selectedPost?.id !== post.id
-                  ? `card-${post.id}`
-                  : undefined
-              }
-              whileHover={useSharedLayout ? { y: -3, transition: { duration: 0.15 } } : undefined}
-              onClick={() => handleSelectPost(post)}
-              className={`mb-3 cursor-pointer break-inside-avoid ${
-                selectedPost?.id === post.id ? "invisible" : ""
-              }`}
-            >
+            <Link key={post.id} to={`/trpg/blog/${encodeURIComponent(post.id)}`} state={{ fromBlogList: true }}
+              onClick={() => { listScroll.current = document.querySelector("main.app-scroll-area")?.scrollTop ?? 0; }}
+              className="blog-card-link" aria-label={post.title}>
               {hasCover ? (
                 <ImageCard post={post} />
               ) : (
                 <TitleCard post={post} />
               )}
-            </motion.div>
+            </Link>
           );
           })}
         </div>
@@ -407,172 +493,13 @@ export default function BlogTab() {
           </div>
         )}
 
-        {/* 详情页覆盖层 */}
-        <AnimatePresence>
-          {selectedPost && (
-            <>
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
-                onClick={closeDetail}
-              />
-                <div
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="detail-title"
-                  className={`fixed inset-0 z-50 pointer-events-auto ${
-                    shouldShowReportSpoilerGate
-                      ? "overflow-hidden"
-                      : "overflow-y-auto overscroll-contain touch-pan-y"
-                  }`}
-                >
-                {/* 固定关闭按钮 */}
-                <button
-                  onClick={closeDetail}
-                  className="pointer-events-auto fixed right-4 top-4 z-[60] rounded-full bg-black/50 p-2 text-white backdrop-blur-sm transition-colors hover:bg-black/70 sm:right-6 sm:top-6"
-                  aria-label="关闭"
-                >
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M18 6L6 18M6 6l12 12" />
-                  </svg>
-                </button>
-                <div
-                  className={
-                    shouldShowReportSpoilerGate
-                      ? "flex h-full items-center justify-center p-4 sm:p-8"
-                      : "flex min-h-full items-start justify-center p-4 pb-16 pt-10 sm:p-8 sm:pb-20 sm:pt-14"
-                  }
-                >
-                  <motion.div
-                    layout={false}
-                    layoutId={
-                      useSharedLayout && selectedPost.cover && selectedPost.cover.length > 0
-                        ? `card-${selectedPost.id}`
-                        : undefined
-                    }
-                    initial={
-                      useSharedLayout ? undefined : { opacity: 0, y: 16, scale: 0.98 }
-                    }
-                    animate={
-                      useSharedLayout ? undefined : { opacity: 1, y: 0, scale: 1 }
-                    }
-                    exit={
-                      useSharedLayout ? undefined : { opacity: 0, y: 12, scale: 0.98 }
-                    }
-                    transition={{ duration: 0.22, ease: "easeOut" }}
-                    className={`pointer-events-auto relative w-full max-w-3xl rounded-xl border bg-background shadow-2xl overflow-hidden ${
-                      shouldShowReportSpoilerGate ? "max-h-[calc(100vh-3rem)]" : ""
-                    }`}
-                  >
-                    <div
-                      className={
-                        shouldShowReportSpoilerGate
-                          ? "pointer-events-none select-none blur-md saturate-50"
-                          : ""
-                      }
-                    >
-                      {/* Cover 滑动区域 */}
-                      {selectedPost.cover && selectedPost.cover.length > 0 && (
-                        <CoverSlider covers={selectedPost.cover} />
-                      )}
-
-                      {/* 标签 + 日期 */}
-                      <div className="px-6 pt-4 pb-2 flex flex-wrap items-center gap-2">
-                        {selectedPost.tags.map((tag) => (
-                          <Badge key={tag} variant="outline" className="text-xs">
-                            {tag}
-                          </Badge>
-                        ))}
-                        <time className="text-xs text-muted-foreground">
-                          {new Date(selectedPost.createdAt).toLocaleDateString("zh-CN")}
-                        </time>
-                      </div>
-
-                      {/* 标题 */}
-                      <div className="px-6 pb-4">
-                        <h2 id="detail-title" className="text-lg font-heading font-semibold leading-snug">
-                          <span className="block">
-                            {selectedPost.title}
-                          </span>
-                        </h2>
-                      </div>
-
-                      {/* 正文（Markdown / Wiki 内嵌） */}
-                      <div className="border-t px-6 py-6">
-                        {selectedPost.renderMode === "wiki" && selectedPost.wikiEntryId ? (
-                          wikiLoading ? (
-                            <div className="space-y-3">
-                              <Skeleton className="h-4 w-full" />
-                              <Skeleton className="h-4 w-5/6" />
-                              <Skeleton className="h-4 w-4/5" />
-                            </div>
-                          ) : wikiError || !wikiIndex || !wikiEntry ? (
-                            <p className="py-8 text-center text-sm text-muted-foreground">
-                              Wiki 词条加载失败，请刷新后重试。
-                            </p>
-                          ) : (
-                            <WikiContentRenderer
-                              blocks={wikiEntry.content}
-                              currentPlayerId={currentWikiPlayerId}
-                              entriesById={new Map(wikiIndex.entries.map((e) => [e.id, e]))}
-                              revealAllSecrets={revealAllWikiSecrets}
-                              entryBaseRoute="/trpg/tools/world-wiki"
-                            />
-                          )
-                        ) : contentLoading ? (
-                          <div className="space-y-3">
-                            <Skeleton className="h-4 w-full" />
-                            <Skeleton className="h-4 w-5/6" />
-                            <Skeleton className="h-4 w-4/5" />
-                            <Skeleton className="h-4 w-full" />
-                            <Skeleton className="h-4 w-3/4" />
-                          </div>
-                        ) : contentError ? (
-                          <p className="py-8 text-center text-sm text-muted-foreground">
-                            文章内容加载失败，请刷新后重试。
-                          </p>
-                        ) : (
-                          <article className="prose prose-neutral dark:prose-invert max-w-none prose-headings:font-heading prose-a:text-primary prose-blockquote:border-l-primary/50 prose-code:text-primary/80 prose-pre:bg-secondary prose-pre:border prose-img:rounded-lg">
-                            <Markdown remarkPlugins={[remarkGfm, remarkFrontmatter]}>
-                              {postContent}
-                            </Markdown>
-                          </article>
-                        )}
-                      </div>
-                    </div>
-                    {shouldShowReportSpoilerGate ? (
-                      <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/40 p-6 backdrop-blur-sm">
-                        <div className="w-full max-w-md rounded-2xl border border-border/70 bg-background/95 p-6 text-center shadow-2xl">
-                          <p className="text-sm leading-7 text-foreground/90">
-                            你可能没有参与这次游戏，或者没有玩过这个模组。确定要查看战报吗？这可能带来轻微剧透
-                          </p>
-                          <div className="mt-5 flex items-center justify-center gap-3">
-                            <button
-                              type="button"
-                              onClick={() => setHasConfirmedSpoiler(true)}
-                              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-                            >
-                              确定
-                            </button>
-                            <button
-                              type="button"
-                              onClick={closeDetail}
-                              className="rounded-md border border-border/70 bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent/40"
-                            >
-                              取消
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    ) : null}
-                  </motion.div>
-                </div>
-              </div>
-            </>
-          )}
-        </AnimatePresence>
+        </div>
+        {mobile ? selectedPost && postId && <section className="blog-reader-page">
+          <header><button onClick={closeDetail}><ArrowLeft size={19} />返回杂谈</button></header>
+          {detail}
+        </section> : <AnimatePresence>{selectedPost && postId &&
+          <BlogDialog key={selectedPost.id} onClose={closeDetail}>{detail}</BlogDialog>
+        }</AnimatePresence>}
 
       </div>
   );
@@ -582,7 +509,6 @@ export default function BlogTab() {
 function CoverSlider({ covers }: { covers: string[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [containerHeight, setContainerHeight] = useState<number | undefined>(undefined);
 
   const updateIndex = useCallback(() => {
     const el = scrollRef.current;
@@ -616,40 +542,12 @@ function CoverSlider({ covers }: { covers: string[] }) {
     };
   }, [updateIndex]);
 
-  if (covers.length === 1) {
-    return (
-      <img
-        src={covers[0]}
-        alt="封面"
-        className="w-full h-auto"
-      />
-    );
-  }
+  if (covers.length === 1) return <img className="blog-cover-single" src={covers[0]} alt="封面" />;
 
   return (
-    <div className="relative" style={{ height: containerHeight }}>
-      <div
-        ref={scrollRef}
-        className="flex snap-x snap-mandatory overflow-x-auto [&::-webkit-scrollbar]:hidden"
-        style={{ scrollbarWidth: "none", height: containerHeight }}
-      >
-        {covers.map((src, i) => (
-          <div key={i} className="w-full flex-shrink-0 snap-center" style={{ height: containerHeight }}>
-            {i === 0 ? (
-              <img
-                src={src}
-                alt={`封面 ${i + 1}`}
-                className="w-full h-auto"
-                onLoad={(e) => {
-                  const img = e.currentTarget;
-                  setContainerHeight(img.offsetHeight);
-                }}
-              />
-            ) : (
-              <img src={src} alt={`封面 ${i + 1}`} className="w-full h-full object-cover" />
-            )}
-          </div>
-        ))}
+    <div className="relative">
+      <div ref={scrollRef} className="blog-slides">
+        {covers.map((src, i) => <img key={src + i} src={src} alt={`封面 ${i + 1}`} />)}
       </div>
       {/* 指示器 */}
       <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">

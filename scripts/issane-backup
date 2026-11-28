@@ -129,7 +129,6 @@ def create():
             raise RuntimeError("Release switched during backup. Retry after deployment.")
         (root / "issane-manifest.json").write_text(json.dumps({
             "createdUtc": stamp, "paths": list(map(str, paths)), "activeReleases": versions,
-            "fieldNotesArticlePresent": (root / "var/www/trpg-content/blog/posts/field-notes.md").is_file(),
             "sqliteSnapshots": databases, "containers": images.splitlines(),
             "mode": "live file copy with per-database SQLite snapshots"
         }, indent=2) + "\n")

@@ -58,7 +58,7 @@ export default function TabLayout() {
   };
 
   return (
-    <div className="mobile-safe-width flex h-dvh max-h-dvh flex-col bg-background transition-colors duration-300">
+    <div data-blog={animationKey === "/trpg/blog" ? "list" : undefined} data-blog-reader={location.pathname.startsWith("/trpg/blog/") || undefined} className="mobile-safe-width flex h-dvh max-h-dvh flex-col bg-background transition-colors duration-300">
       {/* 桌面端顶部导航 */}
       <motion.header
         initial={{ opacity: 0, y: -20 }}
