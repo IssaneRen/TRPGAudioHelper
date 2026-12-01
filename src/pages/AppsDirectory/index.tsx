@@ -3,6 +3,13 @@ import styles from "./apps.module.css";
 
 const apps = [
   {
+    id: "story-house",
+    name: "剧情·文游",
+    summary: "登录后选一本剧本，用六次行动写出自己的结局。",
+    href: "/apps/story-house/",
+    icon: "/apps/story-house/icon.svg",
+  },
+  {
     id: "reading",
     name: "阅读·书",
     summary: "收藏文章、划线和回顾。",

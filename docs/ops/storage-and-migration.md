@@ -51,3 +51,7 @@ shasum -a 256 -c "$archive.sha256"
 5. 使用新机地址配合域名测试登录、读取服务器书籍、显示上传图、模组评价、周报和骰子回复。核对无误后切换 DNS 与腾讯云访问规则，保留旧机和异机备份直至验收结束。
 
 脚本更新后以 root 安装仓内 `scripts/issane-backup` 至 `/usr/local/sbin/issane-backup`，属主 root、权限 0755。只有根用户可以执行实际备份。
+
+### 剧情·文游
+
+每个站点账号在每个剧本有一份存档，记录行动、AI 正文、选项和版本。数据位于 Gateway 的 `shared/workbench/accounts/accounts.sqlite` 的 `story_games` 表。整站备份使用 SQLite 在线快照；换机时连同账号库一并恢复。
