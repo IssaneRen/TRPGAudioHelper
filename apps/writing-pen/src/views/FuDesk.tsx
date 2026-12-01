@@ -8,7 +8,7 @@ import FuMap from './FuMap'
 import './fu.css'
 
 const login = '/account?next=' + encodeURIComponent(location.pathname + location.search)
-const roomLink = (id: string) => '?fu=' + encodeURIComponent(id)
+const roomLink = (id: string) => '?desk=' + encodeURIComponent(id)
 
 export default function FuDesk({ owner }: { owner: string }) {
   const [user, setUser] = useState('')
@@ -35,10 +35,10 @@ export default function FuDesk({ owner }: { owner: string }) {
   return (
     <main className="fu-page">
       <nav>
-        <a href={owner ? '?fu' : location.pathname}>← {owner ? '共写桌列表' : '写作书架'}</a>
+        <a href={owner ? '?desk' : location.pathname}>← {owner ? '共写桌列表' : '写作书架'}</a>
       </nav>
       <header>
-        <h1>{current ? current.title || current.nickname + '的共写桌' : 'FU 共写桌'}</h1>
+        <h1>{current ? current.title || current.nickname + '的共写桌' : 'TRPG 设定共写桌'}</h1>
       </header>
       {error && <p role="alert">{error}</p>}
       {loginNeeded ? (
@@ -51,7 +51,7 @@ export default function FuDesk({ owner }: { owner: string }) {
         <Room user={user} owner={owner} />
       ) : (
         <>
-          <p>和团友在同一张桌上记设定、画地图。</p>
+          <p>和团友一起讨论世界设定、记录团内约定、绘制地图。</p>
           <div className="fu-list">
             {rooms.map((r) => (
               <a key={r.owner} href={roomLink(r.owner)}>

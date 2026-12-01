@@ -49,8 +49,9 @@ export default function App() {
     ? book.volumes.reduce((sum, v) => sum + v.chapters.reduce((s, c) => s + c.content.length, 0), 0)
     : 0
 
-  const fu = new URLSearchParams(location.search).get('fu')
-  if (fu !== null) return <Suspense fallback={<p>正在打开共写桌…</p>}><FuDesk owner={fu} /></Suspense>
+  const params = new URLSearchParams(location.search)
+  const desk = params.get('desk') ?? params.get('fu')
+  if (desk !== null) return <Suspense fallback={<p>正在打开共写桌…</p>}><FuDesk owner={desk} /></Suspense>
 
   if (!book) return <Bookshelf onOpen={openBook} />
 
@@ -177,7 +178,7 @@ function Bookshelf({ onOpen }: { onOpen: (id: string) => void }) {
           <span style={{ color: 'var(--text-dim)', letterSpacing: 2 }}>PEN STUDIO</span>
         </div>
         <p className="sub">章节、大纲、关系图谱与设定档案都在这里，数据保存在本机浏览器。</p>
-        <p><a className="btn" href="?fu">FU 共写桌 ↗</a></p>
+        <p><a className="btn" href="?desk">TRPG 设定共写桌 ↗</a></p>
         <div className="shelf-grid">
           {items.map((b) => (
             <div key={b.id} className="book-card" onClick={() => onOpen(b.id)}>

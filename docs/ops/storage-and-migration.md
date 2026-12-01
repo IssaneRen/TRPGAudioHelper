@@ -7,7 +7,7 @@
 | 模组名称、规则、人数、时长、作者、简介、封面 | 管理员登录 → TRPG 工具箱 → 模组手记 → 任选一本 → 编辑资料与封面 | 主数据在 `/var/www/trpg-content/wiki/entities/modules.json`，保存时同步生成 `wiki/index.json`。评价关联固定的模组 ID。Git 中的 `public/wiki/` 是发布种子。 |
 | 模组封面、Wiki 插图、博客图片 | 模组编辑页可直接选图；其他图片使用「内容管理」上传 | 网页上传的公开图片在 `/home/ubuntu/public_files/gate/trpg-content/YYYY/MM/`，网址前缀 `/content-assets/`。预置模组封面在 `/var/www/trpg-content/wiki/images/studio-jackets/`。外站封面只保存 URL。 |
 | 博客、战报、Wiki 词条 | 管理员 → 内容管理 | `/var/www/trpg-content/blog/` 和 `/var/www/trpg-content/wiki/`。受限战报图片在 `blog/images/report-uploads/`，权限由网关判断。内容导入前备份在 `/var/www/trpg-content/backups/`。整棵内容目录随迁。 |
-| 账号、共享书评、文章评测、跑团与带团记录、FU 共写桌 | 账号管理、阅读·书、阅读·分析、模组手记、写作·笔 | `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`。FU 便笺和地图在 `fu_tables`，成员权限在 `fu_members`，随账号库一并备份。跑过和带过分别保存。 |
+| 账号、共享书评、文章评测、跑团与带团记录、TRPG 设定共写桌 | 账号管理、阅读·书、阅读·分析、模组手记、写作·笔 | `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`。共写便笺和地图在 `fu_tables`，成员权限在 `fu_members`，随账号库一并备份。跑过和带过分别保存。 |
 | 服务器书库、工作台、曲库 | 阅读·书、工作台、音乐应用 | `/var/www/trpg-ai-gateway/shared/workbench/` 下的 `reader-books/`、`workbench.v1.enc.json`、`music/`。工作台恢复时要配套原网关环境密钥。私有书库审核见[书库维护说明](../apps/xinzhi-reader.md)。 |
 | 世界观、NPC、对话记忆、线索授权、统计 | 各应用管理功能、网关 | `/var/www/trpg-ai-gateway/shared/` 下的 `knowledge/`、`knowledge-backups/`、`npcs/`、`chat-memory/`、`module-clue-visibility/`、`analytics/`。历史目录 `/var/lib/trpg-ai-gateway/` 存在时也备份。 |
 | 阅读·分析文章目录、模组线索原文 | 独立仓库 trpg-ai-gateway | 线上在 `/var/www/trpg-ai-gateway/current/data/reading/`、`data/module-clues/`。文章反馈在账号库。远端内嵌文章、图片依赖原站。 |

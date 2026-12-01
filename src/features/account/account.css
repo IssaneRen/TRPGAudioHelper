@@ -68,3 +68,7 @@
 .avatar-zoom { display: flex; gap: 12px; align-items: center; font-size: 14px; }
 .avatar-zoom input { accent-color: var(--personal-accent); min-height: 32px; max-width: 160px; }
 .avatar-picker .account-text { justify-self: start; }
+
+.avatar-edit-link { display: grid; justify-items: center; gap: 3px; color: var(--personal-accent); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; flex: none; }
+.avatar-picker { scroll-margin-top: 5rem; }
+.avatar-picker legend { margin-bottom: 8px; font-weight: 600; }

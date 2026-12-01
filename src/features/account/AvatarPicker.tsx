@@ -4,7 +4,9 @@ type Point = { x: number; y: number };
 const center: Point = { x: 0.5, y: 0.5 };
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
-export function AvatarPicker({ canvas, disabled }: {
+export function AvatarPicker({ current, dirty, canvas, disabled }: {
+  current: string;
+  dirty: RefObject<boolean>;
   canvas: RefObject<HTMLCanvasElement | null>;
   disabled: boolean;
 }) {
@@ -17,8 +19,9 @@ export function AvatarPicker({ canvas, disabled }: {
   const [point, setPoint] = useState(center);
 
   function choose(next: File | null) {
+    dirty.current = Boolean(next);
     setFile(next);
-    setImage(null);
+    if (next || file) setImage(null);
     setError("");
     setZoom(1);
     setPoint(center);
@@ -28,8 +31,8 @@ export function AvatarPicker({ canvas, disabled }: {
   }
 
   useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
+    if (!file && !current) return;
+    const url = file ? URL.createObjectURL(file) : current;
     const source = new Image();
     source.onload = () => {
       setImage(source);
@@ -38,14 +41,14 @@ export function AvatarPicker({ canvas, disabled }: {
     source.onerror = () => {
       const message = "无法读取这张图片，请选择 JPEG、PNG 或 WebP 文件。";
       setError(message);
-      input.current?.setCustomValidity(message);
+      if (file) input.current?.setCustomValidity(message);
     };
     source.src = url;
     return () => {
       source.onload = source.onerror = null;
-      URL.revokeObjectURL(url);
+      if (file) URL.revokeObjectURL(url);
     };
-  }, [file]);
+  }, [file, current]);
 
   const width = image?.naturalWidth || 1;
   const height = image?.naturalHeight || 1;
@@ -66,19 +69,21 @@ export function AvatarPicker({ canvas, disabled }: {
   }, [canvas, image, x, y, width, height, side]);
 
   function pan(dx: number, dy: number) {
+    dirty.current = true;
     setPoint(p => ({
       x: clamp(clamp(p.x, halfX, 1 - halfX) + dx * side / width, halfX, 1 - halfX),
       y: clamp(clamp(p.y, halfY, 1 - halfY) + dy * side / height, halfY, 1 - halfY),
     }));
   }
 
-  return <fieldset className="avatar-picker" disabled={disabled}>
+  return <fieldset id="avatar-editor" tabIndex={-1} className="avatar-picker" disabled={disabled}>
+    <legend>编辑头像</legend>
     <label className="account-field">
       <span>更换头像</span>
-      <input type="file" ref={input} accept="image/png,image/jpeg,image/webp"
+      <input type="file" ref={input} aria-describedby="avatar-file-help" accept="image/png,image/jpeg,image/webp"
         onChange={e => choose(e.target.files?.[0] ?? null)} />
-      <small>JPEG、PNG 或 WebP，保存时自动压缩。</small>
     </label>
+    <small id="avatar-file-help">选择照片后可拖动、缩放，保存时自动压缩。</small>
     {error && <p role="alert">{error}</p>}
     {image && <>
       <canvas ref={canvas} width={320} height={320} tabIndex={0} className="avatar-crop"
@@ -105,12 +110,12 @@ export function AvatarPicker({ canvas, disabled }: {
           const move = directions[e.key];
           if (move && !disabled) { e.preventDefault(); pan(move.x, move.y); }
         }} />
-      <small id="avatar-crop-help">拖动照片或使用方向键调整位置。</small>
+      <small id="avatar-crop-help">拖动圆形预览调整位置。方形照片可先放大再拖动。</small>
       <label className="avatar-zoom">缩放
         <input type="range" min="1" max="4" step="0.05" value={zoom}
-          onChange={e => setZoom(Number(e.target.value))} />
+          onChange={e => { dirty.current = true; setZoom(Number(e.target.value)); }} />
       </label>
     </>}
-    {file && <button type="button" className="account-text" onClick={() => choose(null)}>取消更换</button>}
+    {(file || zoom !== 1 || point.x !== center.x || point.y !== center.y) && <button type="button" className="account-text" onClick={() => choose(null)}>取消更换</button>}
   </fieldset>;
 }

@@ -159,3 +159,9 @@
 .fu-notes .ql-editor h2 { font-size: 1.25em; margin: .6em 0 .2em; }
 .fu-notes .ql-editor blockquote { border-inline-start: 3px solid var(--accent); margin: .4em 0; padding-inline-start: 12px; }
 .fu-notes .ql-editor.ql-blank::before { color: var(--text-dim); }
+
+.fu-map-help { color: var(--text-dim); font-size: 13px; margin: 0 0 8px; }
+.fu-navigation { align-items: center; }
+.fu-navigation output { min-width: 4ch; text-align: center; font-variant-numeric: tabular-nums; }
+.fu-map .fu-resize { cursor: nwse-resize; stroke: var(--accent); }
+.fu-map [data-shape] { cursor: grab; }

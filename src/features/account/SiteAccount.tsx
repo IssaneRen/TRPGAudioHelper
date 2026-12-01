@@ -165,6 +165,7 @@ export function AccountPage() {
     [busy, setBusy] = useState(false),
     [users, setUsers] = useState<User[]>([]);
   const avatarCanvas = useRef<HTMLCanvasElement>(null);
+  const avatarDirty = useRef(false);
   const [avatarVersion, setAvatarVersion] = useState(0);
   const [remove, setRemove] = useState("");
   const [creating, setCreating] = useState(false);
@@ -210,7 +211,7 @@ export function AccountPage() {
           target.origin === location.origin ? target.href : "/account",
         );
       } else if (action === "profile" && user) {
-        const avatar = avatarCanvas.current ? encodeAvatar(avatarCanvas.current) : user.avatar;
+        const avatar = avatarDirty.current && avatarCanvas.current ? encodeAvatar(avatarCanvas.current) : user.avatar;
         await api("me", "PUT", {
           nickname: val("nickname"),
           avatar,
@@ -222,6 +223,7 @@ export function AccountPage() {
           return;
         }
         window.dispatchEvent(new Event("ai-session-token-change"));
+        avatarDirty.current = false;
         setAvatarVersion(v => v + 1);
         setNote("资料已保存");
       } else if (action === "create") {
@@ -450,6 +452,7 @@ export function AccountPage() {
         ) : (
           <>
             <header className="account-identity">
+              <a href="#avatar-editor" className="avatar-edit-link" aria-label="编辑头像">
               {user.avatar ? (
                 <img
                   className="account-avatar"
@@ -461,6 +464,7 @@ export function AccountPage() {
                   {Array.from(user.nickname)[0]}
                 </span>
               )}
+              <span>编辑头像</span></a>
               <div>
                 <h1>{user.nickname}</h1>
                 <p>
@@ -482,7 +486,7 @@ export function AccountPage() {
                   onSubmit={(e) => submit(e, "profile")}
                 >
                   {field("nickname", "昵称", "text", "nickname", user.nickname)}
-                  <AvatarPicker key={avatarVersion} canvas={avatarCanvas} disabled={busy} />
+                  <AvatarPicker key={avatarVersion} current={user.avatar} dirty={avatarDirty} canvas={avatarCanvas} disabled={busy} />
                   {field(
                     "password",
                     "新密码（选填）",
