@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { EditorView, keymap, placeholder } from '@codemirror/view'
-import { yCollab, yUndoManagerKeymap } from 'y-codemirror.next'
+import Quill from 'quill'
+import { QuillBinding } from 'y-quill'
+import 'quill/dist/quill.core.css'
 import * as Y from 'yjs'
 import { api, connectDesk, RequestError, tables } from '../lib/fu-sync'
 import FuMap from './FuMap'
@@ -11,7 +12,7 @@ const roomLink = (id: string) => '?fu=' + encodeURIComponent(id)
 
 export default function FuDesk({ owner }: { owner: string }) {
   const [user, setUser] = useState('')
-  const [rooms, setRooms] = useState<{ owner: string; nickname: string }[]>([])
+  const [rooms, setRooms] = useState<{ owner: string; nickname: string; title?: string }[]>([])
   const [error, setError] = useState('')
   const [loginNeeded, setLoginNeeded] = useState(false)
   useEffect(() => {
@@ -30,14 +31,14 @@ export default function FuDesk({ owner }: { owner: string }) {
     })
     return () => controller.abort()
   }, [])
-  const title = rooms.find((room) => room.owner === owner)?.nickname
+  const current = rooms.find((room) => room.owner === owner)
   return (
     <main className="fu-page">
       <nav>
         <a href={owner ? '?fu' : location.pathname}>← {owner ? '共写桌列表' : '写作书架'}</a>
       </nav>
       <header>
-        <h1>{owner && title ? title + '的共写桌' : 'FU 共写桌'}</h1>
+        <h1>{current ? current.title || current.nickname + '的共写桌' : 'FU 共写桌'}</h1>
       </header>
       {error && <p role="alert">{error}</p>}
       {loginNeeded ? (
@@ -54,7 +55,7 @@ export default function FuDesk({ owner }: { owner: string }) {
           <div className="fu-list">
             {rooms.map((r) => (
               <a key={r.owner} href={roomLink(r.owner)}>
-                {r.owner === user ? '我的共写桌' : r.nickname + '的共写桌'} <span>进入 →</span>
+                {r.title || (r.owner === user ? '我的共写桌' : r.nickname + '的共写桌')} <span>进入 →</span>
               </a>
             ))}
           </div>
@@ -168,24 +169,57 @@ function Members({ user }: { user: string }) {
 
 function Notes({ doc }: { doc: Y.Doc }) {
   const el = useRef<HTMLDivElement>(null)
+  const toolbar = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const text = doc.getText('notes')
-    const undo = new Y.UndoManager(text)
-    const view = new EditorView({
-      parent: el.current!,
-      doc: text.toString(),
-      extensions: [
-        EditorView.lineWrapping,
-        placeholder('记下一条设定…'),
-        EditorView.contentAttributes.of({ 'aria-label': '设定便笺' }),
-        yCollab(text, null, { undoManager: undo }),
-        keymap.of(yUndoManagerKeymap),
-      ],
+    const host = el.current!
+    const editor = document.createElement('div')
+    host.append(editor)
+    const quill = new Quill(editor, {
+      placeholder: '记下一条设定…',
+      formats: ['header', 'bold', 'italic', 'list', 'blockquote'],
+      modules: { toolbar: false, history: { userOnly: true } },
     })
+    quill.root.setAttribute('aria-label', '设定便笺')
+    quill.root.setAttribute('role', 'textbox')
+    quill.root.setAttribute('aria-multiline', 'true')
+    const binding = new QuillBinding(doc.getText('notes'), quill)
+    const bar = toolbar.current!
+    const buttons = Array.from(bar.querySelectorAll('button'))
+    function active(button: HTMLButtonElement, formats: Record<string, unknown>) {
+      return formats[button.dataset.format!] === (button.dataset.value === '2' ? 2 : button.dataset.value || true)
+    }
+    function refresh() {
+      const range = quill.getSelection()
+      if (!range) return
+      const formats = quill.getFormat(range)
+      buttons.forEach(button => button.setAttribute('aria-pressed', String(active(button, formats))))
+    }
+    function format(event: MouseEvent) {
+      const button = (event.target as Element).closest('button')
+      if (!button) return
+      quill.focus()
+      const value = button.dataset.value === '2' ? 2 : button.dataset.value || true
+      quill.format(button.dataset.format!, active(button,quill.getFormat()) ? false : value, 'user')
+      refresh()
+    }
+    bar.addEventListener('click',format)
+    quill.on('editor-change', refresh)
     return () => {
-      view.destroy()
-      undo.destroy()
+      bar.removeEventListener('click',format)
+      quill.off('editor-change',refresh)
+      binding.destroy()
+      quill.disable()
+      editor.remove()
     }
   }, [doc])
-  return <div ref={el} className="fu-notes" />
+  return <div className="fu-notes">
+    <div ref={toolbar} className="fu-tools" role="toolbar" aria-label="文字格式" onMouseDown={e=>e.preventDefault()}>
+      <button type="button" data-format="header" data-value="2">小标题</button>
+      <button type="button" data-format="bold"><b>加粗</b></button>
+      <button type="button" data-format="italic"><i>斜体</i></button>
+      <button type="button" data-format="list" data-value="bullet">列表</button>
+      <button type="button" data-format="blockquote">引用</button>
+    </div>
+    <div ref={el} />
+  </div>
 }

@@ -58,7 +58,7 @@
 | 开源方案 | 对这张桌的取舍 |
 | --- | --- |
 | [Yjs](https://github.com/yjs/yjs) | 采用。便笺使用共享文本，每个地图对象单独存取，同步增量可重试。 |
-| [Automerge](https://github.com/automerge/automerge) | 同样能合并离线编辑。本项目选 Yjs，可直接用现成的 CodeMirror 绑定。 |
+| [Automerge](https://github.com/automerge/automerge) | 同样能合并离线编辑。本项目选 Yjs，可通过 y-quill 直接同步 Quill 富文本。 |
 | [y-websocket](https://github.com/yjs/y-websocket) | 适合推送协作更新和在线状态。这版复用网关 HTTP 会话，约每 1.2 秒拉取变化。 |
 | [Konva](https://github.com/konvajs/konva) | 提供 Canvas 图形和拖拽。这版地图只有几个图元，直接使用 SVG 与 Pointer Events。 |
 | [Excalidraw](https://github.com/excalidraw/excalidraw) | 完整白板的工具和交互多于本次需求，未引入。 |

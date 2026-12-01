@@ -77,16 +77,16 @@
   gap: 16px;
   align-items: start;
 }
-.fu-notes .cm-content {
+.fu-notes .ql-editor {
   min-height: 260px;
   font-size: 16px;
   line-height: 1.9;
   caret-color: var(--text);
 }
-.fu-notes .cm-scroller {
+.fu-notes .ql-container {
   font-family: inherit;
 }
-.fu-notes .cm-editor.cm-focused {
+.fu-notes .ql-editor:focus-visible {
   outline: 1px solid var(--border);
 }
 .fu-tools {
@@ -150,7 +150,12 @@
   .fu-work {
     grid-template-columns: 1fr;
   }
-  .fu-notes .cm-content {
+  .fu-notes .ql-editor {
     min-height: 160px;
   }
 }
+
+.fu-notes .ql-editor { padding: 8px; }
+.fu-notes .ql-editor h2 { font-size: 1.25em; margin: .6em 0 .2em; }
+.fu-notes .ql-editor blockquote { border-inline-start: 3px solid var(--accent); margin: .4em 0; padding-inline-start: 12px; }
+.fu-notes .ql-editor.ql-blank::before { color: var(--text-dim); }
