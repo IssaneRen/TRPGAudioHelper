@@ -34,3 +34,5 @@
   .appSummary { font-size: 13px; }
   .open { min-width: 52px; min-height: 44px; padding-inline: 8px; }
 }
+
+.fuIcon { display: grid; place-items: center; background: #34554a; color: #faf3df; font: italic 600 29px Georgia, serif; }

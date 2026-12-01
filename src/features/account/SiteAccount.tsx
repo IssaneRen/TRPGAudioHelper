@@ -3,6 +3,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -14,6 +15,7 @@ import {
 import { identifyAnalyticsSession } from "@/features/analytics/analytics-client";
 import { SiteFrame } from "@/pages/PersonalSite/SiteFrame";
 import { ArrowRight, ArrowUpRight, ChevronLeft } from "lucide-react";
+import { AvatarPicker } from "./AvatarPicker";
 import "./account.css";
 
 type User = {
@@ -143,6 +145,18 @@ export function AccountLink() {
     </Link>
   );
 }
+function encodeAvatar(canvas: HTMLCanvasElement) {
+  // Leave room for the base64 wrapper within the account API's 350,000-character limit.
+  const result = canvas.toDataURL("image/webp", 0.86);
+  if (result.length <= 333333) return result;
+  const small = document.createElement("canvas");
+  small.width = small.height = 192;
+  const context = small.getContext("2d");
+  if (!context) throw Error("无法处理头像，请重新选择图片");
+  context.drawImage(canvas, 0, 0, 192, 192);
+  return small.toDataURL("image/png");
+}
+
 export function AccountPage() {
   const user = useContext(AccountContext);
   const managing = useLocation().pathname === "/account/users";
@@ -150,6 +164,8 @@ export function AccountPage() {
     [note, setNote] = useState(""),
     [busy, setBusy] = useState(false),
     [users, setUsers] = useState<User[]>([]);
+  const avatarCanvas = useRef<HTMLCanvasElement>(null);
+  const [avatarVersion, setAvatarVersion] = useState(0);
   const [remove, setRemove] = useState("");
   const [creating, setCreating] = useState(false);
   useEffect(() => {
@@ -194,21 +210,7 @@ export function AccountPage() {
           target.origin === location.origin ? target.href : "/account",
         );
       } else if (action === "profile" && user) {
-        let avatar = user.avatar;
-        const file = f.get("photo");
-        if (file instanceof File && file.size) {
-          if (
-            file.size > 250000 ||
-            !["image/jpeg", "image/png", "image/webp"].includes(file.type)
-          )
-            throw Error("请选择 250 KB 以内的 PNG、JPEG 或 WebP 图片");
-          avatar = await new Promise<string>((resolve, reject) => {
-            const r = new FileReader();
-            r.onload = () => resolve(String(r.result));
-            r.onerror = reject;
-            r.readAsDataURL(file);
-          });
-        }
+        const avatar = avatarCanvas.current ? encodeAvatar(avatarCanvas.current) : user.avatar;
         await api("me", "PUT", {
           nickname: val("nickname"),
           avatar,
@@ -220,6 +222,7 @@ export function AccountPage() {
           return;
         }
         window.dispatchEvent(new Event("ai-session-token-change"));
+        setAvatarVersion(v => v + 1);
         setNote("资料已保存");
       } else if (action === "create") {
         await api("users", "POST", {
@@ -479,15 +482,7 @@ export function AccountPage() {
                   onSubmit={(e) => submit(e, "profile")}
                 >
                   {field("nickname", "昵称", "text", "nickname", user.nickname)}
-                  <label className="account-field">
-                    <span>更换头像</span>
-                    <input
-                      type="file"
-                      name="photo"
-                      accept="image/png,image/jpeg,image/webp"
-                    />
-                    <small>PNG、JPEG 或 WebP，最大 250 KB</small>
-                  </label>
+                  <AvatarPicker key={avatarVersion} canvas={avatarCanvas} disabled={busy} />
                   {field(
                     "password",
                     "新密码（选填）",

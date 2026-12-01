@@ -24,6 +24,13 @@ const apps = [
     icon: "/apps/writing-pen/pen-icon-192.png",
   },
   {
+    id: "fu-desk",
+    name: "FU 共写桌",
+    summary: "和团友共写世界设定、绘制地图，管理桌上成员。",
+    href: "/apps/writing-pen/?fu",
+    icon: null,
+  },
+  {
     id: "music",
     name: "音乐·听",
     summary: "听公开曲目，用四条音轨编曲，导出曲谱或 WAV。",
@@ -51,7 +58,8 @@ export default function AppsDirectory() {
             {apps.map((app) => (
               <li key={app.id}>
                 <a className={styles.appRow} href={app.href} aria-labelledby={`${app.id}-name ${app.id}-open`} aria-describedby={`${app.id}-summary`}>
-                  <img className={styles.appIcon} src={app.icon} width={74} height={74} alt="" />
+                  {app.icon ? <img className={styles.appIcon} src={app.icon} width={74} height={74} alt="" />
+                    : <span aria-hidden="true" className={`${styles.appIcon} ${styles.fuIcon}`}>FU</span>}
                   <div>
                     <h3 className={styles.appName} id={`${app.id}-name`}>{app.name}</h3>
                     <p className={styles.appSummary} id={`${app.id}-summary`}>{app.summary}</p>
