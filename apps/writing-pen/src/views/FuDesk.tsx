@@ -84,40 +84,25 @@ export default function FuDesk({ owner }: { owner: string }) {
 }
 
 type Panel = 'map' | 'notes'
-function focusedPanel(): Panel | null {
-  return location.hash === '#map' ? 'map' : location.hash === '#notes' ? 'notes' : null
-}
 
 function Room({ user, owner, title }: { user: string; owner: string; title: string }) {
-  const [focus, setFocus] = useState(focusedPanel)
+  const [focus, setFocus] = useState<Panel | null>(null)
   const returnY = useRef(0)
-  function closePanel() {
-    if (history.state?.deskPanel) history.back()
-    else {
-      history.replaceState(history.state, '', location.pathname + location.search)
-      setFocus(null)
-    }
-  }
   function togglePanel(panel: Panel) {
-    if (focus === panel) { closePanel(); return }
-    returnY.current = window.scrollY
-    history.pushState({...history.state, deskPanel: true}, '', '#' + panel)
-    setFocus(panel)
+    if (focus === null) returnY.current = window.scrollY
+    setFocus(focus === panel ? null : panel)
   }
   useEffect(() => {
-    function sync() { setFocus(focusedPanel()) }
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.isComposing && focusedPanel()) { event.preventDefault(); closePanel() }
+    if (focus === null) return
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.isComposing) {
+        event.preventDefault()
+        setFocus(null)
+      }
     }
-    window.addEventListener('popstate', sync)
-    window.addEventListener('hashchange', sync)
     window.addEventListener('keydown', escape)
-    return () => {
-      window.removeEventListener('popstate', sync)
-      window.removeEventListener('hashchange', sync)
-      window.removeEventListener('keydown', escape)
-    }
-  }, [])
+    return () => window.removeEventListener('keydown', escape)
+  }, [focus])
   const prevFocus = useRef(focus)
   useEffect(() => {
     if (!focus && prevFocus.current) {
@@ -149,7 +134,7 @@ function Room({ user, owner, title }: { user: string; owner: string; title: stri
               <h2>{focus === 'notes' ? title : '设定正文'}</h2>
               {focus === 'notes' && <small role="status">{status}</small>}
               <button className="btn small" data-toggle="notes" aria-expanded={focus === 'notes'} onClick={()=>togglePanel('notes')}>
-                {focus === 'notes' ? '返回共写桌' : '全屏写作'}
+                {focus === 'notes' ? '退出全屏' : '全屏写作'}
               </button>
             </div>
             <Notes doc={doc} title={title} />
@@ -159,7 +144,7 @@ function Room({ user, owner, title }: { user: string; owner: string; title: stri
               <h2>抽象地图</h2>
               {focus === 'map' && <small role="status">{status}</small>}
               <button className="btn small" data-toggle="map" aria-expanded={focus === 'map'} onClick={()=>togglePanel('map')}>
-                {focus === 'map' ? '返回共写桌' : '全屏编辑地图'}
+                {focus === 'map' ? '退出全屏' : '全屏编辑地图'}
               </button>
             </div>
             <FuMap doc={doc} expanded={focus === 'map'} />
