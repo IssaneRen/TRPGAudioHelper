@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { listBooks, useApp, uid, saveImportedBook, deleteBook, loadBook } from './store'
 import { makeSampleBook } from './sample'
 import type { Book } from './types'
@@ -12,6 +12,8 @@ import StatsView from './views/StatsView'
 
 import StudioGuide from './views/StudioGuide'
 import ClueFlow from './views/ClueFlow'
+
+const FuDesk = lazy(() => import('./views/FuDesk'))
 
 const VIEWS = [
   { id:'guide', label:'开书向导' },
@@ -46,6 +48,9 @@ export default function App() {
   const totalWords = book
     ? book.volumes.reduce((sum, v) => sum + v.chapters.reduce((s, c) => s + c.content.length, 0), 0)
     : 0
+
+  const fu = new URLSearchParams(location.search).get('fu')
+  if (fu !== null) return <Suspense fallback={<p>正在打开共写桌…</p>}><FuDesk owner={fu} /></Suspense>
 
   if (!book) return <Bookshelf onOpen={openBook} />
 
@@ -172,6 +177,7 @@ function Bookshelf({ onOpen }: { onOpen: (id: string) => void }) {
           <span style={{ color: 'var(--text-dim)', letterSpacing: 2 }}>PEN STUDIO</span>
         </div>
         <p className="sub">章节、大纲、关系图谱与设定档案都在这里，数据保存在本机浏览器。</p>
+        <p><a className="btn" href="?fu">FU 共写桌 ↗</a></p>
         <div className="shelf-grid">
           {items.map((b) => (
             <div key={b.id} className="book-card" onClick={() => onOpen(b.id)}>

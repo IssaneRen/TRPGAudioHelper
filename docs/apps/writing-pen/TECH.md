@@ -50,3 +50,19 @@
 2. 本地构建 + 自测通过 → handoff 更新。
 3. **征求用户授权部署**（deploy-direct.sh 直传或 GitHub Actions static overlay）；授权后部署并线上验证。
 4. 验证通过 → 合并策略：fast-forward feat/writing-pen-app → master 推送（推送触发发布，需授权）→ 删 worktree 与分支。
+
+## FU 共写桌
+
+书架的「FU 共写桌」使用全站账号。每个账号可建一桌，由桌主按账号 ID 邀请成员。个人手稿仍在原浏览器。共写桌的便笺与地图单独存入网关 SQLite，迁移时随账号库备份。上线顺序为先网关、后写作子应用。
+
+| 开源方案 | 对这张桌的取舍 |
+| --- | --- |
+| [Yjs](https://github.com/yjs/yjs) | 采用。便笺使用共享文本，每个地图对象单独存取，同步增量可重试。 |
+| [Automerge](https://github.com/automerge/automerge) | 同样能合并离线编辑。本项目选 Yjs，可直接用现成的 CodeMirror 绑定。 |
+| [y-websocket](https://github.com/yjs/y-websocket) | 适合推送协作更新和在线状态。这版复用网关 HTTP 会话，约每 1.2 秒拉取变化。 |
+| [Konva](https://github.com/konvajs/konva) | 提供 Canvas 图形和拖拽。这版地图只有几个图元，直接使用 SVG 与 Pointer Events。 |
+| [Excalidraw](https://github.com/excalidraw/excalidraw) | 完整白板的工具和交互多于本次需求，未引入。 |
+
+2026-12-02 在现网机器的临时目录单独运行测试网关，使用回环 HTTP、临时账号和数据库。初始文档 66,850 字节，含 40 个地图标记。四个客户端各循环 32 次，每轮追加文字、读取增量后等待 250 毫秒。128 次写入全部找回，写入 P95 为 30.96 毫秒，读取 P95 为 27.12 毫秒。这是低负载时段的短测，公网延迟和其他服务高峰需另计。
+
+浏览器回归覆盖四个账号同处输入、同时绘图、拖动同步、断线补传、撤销访问权限以及手机宽度重新打开。暂未上传的修改暂存在当前账号、当前标签页。每桌服务端文档上限 2 MiB。

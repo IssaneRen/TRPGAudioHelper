@@ -23,6 +23,7 @@ DATA = """
 """.split()
 UNITS = ["trpg-ai-gateway", "weekly-report", "lucius-note", "public-files"]
 RELEASES = [Path(p) for p in ("/var/www/trpg-helper", "/var/www/trpg-ai-gateway", "/opt/weekly-report")]
+# accounts.sqlite includes FU shared notes, maps, and room membership.
 REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
             "var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite",
             "home/ubuntu/trpg-ai-gateway.env", "var/www/lucius-note/secret.key",

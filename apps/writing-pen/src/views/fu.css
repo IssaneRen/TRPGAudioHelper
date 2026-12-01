@@ -1,0 +1,156 @@
+.fu-page {
+  max-width: 1320px;
+  margin: auto;
+  padding: clamp(16px, 4vw, 54px);
+}
+.fu-page nav a,
+.fu-page a {
+  color: var(--text);
+  text-underline-offset: 4px;
+}
+.fu-page h1 {
+  font:
+    600 clamp(28px, 4vw, 44px)/1.2 Georgia,
+    serif;
+  margin: 22px 0 12px;
+}
+.fu-page h2 {
+  font-size: 17px;
+  margin: 0 0 16px;
+}
+.fu-list {
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+  max-width: 560px;
+}
+.fu-list a,
+.fu-work section {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: clamp(14px, 2vw, 24px);
+}
+.fu-list a {
+  display: flex;
+  justify-content: space-between;
+  text-decoration: none;
+  font-weight: 600;
+}
+.fu-list span,
+.fu-room-bar {
+  color: var(--text-dim);
+  font-size: 13px;
+}
+.fu-room-bar {
+  display: flex;
+  gap: 20px;
+  align-items: baseline;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.fu-members summary {
+  cursor: pointer;
+  color: var(--text);
+}
+.fu-members form,
+.fu-field {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+.fu-page input,
+.fu-page select {
+  font: inherit;
+  margin: 0 6px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  border-radius: 5px;
+}
+.fu-work {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  align-items: start;
+}
+.fu-notes .cm-content {
+  min-height: 260px;
+  font-size: 16px;
+  line-height: 1.9;
+  caret-color: var(--text);
+}
+.fu-notes .cm-scroller {
+  font-family: inherit;
+}
+.fu-notes .cm-editor.cm-focused {
+  outline: 1px solid var(--border);
+}
+.fu-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.fu-tools button {
+  border-radius: 5px;
+  padding: 4px 9px;
+  background: var(--panel-2);
+}
+.fu-tools [aria-pressed='true'] {
+  background: var(--text);
+  color: var(--panel);
+}
+.fu-tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.fu-map {
+  display: block;
+  width: 100%;
+  background: var(--panel-2);
+  border-radius: 6px;
+  touch-action: none;
+  user-select: none;
+}
+.fu-map g {
+  fill: var(--panel);
+  stroke: var(--blue);
+  stroke-width: 2;
+}
+.fu-map g.selected {
+  stroke: var(--accent);
+}
+.fu-map text {
+  fill: var(--text);
+  stroke: none;
+}
+.fu-map .selected text {
+  fill: var(--accent);
+}
+.fu-map .stroke {
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fu-map .selected .stroke {
+  stroke: var(--accent);
+}
+.fu-map .stroke-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 15;
+}
+@media (max-width: 780px) {
+  .fu-work {
+    grid-template-columns: 1fr;
+  }
+  .fu-notes .cm-content {
+    min-height: 160px;
+  }
+}
