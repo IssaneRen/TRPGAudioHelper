@@ -3,11 +3,14 @@ import Quill from 'quill'
 import { QuillBinding } from 'y-quill'
 import 'quill/dist/quill.core.css'
 import * as Y from 'yjs'
+import TurndownService from 'turndown'
+import { downloadMarkdown } from '../lib/io'
+import { countWords } from '../lib/words'
 import { api, connectDesk, RequestError, tables } from '../lib/fu-sync'
 import FuMap from './FuMap'
 import './fu.css'
 
-const login = '/account?next=' + encodeURIComponent(location.pathname + location.search)
+const loginLink = () => '/account?next=' + encodeURIComponent(location.pathname + location.search + location.hash)
 const roomLink = (id: string) => '?desk=' + encodeURIComponent(id)
 
 export default function FuDesk({ owner }: { owner: string }) {
@@ -42,13 +45,13 @@ export default function FuDesk({ owner }: { owner: string }) {
       </header>
       {error && <p role="alert">{error}</p>}
       {loginNeeded ? (
-        <a className="btn" href={login}>
+        <a className="btn" href={loginLink()}>
           登录账号进入共写桌
         </a>
       ) : !user ? (
         !error && <p>正在读取…</p>
       ) : owner ? (
-        <Room user={user} owner={owner} />
+        <Room user={user} owner={owner} title={current?.title || (current?.nickname || owner) + '的共写桌'} />
       ) : (
         <>
           <p>和团友一起讨论世界设定、记录团内约定、绘制地图。</p>
@@ -80,7 +83,49 @@ export default function FuDesk({ owner }: { owner: string }) {
   )
 }
 
-function Room({ user, owner }: { user: string; owner: string }) {
+type Panel = 'map' | 'notes'
+function focusedPanel(): Panel | null {
+  return location.hash === '#map' ? 'map' : location.hash === '#notes' ? 'notes' : null
+}
+
+function Room({ user, owner, title }: { user: string; owner: string; title: string }) {
+  const [focus, setFocus] = useState(focusedPanel)
+  const returnY = useRef(0)
+  function closePanel() {
+    if (history.state?.deskPanel) history.back()
+    else {
+      history.replaceState(history.state, '', location.pathname + location.search)
+      setFocus(null)
+    }
+  }
+  function togglePanel(panel: Panel) {
+    if (focus === panel) { closePanel(); return }
+    returnY.current = window.scrollY
+    history.pushState({...history.state, deskPanel: true}, '', '#' + panel)
+    setFocus(panel)
+  }
+  useEffect(() => {
+    function sync() { setFocus(focusedPanel()) }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.isComposing && focusedPanel()) { event.preventDefault(); closePanel() }
+    }
+    window.addEventListener('popstate', sync)
+    window.addEventListener('hashchange', sync)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('popstate', sync)
+      window.removeEventListener('hashchange', sync)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [])
+  const prevFocus = useRef(focus)
+  useEffect(() => {
+    if (!focus && prevFocus.current) {
+      document.querySelector<HTMLButtonElement>('[data-toggle="' + prevFocus.current + '"]')?.focus({preventScroll:true})
+      window.scrollTo(0, returnY.current)
+    }
+    prevFocus.current = focus
+  }, [focus])
   const [doc, setDoc] = useState<Y.Doc>()
   const [status, setStatus] = useState('正在连接…')
   const [error, setError] = useState('')
@@ -88,7 +133,7 @@ function Room({ user, owner }: { user: string; owner: string }) {
   if (error)
     return (
       <p role="alert">
-        {error} <a href={login}>登录账号</a>
+        {error} <a href={loginLink()}>登录账号</a>
       </p>
     )
   return (
@@ -98,14 +143,26 @@ function Room({ user, owner }: { user: string; owner: string }) {
         {doc && user === owner && <Members user={user} />}
       </div>
       {doc && (
-        <div className="fu-work">
-          <section>
-            <h2>设定便笺</h2>
-            <Notes doc={doc} />
+        <div className="fu-work" data-focus={focus ?? undefined}>
+          <section hidden={focus === 'map'} className="fu-notes-panel">
+            <div className="fu-panel-head">
+              <h2>{focus === 'notes' ? title : '设定正文'}</h2>
+              {focus === 'notes' && <small role="status">{status}</small>}
+              <button className="btn small" data-toggle="notes" aria-expanded={focus === 'notes'} onClick={()=>togglePanel('notes')}>
+                {focus === 'notes' ? '返回共写桌' : '全屏写作'}
+              </button>
+            </div>
+            <Notes doc={doc} title={title} />
           </section>
-          <section>
-            <h2>抽象地图</h2>
-            <FuMap doc={doc} />
+          <section hidden={focus === 'notes'} className="fu-map-panel">
+            <div className="fu-panel-head">
+              <h2>抽象地图</h2>
+              {focus === 'map' && <small role="status">{status}</small>}
+              <button className="btn small" data-toggle="map" aria-expanded={focus === 'map'} onClick={()=>togglePanel('map')}>
+                {focus === 'map' ? '返回共写桌' : '全屏编辑地图'}
+              </button>
+            </div>
+            <FuMap doc={doc} expanded={focus === 'map'} />
           </section>
         </div>
       )}
@@ -167,7 +224,15 @@ function Members({ user }: { user: string }) {
   )
 }
 
-function Notes({ doc }: { doc: Y.Doc }) {
+function Notes({ doc, title }: { doc: Y.Doc; title: string }) {
+  const editorRef = useRef<Quill | null>(null)
+  const [words, setWords] = useState(() => countWords(doc.getText('notes').toString()))
+  function exportNotes() {
+    const editor = editorRef.current
+    if (!editor) return
+    const markdown = new TurndownService({headingStyle:'atx', bulletListMarker:'-'})
+    downloadMarkdown(title, '# ' + title + '\n\n' + markdown.turndown(editor.getSemanticHTML()) + '\n')
+  }
   const el = useRef<HTMLDivElement>(null)
   const toolbar = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -183,6 +248,10 @@ function Notes({ doc }: { doc: Y.Doc }) {
     quill.root.setAttribute('role', 'textbox')
     quill.root.setAttribute('aria-multiline', 'true')
     const binding = new QuillBinding(doc.getText('notes'), quill)
+    editorRef.current = quill
+    const updateCount = () => setWords(countWords(quill.getText()))
+    quill.on('text-change', updateCount)
+    updateCount()
     const bar = toolbar.current!
     const buttons = Array.from(bar.querySelectorAll('button'))
     function active(button: HTMLButtonElement, formats: Record<string, unknown>) {
@@ -207,6 +276,8 @@ function Notes({ doc }: { doc: Y.Doc }) {
     return () => {
       bar.removeEventListener('click',format)
       quill.off('editor-change',refresh)
+      quill.off('text-change',updateCount)
+      editorRef.current = null
       binding.destroy()
       quill.disable()
       editor.remove()
@@ -220,6 +291,7 @@ function Notes({ doc }: { doc: Y.Doc }) {
       <button type="button" data-format="list" data-value="bullet">列表</button>
       <button type="button" data-format="blockquote">引用</button>
     </div>
-    <div ref={el} />
+    <div ref={el} className="fu-manuscript" />
+    <div className="editor-foot"><span>{words} 字</span><button className="btn small" onClick={exportNotes}>导出 Markdown</button></div>
   </div>
 }

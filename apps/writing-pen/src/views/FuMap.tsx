@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import * as Y from 'yjs'
 
 const tools = { move: '移动', rect: '方形', circle: '圆形', text: '文字', icon: '图标', pen: '铅笔' } as const
@@ -35,7 +35,7 @@ function geometry(shape: Y.Map<unknown>, edit?: Edit) {
 }
 const line = (points: Point[]) => points.map((p) => p.join(',')).join(' ')
 
-export default function FuMap({ doc }: { doc: Y.Doc }) {
+export default function FuMap({ doc, expanded }: { doc: Y.Doc; expanded: boolean }) {
   const shapes = doc.getMap<Y.Map<unknown>>('map')
   const [, render] = useState(0)
   const [tool, setTool] = useState<Tool>('move')
@@ -44,6 +44,21 @@ export default function FuMap({ doc }: { doc: Y.Doc }) {
   const [icon, setIcon] = useState('★')
   const gesture = useRef<Gesture | undefined>(undefined)
   const svg = useRef<SVGSVGElement>(null)
+  const [bounds,setBounds] = useState({width:900,height:540})
+  useLayoutEffect(() => {
+    if (!expanded) return
+    const node = svg.current!
+    const measure = () => {
+      const width = node.clientWidth, height = node.clientHeight
+      if (width && height) setBounds(prev => prev.width === width && prev.height === height ? prev : {width,height})
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [expanded])
+  const width = expanded ? bounds.width : 900, height = expanded ? bounds.height : 540
+  const left = (900-width)/2, top = (540-height)/2
   const [view, setView] = useState(home)
   const camera = useRef(home)
   const pointers = useRef(new Map<number, Point>())
@@ -254,7 +269,7 @@ export default function FuMap({ doc }: { doc: Y.Doc }) {
       <svg
         ref={svg}
         className="fu-map"
-        viewBox="0 0 900 540"
+        viewBox={`${left} ${top} ${width} ${height}`}
         role="img"
         aria-label="共写桌地图"
         onPointerDown={down}
@@ -270,10 +285,10 @@ export default function FuMap({ doc }: { doc: Y.Doc }) {
         </defs>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`} className="fu-world">
           <rect
-            x={-view.x / view.k}
-            y={-view.y / view.k}
-            width={900 / view.k}
-            height={540 / view.k}
+            x={(left-view.x) / view.k}
+            y={(top-view.y) / view.k}
+            width={width / view.k}
+            height={height / view.k}
             fill="url(#fu-grid)"
             stroke="none"
           />

@@ -165,3 +165,29 @@
 .fu-navigation output { min-width: 4ch; text-align: center; font-variant-numeric: tabular-nums; }
 .fu-map .fu-resize { cursor: nwse-resize; stroke: var(--accent); }
 .fu-map [data-shape] { cursor: grab; }
+
+.fu-panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
+.fu-panel-head h2 { margin: 0; flex: 1; }
+.fu-panel-head small { color: var(--text-dim); }
+.fu-notes .ql-editor { font: 19px/1.9 'Noto Serif SC', 'Source Han Serif SC', 'SimSun', serif; }
+.fu-notes .editor-foot { padding-top: 12px; justify-content: space-between; }
+.fu-work [hidden] { display: none; }
+body:has(.fu-work[data-focus]) { overflow: hidden; }
+.fu-page:has(.fu-work[data-focus]) { width: 100%; max-width: none; padding: 0; }
+.fu-page:has(.fu-work[data-focus]) > :is(nav,header,.fu-room-bar) { display: none; }
+.fu-work[data-focus] { display: block; }
+.fu-work[data-focus] > section:not([hidden]) {
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+  border: 0; border-radius: 0; overflow: auto;
+  padding: max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+.fu-work[data-focus] .fu-panel-head { flex: none; margin-bottom: 8px; }
+.fu-work[data-focus=map] .fu-tools { margin-bottom: 4px; }
+.fu-work[data-focus=map] .fu-tools button { min-height: 36px; }
+.fu-work[data-focus=map] .fu-map { flex: 1 0 100px; min-height: 100px; height: 0; }
+.fu-work[data-focus=map] .fu-map-help { display: none; }
+.fu-work[data-focus=notes] .fu-notes { display: flex; flex: 1; min-height: 0; flex-direction: column; width: min(100%,720px); margin: 0 auto; }
+.fu-work[data-focus=notes] .fu-manuscript { display: flex; flex: 1; overflow: auto; }
+.fu-work[data-focus=notes] .ql-container { flex: 1; height: auto; }
+.fu-work[data-focus=notes] .ql-editor { min-height: 100%; height: auto; padding: 10px 4px; }
+.fu-work[data-focus=notes] .fu-tools, .fu-work[data-focus=notes] .editor-foot { flex: none; }

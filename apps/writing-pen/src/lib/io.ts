@@ -63,7 +63,11 @@ export function exportBookMarkdown(book: Book) {
     lines.push('')
   }
 
-  download(`${safeName(book.title)}.md`, 'text/markdown;charset=utf-8', lines.join('\n'))
+  downloadMarkdown(book.title, lines.join('\n'))
+}
+
+export function downloadMarkdown(title: string, content: string) {
+  download(`${safeName(title)}.md`, 'text/markdown;charset=utf-8', content)
 }
 
 function kindLabel(kind: string): string {
