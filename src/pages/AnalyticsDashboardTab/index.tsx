@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import AuditLog from "./AuditLog";
 import { Activity, BarChart3, Eye, MousePointerClick, RefreshCw, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,15 +17,6 @@ interface DonutSegment {
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat("zh-CN").format(value);
-}
-
-function formatTime(value: string) {
-  return new Intl.DateTimeFormat("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(value));
 }
 
 function MetricCard({
@@ -205,6 +197,8 @@ export default function AnalyticsDashboardTab() {
         </div>
       </section>
 
+      <AuditLog />
+
       {loadingSummary ? (
         <div className="grid gap-4 md:grid-cols-4">
           <Skeleton className="h-28 rounded-lg" />
@@ -314,26 +308,6 @@ export default function AnalyticsDashboardTab() {
               </CardContent>
             </Card>
           </div>
-
-          <Card className="rounded-lg">
-            <CardHeader>
-              <CardTitle>最近事件</CardTitle>
-              <CardDescription>仅展示聚合安全字段，不展示原始 IP。</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              {summary.recentEvents.length === 0 ? (
-                <EmptyRow label="暂无事件" />
-              ) : (
-                summary.recentEvents.map((event, index) => (
-                  <div key={`${event.eventTime}-${event.eventName}-${index}`} className="grid gap-2 rounded-md border px-3 py-2 text-sm sm:grid-cols-[8rem_1fr_8rem]">
-                    <span className="text-muted-foreground">{formatTime(event.eventTime)}</span>
-                    <span className="min-w-0 truncate">{event.eventName} · {event.pagePath || "/"}</span>
-                    <span className="truncate text-muted-foreground">{event.playerDisplayName || "匿名"}</span>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
         </>
       ) : canView && summaryError ? (
         <Card className="rounded-lg border-destructive/30">

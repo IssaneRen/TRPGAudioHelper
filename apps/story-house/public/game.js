@@ -23,15 +23,16 @@ function gate(guest) {
   } else panel.append(button('重新加载',load,'cta'));
   stage.replaceChildren(panel);
 }
-async function api(body) {
-  const res = await fetch(endpoint,{method:body ? 'POST':'GET',cache:'no-store',headers:body ? {'Content-Type':'application/json','X-Story-Account':owner} : {},body:body && JSON.stringify(body)});
+async function api(body, openedStory) {
+  const url = openedStory ? endpoint+'?story='+encodeURIComponent(openedStory) : endpoint;
+  const res = await fetch(url,{method:body ? 'POST':'GET',cache:'no-store',headers:body ? {'Content-Type':'application/json','X-Story-Account':owner} : {},body:body && JSON.stringify(body)});
   if (res.status === 401) { games=[]; owner=null; gate(true); return false; }
   const data = await res.json();
   if (!res.ok) throw Object.assign(new Error(data.error || '读取失败，请重试。'),{status:res.status});
   games=data.games; providers=data.providers; owner=data.owner; return true;
 }
 async function load() {
-  try { if (await api()) render(); } catch { gate(false); }
+  try { if (await api(undefined,location.hash.slice(1))) render(); } catch { gate(false); }
 }
 function shelf() {
   const list=el('div',null,'shelf');
@@ -109,7 +110,7 @@ function render(scroll=false) {
   form.append(notice);page.append(form);stage.replaceChildren(page);
   if(scroll) (page.querySelector('.entry:last-of-type') || page).scrollIntoView({block:'start'});
 }
-window.addEventListener('hashchange',()=>{render();window.scrollTo(0,0)});
+window.addEventListener('hashchange',()=>{void load();window.scrollTo(0,0)});
 window.addEventListener('pageshow',e=>{if(e.persisted) void load()});
 window.addEventListener('focus',()=>{if(!pending) void refreshIdentity()});
 async function refreshIdentity(){
