@@ -26,6 +26,10 @@ function shiftDay(day:string, offset:number) {
   return new Date(Date.parse(day+"T00:00:00Z")+offset*86400000).toISOString().slice(0,10);
 }
 
+function showLatestBars(chart:HTMLDivElement | null) {
+  if (chart) chart.scrollLeft=chart.scrollWidth;
+}
+
 export default function AuditLog() {
   const [end,setEnd]=useState("");
   const [daily,setDaily]=useState<Daily|null>(null);
@@ -67,7 +71,7 @@ export default function AuditLog() {
         </div>
         {error ? <p role="alert">{error}</p> : !daily ? <p role="status">正在读取每日统计…</p> : <>
           <p className="text-sm text-muted-foreground">{days[0].day} 至 {last} · 北京时间</p>
-          <div className="audit-bars" role="group" aria-label={metrics[metric]+"每日柱状图"}>
+          <div className="audit-bars" ref={showLatestBars} role="group" aria-label={metrics[metric]+"每日柱状图"}>
             {days.map(d=><button key={d.day} type="button" disabled={!d[metric]}
               aria-label={d.day+" "+metrics[metric]+" "+d[metric]+"，查看明细"}
               onClick={()=>setSelected(d.day)}>
@@ -80,8 +84,8 @@ export default function AuditLog() {
           <p className="text-sm text-muted-foreground">{metric==="stories" ? "同一局每天计一次，点击柱子查看当天活跃的剧本会话。" :
             metric==="calls" ? "调用归入发起该操作的日期，点击柱子查看触发调用的操作。" : "点击柱子查看当天操作，文游按局合并。"} </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" disabled={!daily.earliest || days[0].day<=daily.earliest} onClick={()=>setEnd(shiftDay(last,-7))}>前 7 天</Button>
-            <Button variant="outline" disabled={last>=daily.today} onClick={()=>setEnd(shiftDay(last,7)>daily.today ? "" : shiftDay(last,7))}>后 7 天</Button>
+            <Button variant="outline" disabled={!daily.earliest || days[0].day<=daily.earliest} onClick={()=>setEnd(shiftDay(last,-days.length))}>前 {days.length} 天</Button>
+            <Button variant="outline" disabled={last>=daily.today} onClick={()=>setEnd(shiftDay(last,days.length)>daily.today ? "" : shiftDay(last,days.length))}>后 {days.length} 天</Button>
             <label className="text-sm">截至　<input type="date" value={last} max={daily.today} min={daily.earliest ?? undefined}
               onChange={e=>{if(e.target.value && e.target.validity.valid) setEnd(e.target.value)}}/></label>
           </div>
