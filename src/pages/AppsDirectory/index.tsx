@@ -5,7 +5,7 @@ const apps = [
   {
     id: "story-house",
     name: "剧情·文游",
-    summary: "登录后选一本剧本，用六次行动写出自己的结局。",
+    summary: "登录后选一本剧本，用自己的行动推进剧情，随时续玩或收尾。",
     href: "/apps/story-house/",
     icon: "/apps/story-house/icon.svg",
   },

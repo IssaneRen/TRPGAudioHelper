@@ -54,4 +54,4 @@ shasum -a 256 -c "$archive.sha256"
 
 ### 剧情·文游
 
-每个站点账号在每个剧本有一份存档，记录行动、AI 正文、选项和版本。数据位于 Gateway 的 `shared/workbench/accounts/accounts.sqlite` 的 `story_games` 表。整站备份使用 SQLite 在线快照；换机时连同账号库一并恢复。
+每个站点账号在每个剧本有一份存档，记录行动、AI 正文、选项和版本。新版回合同时保存累计分数、续写提供商和结束原因，旧版存档直接续玩。数据位于 Gateway 的 `shared/workbench/accounts/accounts.sqlite` 的 `story_games` 表。整站备份使用 SQLite 在线快照；换机时连同账号库一并恢复。
