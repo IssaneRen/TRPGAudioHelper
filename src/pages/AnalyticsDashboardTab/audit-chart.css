@@ -1,0 +1,15 @@
+.audit-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding-top: 2rem;
+  background: repeating-linear-gradient(to top, transparent 0 39px, color-mix(in srgb, currentColor 9%, transparent) 39px 40px) left top / 100% calc(100% - 2rem) no-repeat;
+}
+.audit-bars button { min-width: 0; color: inherit; cursor: pointer; }
+.audit-bars button:disabled { cursor: default; }
+.audit-bars button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.audit-plot { height: 152px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid #9998; }
+.audit-column { position: relative; width: min(54%, 54px); min-height: 2px; background: #44796f; border-radius: 4px 4px 0 0; }
+.audit-bars button:not(:disabled):hover .audit-column { background: #b16a39; }
+.audit-bars button:disabled .audit-column { background: #aaa7; }
+.audit-column b { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font: 600 .8rem/1.4 system-ui; }
+.audit-day { display: block; height: 2rem; padding-top: .4rem; font: .75rem/1.5 system-ui; }

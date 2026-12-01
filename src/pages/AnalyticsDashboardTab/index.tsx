@@ -180,7 +180,7 @@ export default function AnalyticsDashboardTab() {
             数据仪表盘
           </h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-            展示自建 analytics 采集到的页面曝光、点击事件、访客和 PL 登录维度。
+            按天查看站点操作、模型调用和文游会话。
           </p>
         </div>
 
@@ -199,6 +199,8 @@ export default function AnalyticsDashboardTab() {
 
       <AuditLog />
 
+      <details className="space-y-4">
+        <summary className="cursor-pointer font-medium">累计访问统计与排行</summary>
       {loadingSummary ? (
         <div className="grid gap-4 md:grid-cols-4">
           <Skeleton className="h-28 rounded-lg" />
@@ -317,6 +319,7 @@ export default function AnalyticsDashboardTab() {
           </CardHeader>
         </Card>
       ) : null}
+      </details>
     </div>
   );
 }
