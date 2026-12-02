@@ -15,3 +15,6 @@
 @media(prefers-reduced-motion:reduce){.writing-paper i,.shelf-loading{animation:none}}
 
 .shelf-filters{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}.shelf-filters button{border:1px solid var(--line);background:transparent;border-radius:3px;padding:7px 13px;color:var(--ink)}.shelf-filters button[aria-pressed=true]{background:var(--ink);color:#fffdf7}
+
+.entry.draft .prose::after{content:"";display:inline-block;vertical-align:-.08em;width:2px;height:1em;margin-left:3px;background:var(--ink);animation:story-pulse 1s ease infinite}
+@media(prefers-reduced-motion:reduce){.entry.draft .prose::after{animation:none}}

@@ -1,4 +1,5 @@
 import {el,link,chapter,meters} from "./journal.js";
+import {readTurn} from "./stream.js";
 const stage = document.querySelector('#stage');
 const endpoint = '/site-api/api/story';
 let games = [], providers = [], owner, pending = false;
@@ -37,21 +38,26 @@ function route() {
   return {story,run};
 }
 let loadVersion=0;
-async function api(body) {
+async function api(body,onPreview) {
   const {story,run}=route(), query=new URLSearchParams();
   if(!body && story) query.set('story',story);
   if(!body && run) query.set('run',run);
-  const res=await fetch(endpoint+(query.size?'?'+query:''),{method:body?'POST':'GET',cache:'no-store',headers:body?{'Content-Type':'application/json','X-Story-Account':owner}:{},body:body && JSON.stringify(body)});
+  const res=await fetch(endpoint+(query.size?'?'+query:''),{method:body?'POST':'GET',cache:'no-store',headers:body?{'Content-Type':'application/json','X-Story-Account':owner,...(onPreview?{Accept:'application/x-ndjson'}:{})}:{},body:body && JSON.stringify(body)});
   if(res.status===401) {games=[];owner=null;gate(true);return null;}
+  if(onPreview && res.ok && res.headers.get('Content-Type')?.startsWith('application/x-ndjson')) {
+    const event=await readTurn(res,onPreview);
+    if(event.owner!==owner || event.game?.id!==body.story)throw Error('账号或剧本已改变，请刷新。');
+    return {...event,games:games.map(item=>item.id===body.story?event.game:item)};
+  }
   const data=await res.json().catch(()=>({error:'连接暂时中断，请刷新核对本回合进度。'}));
   if(!res.ok || !Array.isArray(data.games)) throw Object.assign(Error(data.error || '读取失败，请重试。'),{status:res.status});
   return data;
 }
-function apply(data,scroll=false) {
+function apply(data,scroll=false,settled) {
   games=data.games;providers=data.providers;owner=data.owner;
   const game=games.find(item=>item.id===route().story);
   if(game?.runId) history.replaceState(null,'','#'+game.id+'/'+game.runId);
-  render(scroll);
+  render(scroll,settled);
 }
 async function load() {
   const version=++loadVersion,hash=location.hash;
@@ -78,14 +84,15 @@ function shelf() {
   }
   if(!list.childElementCount)list.append(el('p',shelfFilter==='已开局'?'还没有开始过游戏。':'你已经玩过全部剧本。'));
 }
-function render(scroll=false) {
+function render(scroll=false,settled) {
   if (!owner) return;
   const game=games.find(item=>item.id===route().story);
   if (!game) {shelf();return;}
   const n=game.turns.length;
-  const page=el('article',null,'reader');
-  page.append(button('← 剧本架',()=>{location.hash=''},'quiet'),el('p',game.genre+' ／ '+game.role+(game.number?' · 第 '+game.number+' 局':''),'meta'),el('h1',game.title),el('p',game.opening,'prose'));
-  if(game.runCount) page.append(link('切换本剧存档（'+game.runCount+' 局）','./records.html?story='+game.id));
+  const page=settled?.page ?? el('article',null,'reader');
+  const heading=el('div',null,'story-heading');
+  heading.append(button('← 剧本架',()=>{location.hash=''},'quiet'),el('p',game.genre+' ／ '+game.role+(game.number?' · 第 '+game.number+' 局':''),'meta'),el('h1',game.title),el('p',game.opening,'prose'));
+  if(game.runCount) heading.append(link('切换本剧存档（'+game.runCount+' 局）','./records.html?story='+game.id));
   const score = game.score;
   const total = score.progress + score.consequences + score.closure;
   const rules = el('details',null,'story-rules');
@@ -94,8 +101,20 @@ function render(scroll=false) {
     el('p','每回合每项加 0～3 分。第 30 回合起，满 80 分写结局；到第 50 回合一定收尾。主动收尾或实际触发本剧雷点可以提前结束。'),
     el('p','本剧雷点：'+game.redLine));
   rules.append(el('p','状态范围 0～100，每项每回合最多加减 '+game.rules.stepLimit+' 分。达到 '+game.rules.softAt+' 再升或降至 '+(100-game.rules.softAt)+' 再降时，变化减半。状态影响后续剧情，单项到顶或到底都不会直接结束。'));
-  page.append(meters(game.labels,game.values),rules);
-  game.turns.forEach((turn,i)=>page.append(chapter(turn,i,game.labels)));
+  heading.append(meters(game.labels,game.values),rules);
+  if(settled) {
+    const previous=page.querySelector('.story-heading');
+    rules.open=previous.querySelector('details').open;
+    previous.replaceWith(heading);
+    const final=chapter(game.turns[n-1],n-1,game.labels);
+    const prose=settled.draft.querySelector('.prose'),saved=final.querySelector('.prose');
+    if(prose.textContent!==saved.textContent)prose.textContent=saved.textContent;
+    saved.replaceWith(prose);settled.draft.replaceChildren(...final.childNodes);
+    settled.draft.classList.remove('draft');
+  } else {
+    page.append(heading);
+    game.turns.forEach((turn,i)=>page.append(chapter(turn,i,game.labels)));
+  }
   const form=el('form',null,'panel'), notice=el('p','','notice');
   notice.setAttribute('role','status');
   let chosenProvider=game.provider;
@@ -109,13 +128,26 @@ function render(scroll=false) {
     notice.textContent='';
     form.setAttribute('aria-busy','true');
     const stopWriting=showWriting(fields.restart ? '正在打开新的一局' : fields.finish ? '正在写下故事结局' : '正在续写第 '+(n+1)+' 回合');
+    let draft;
+    const preview=fields.restart ? undefined : event=>{
+      if(hash!==location.hash || !page.isConnected)return;
+      if(!draft){
+        draft=chapter({action:fields.action || '在这里为故事收尾',text:''},n,game.labels);
+        draft.classList.add('draft');form.before(draft);draft.scrollIntoView({block:'start'});
+      }
+      const text=draft.querySelector('.prose');
+      if(event.type==='reset')text.replaceChildren();
+      else if(typeof event.text==='string')text.append(document.createTextNode(event.text));
+    };
     try {
-      const data=await api({story:game.id,runId:game.runId,revision:game.revision,provider:chosenProvider,...fields});
-      if(data && location.hash===hash) apply(data,!fields.restart);
+      const data=await api({story:game.id,runId:game.runId,revision:game.revision,provider:chosenProvider,...fields},preview);
+      if(data && location.hash===hash) apply(data,!fields.restart && !draft,draft ? {page,draft} : undefined);
       else if(data) await load();
       if(data && fields.restart && route().story===game.id) window.scrollTo(0,0);
     }
     catch (err) {
+      draft?.remove();
+      if(err.status===401 || err.status===403){stage.replaceChildren();await load();return;}
       notice.textContent=err.message;
       if ([403,409].includes(err.status)) form.append(button('刷新进度',load,'quiet'));
     } finally {
@@ -152,7 +184,9 @@ function render(scroll=false) {
     form.append(modelRow,choices,label,input,actions);
     form.onsubmit=e=>{e.preventDefault();if(input.value.trim()) void play({action:input.value.trim()});};
   }
-  form.append(notice);page.append(form);stage.replaceChildren(page);
+  form.append(notice);
+  if(settled)page.querySelector('form').replaceWith(form);
+  else {page.append(form);stage.replaceChildren(page);}
   if(scroll) (page.querySelector('.entry:last-of-type') || page).scrollIntoView({block:'start'});
 }
 window.addEventListener('hashchange',()=>{void load();window.scrollTo(0,0)});
