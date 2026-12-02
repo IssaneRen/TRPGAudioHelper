@@ -2,6 +2,20 @@ import {el,link,chapter,meters} from "./journal.js";
 const stage = document.querySelector('#stage');
 const endpoint = '/site-api/api/story';
 let games = [], providers = [], owner, pending = false;
+function showWriting(title) {
+  const panel=el('aside',null,'writing-status');
+  const paper=el('span',null,'writing-paper');
+  paper.setAttribute('aria-hidden','true');
+  paper.append(el('i'),el('i'),el('i'));
+  const message=el('strong',title), time=el('span','已等待 0 秒','writing-time');
+  message.setAttribute('role','status');
+  time.setAttribute('aria-hidden','true');
+  panel.append(paper,message,time);
+  document.body.append(panel);
+  const started=Date.now();
+  const timer=setInterval(()=>{time.textContent='已等待 '+Math.floor((Date.now()-started)/1000)+' 秒';},1000);
+  return ()=>{clearInterval(timer);panel.remove();};
+}
 function button(label, click, cls) {
   const node = el('button',label,cls);
   node.type = 'button';
@@ -22,7 +36,8 @@ async function api(body, openedStory) {
   const url = openedStory ? endpoint+'?story='+encodeURIComponent(openedStory) : endpoint;
   const res = await fetch(url,{method:body ? 'POST':'GET',cache:'no-store',headers:body ? {'Content-Type':'application/json','X-Story-Account':owner} : {},body:body && JSON.stringify(body)});
   if (res.status === 401) { games=[]; owner=null; gate(true); return false; }
-  const data = await res.json();
+  const data = await res.json().catch(()=>({error:'连接暂时中断，请刷新核对本回合进度。'}));
+  if(res.ok && !Array.isArray(data.games)) throw Error(data.error || '读取进度失败，请刷新。');
   if (!res.ok) throw Object.assign(new Error(data.error || '读取失败，请重试。'),{status:res.status});
   games=data.games; providers=data.providers; owner=data.owner; return true;
 }
@@ -64,12 +79,15 @@ function render(scroll=false) {
     if (pending) return;
     pending=true;
     for (const control of form.elements) control.disabled=true;
-    notice.textContent='正在写下这一回合……';
-    try { if (await api({story:game.id,revision:game.revision,provider:chosenProvider,...fields})) render(true); }
+    notice.textContent='';
+    form.setAttribute('aria-busy','true');
+    const stopWriting=showWriting(fields.restart ? '正在整理上一局存档' : fields.finish ? '正在写下故事结局' : '正在续写第 '+(n+1)+' 回合');
+    try { if (await api({story:game.id,revision:game.revision,provider:chosenProvider,...fields})) render(location.hash==='#'+game.id); }
     catch (err) {
       notice.textContent=err.message;
       if ([403,409].includes(err.status)) form.append(button('刷新进度',load,'quiet'));
     } finally {
+      stopWriting();form.removeAttribute('aria-busy');
       pending=false;
       for (const control of form.elements) control.disabled=false;
     }
