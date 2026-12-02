@@ -71,3 +71,5 @@
 .saves-preview p{margin:10px 0 0}.save-row{padding-top:10px;margin-top:10px;border-top:1px solid var(--line)}.save-row small{display:block;color:#586456}
 .run-tools{position:sticky;top:0;z-index:2;background:#f4f0e6;border-block:1px solid var(--line);padding:8px 0;margin-bottom:16px}
 .run-tools a{padding:10px 0}.run-tools .cta{padding:10px 16px;font:15px/1.5 system-ui}
+
+dialog:has(#confirm-delete-title){max-width:min(26rem,90vw);background:#fffdf7;border:1px solid var(--line);border-radius:6px;padding:24px;color:var(--ink)}dialog:has(#confirm-delete-title)::backdrop{background:#18282180}#confirm-delete-title{margin-top:0}dialog .story-actions button{padding:6px 14px}dialog [role=status]:empty{display:none}
