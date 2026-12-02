@@ -1,4 +1,5 @@
 import {el,link,chapter,meters} from "./journal.js";
+import {thinkingPage} from './writing.js';
 import {readTurn} from "./stream.js";
 const stage = document.querySelector('#stage');
 const endpoint = '/site-api/api/story';
@@ -73,7 +74,9 @@ function shelf() {
     const tab=button(name,()=>{shelfFilter=name;shelf();stage.querySelector('button[aria-pressed="true"]')?.focus();});
     tab.setAttribute('aria-pressed',String(shelfFilter===name));filters.append(tab);
   }
-  stage.replaceChildren(el('h1','剧本架'),link('我的游玩记录','./records.html'),el('p','选一本，成为故事里的人。随时回来续写，也可请 DeepSeek 为本局写下结局。'),filters,list);
+  const mast=el('div',null,'shelf-mast');
+  mast.append(el('h1','剧本架'),link('我的游玩记录','./records.html'));
+  stage.replaceChildren(mast,filters,list);
   for (const game of games) {
     if((shelfFilter==='已开局' && !game.runCount) || (shelfFilter==='未游玩' && game.runCount))continue;
     const book=button('',()=>{location.hash=game.id},'book');
@@ -102,7 +105,18 @@ function render(scroll=false,settled) {
     el('p','本剧雷点：'+game.redLine));
   rules.append(el('p','状态范围 0～100，每项每回合最多加减 '+game.rules.stepLimit+' 分。达到 '+game.rules.softAt+' 再升或降至 '+(100-game.rules.softAt)+' 再降时，变化减半。状态影响后续剧情，单项到顶或到底都不会直接结束。'));
   heading.append(meters(game.labels,game.values),rules);
+  if(!settled){
+    const bar=el('div',null,'chapter-bar folio-line');
+    bar.append(el('span',game.title),button('回看全篇',()=>{
+      page.dataset.view='';
+      page.querySelector('.current-chapter')?.scrollIntoView({block:'start'});
+    },'quiet'));
+    page.append(bar);
+  }
   if(settled) {
+    if(settled.rewriteIndex!==undefined){
+      Array.from(page.querySelectorAll('.entry:not(.draft)')).slice(settled.rewriteIndex).forEach(item=>item.remove());
+    }
     const previous=page.querySelector('.story-heading');
     rules.open=previous.querySelector('details').open;
     previous.replaceWith(heading);
@@ -115,6 +129,13 @@ function render(scroll=false,settled) {
     page.append(heading);
     game.turns.forEach((turn,i)=>page.append(chapter(turn,i,game.labels)));
   }
+  const entries=page.querySelectorAll('.entry');
+  entries.forEach((entry,i)=>{
+    let redo=entry.querySelector('.regenerate');
+    if(i!==n-1){redo?.remove();return;}
+    if(!redo){redo=button('重新生成此回合',()=>{},'regenerate');entry.append(redo);}
+    redo.onclick=()=>play({regenerate:n});
+  });
   const form=el('form',null,'panel'), notice=el('p','','notice');
   notice.setAttribute('role','status');
   let chosenProvider=game.provider;
@@ -122,43 +143,94 @@ function render(scroll=false,settled) {
   async function play(fields) {
     if (pending) return;
     pending=true;
+    page.classList.remove('turn-failed');
+    const failed=page.querySelector('.failed-draft');
+    if(failed){
+      failed.remove();page.dataset.view=failed.dataset.returnView || '';
+      page.querySelectorAll('.entry')[Number(failed.dataset.returnIndex)]?.classList.add('current-chapter');
+    }
+    page.querySelector('.retry-failed')?.remove();
     const hash=location.hash;
     ++loadVersion;
     for (const control of form.elements) control.disabled=true;
     notice.textContent='';
     form.setAttribute('aria-busy','true');
-    const stopWriting=showWriting(fields.restart ? '正在打开新的一局' : fields.finish ? '正在写下故事结局' : '正在续写第 '+(n+1)+' 回合');
-    let draft;
+    const index=fields.regenerate ? fields.regenerate-1 : n;
+    const oldTurn=game.turns[index];
+    const action=oldTurn?.action || fields.action || '在这里为故事收尾';
+    const previousView=page.dataset.view || '';
+    const previousChapter=page.querySelector('.current-chapter');
+    const previousScroll=window.scrollY;
+    const stopWriting=fields.restart ? showWriting('正在打开新的一局') : undefined;
+    const waiting=fields.restart ? undefined : thinkingPage(game,index+1,action,fields.finish || oldTurn?.ending==='玩家主动收尾');
+    let draft,completed=false,keptFailure=false;
+    function showWait(){
+      page.dataset.view='thinking';
+      window.scrollTo(0,0);
+      waiting.title.focus({preventScroll:true});
+    }
+    if(waiting){page.prepend(waiting.panel);showWait();}
     const preview=fields.restart ? undefined : event=>{
       if(hash!==location.hash || !page.isConnected)return;
-      if(!draft){
-        draft=chapter({action:fields.action || '在这里为故事收尾',text:''},n,game.labels);
-        draft.classList.add('draft');form.before(draft);draft.scrollIntoView({block:'start'});
+      if(event.type==='reset'){
+        if(draft){draft.remove();draft=undefined;showWait();}
+        return;
       }
-      const text=draft.querySelector('.prose');
-      if(event.type==='reset')text.replaceChildren();
-      else if(typeof event.text==='string')text.append(document.createTextNode(event.text));
+      if(!event.text || (!draft && !event.text.trim()))return;
+      if(!draft){
+        previousChapter?.classList.remove('current-chapter');
+        draft=chapter({action,text:''},index,game.labels);
+        draft.classList.add('draft','current-chapter');
+        form.before(draft);
+        page.dataset.view='chapter';
+        window.scrollTo(0,0);
+        const label=draft.querySelector('small');
+        label.tabIndex=-1;label.focus({preventScroll:true});
+      }
+      draft.querySelector('.prose').append(document.createTextNode(event.text));
     };
     try {
       const data=await api({story:game.id,runId:game.runId,revision:game.revision,provider:chosenProvider,...fields},preview);
-      if(data && location.hash===hash) apply(data,!fields.restart && !draft,draft ? {page,draft} : undefined);
+      if(data && location.hash===hash) {
+        if(waiting && !draft){
+          const saved=data.games.find(item=>item.id===game.id)?.turns[index];
+          if(saved)preview({type:'delta',text:saved.text});
+        }
+        apply(data,!fields.restart && !draft,draft ? {page,draft,rewriteIndex:fields.regenerate ? index : undefined} : undefined);
+        completed=true;
+      }
       else if(data) await load();
       if(data && fields.restart && route().story===game.id) window.scrollTo(0,0);
     }
     catch (err) {
-      draft?.remove();
       if(err.status===401 || err.status===403){stage.replaceChildren();await load();return;}
       notice.textContent=err.message;
-      if ([403,409].includes(err.status)) form.append(button('刷新进度',load,'quiet'));
+      if(err.status===409){form.append(button('刷新进度',load,'quiet'));}
+      else if(!fields.restart && page.isConnected && hash===location.hash){
+        page.classList.add('turn-failed');
+        const retry=button('重新生成本次对话',()=>play(fields),'retry-failed regenerate');
+        if(draft){
+          keptFailure=true;
+          draft.dataset.returnView=previousView;
+          draft.dataset.returnIndex=String(Array.from(page.querySelectorAll('.entry')).indexOf(previousChapter));
+          draft.classList.remove('draft');draft.classList.add('failed-draft');
+          draft.append(el('p','本次生成未完成，以上文字未计入存档。','failure-note'),retry);
+        }else{form.append(retry);}
+      }
     } finally {
-      stopWriting();form.removeAttribute('aria-busy');
+      stopWriting?.();waiting?.stop();
+      if(!completed && !keptFailure && page.isConnected && hash===location.hash){
+        draft?.remove();previousChapter?.classList.add('current-chapter');
+        page.dataset.view=previousView;window.scrollTo(0,previousScroll);
+      }
+      form.removeAttribute('aria-busy');
       pending=false;
       for (const control of form.elements) control.disabled=false;
     }
   }
   const start=button(game.runCount?'新开一局':'开始第一局',()=>play({restart:true,requestId}),'quiet');
   if (game.ending) {
-    form.append(el('h2','全剧终'),el('p','DeepSeek 结局 · '+game.ending),start);
+    form.append(el('h2','全剧终'),el('p',game.ending),start);
   } else {
     const choices=el('div',null,'choices'),input=el('textarea'),label=el('label','第四个选项 · 自定义行动');
     const options=n ? game.turns[n-1].choices : game.choices;

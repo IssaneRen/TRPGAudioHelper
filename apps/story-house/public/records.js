@@ -50,7 +50,7 @@ async function load(){
     else if(detail){
       page.append(link('← 返回记录',url({page:index})),el('p',data.owner+' · 第 '+data.number+' 局 · '+(data.turns.at(-1)?.ending?'已完结':'进行中'),'meta'),el('p',data.opening,'prose'));
       data.turns.forEach((turn,i)=>page.append(chapter(turn,i,data.labels)));
-      if(!all && !data.turns.at(-1)?.ending)page.append(link('继续这一局','./#'+data.story+'/'+data.runId));
+      if(!all)page.append(link(data.turns.at(-1)?.ending ? '打开本局 · 重新生成回合' : '继续这一局','./#'+data.story+'/'+data.runId));
     }else{
       if(params.has('story') && !all)page.append(link('返回剧本','./#'+encodeURIComponent(params.get('story'))));
       if(all)page.append(link('评分管理',url({rules:1})));
