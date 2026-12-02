@@ -32,36 +32,60 @@ function gate(guest) {
   } else panel.append(button('重新加载',load,'cta'));
   stage.replaceChildren(panel);
 }
-async function api(body, openedStory) {
-  const url = openedStory ? endpoint+'?story='+encodeURIComponent(openedStory) : endpoint;
-  const res = await fetch(url,{method:body ? 'POST':'GET',cache:'no-store',headers:body ? {'Content-Type':'application/json','X-Story-Account':owner} : {},body:body && JSON.stringify(body)});
-  if (res.status === 401) { games=[]; owner=null; gate(true); return false; }
-  const data = await res.json().catch(()=>({error:'连接暂时中断，请刷新核对本回合进度。'}));
-  if(res.ok && !Array.isArray(data.games)) throw Error(data.error || '读取进度失败，请刷新。');
-  if (!res.ok) throw Object.assign(new Error(data.error || '读取失败，请重试。'),{status:res.status});
-  games=data.games; providers=data.providers; owner=data.owner; return true;
+function route() {
+  const [story,run]=location.hash.slice(1).split('/');
+  return {story,run};
+}
+let loadVersion=0;
+async function api(body) {
+  const {story,run}=route(), query=new URLSearchParams();
+  if(!body && story) query.set('story',story);
+  if(!body && run) query.set('run',run);
+  const res=await fetch(endpoint+(query.size?'?'+query:''),{method:body?'POST':'GET',cache:'no-store',headers:body?{'Content-Type':'application/json','X-Story-Account':owner}:{},body:body && JSON.stringify(body)});
+  if(res.status===401) {games=[];owner=null;gate(true);return null;}
+  const data=await res.json().catch(()=>({error:'连接暂时中断，请刷新核对本回合进度。'}));
+  if(!res.ok || !Array.isArray(data.games)) throw Object.assign(Error(data.error || '读取失败，请重试。'),{status:res.status});
+  return data;
+}
+function apply(data,scroll=false) {
+  games=data.games;providers=data.providers;owner=data.owner;
+  const game=games.find(item=>item.id===route().story);
+  if(game?.runId) history.replaceState(null,'','#'+game.id+'/'+game.runId);
+  render(scroll);
 }
 async function load() {
-  try { if (await api(undefined,location.hash.slice(1))) render(); } catch { gate(false); }
+  const version=++loadVersion,hash=location.hash;
+  try { const data=await api();if(data && version===loadVersion && location.hash===hash)apply(data); }
+  catch(err){if(version===loadVersion)stage.replaceChildren(el('p',err.message),link('返回剧本架','./'));}
 }
+let shelfFilter='全部剧本';
 function shelf() {
   const list=el('div',null,'shelf');
-  stage.replaceChildren(el('h1','剧本架'),link('我的游玩记录','./records.html'),el('p','选一本，成为故事里的人。随时回来续写，也可请 DeepSeek 为本局写下结局。'),list);
+  const filters=el('nav',null,'shelf-filters');
+  filters.setAttribute('aria-label','按游玩状态筛选');
+  for(const name of ['全部剧本','已开局','未游玩']){
+    const tab=button(name,()=>{shelfFilter=name;shelf();stage.querySelector('button[aria-pressed="true"]')?.focus();});
+    tab.setAttribute('aria-pressed',String(shelfFilter===name));filters.append(tab);
+  }
+  stage.replaceChildren(el('h1','剧本架'),link('我的游玩记录','./records.html'),el('p','选一本，成为故事里的人。随时回来续写，也可请 DeepSeek 为本局写下结局。'),filters,list);
   for (const game of games) {
+    if((shelfFilter==='已开局' && !game.runCount) || (shelfFilter==='未游玩' && game.runCount))continue;
     const book=button('',()=>{location.hash=game.id},'book');
     book.dataset.id=game.id;
     const n=game.turns.length;
-    book.append(el('span',game.genre,'genre'),el('strong',game.title),el('p',game.premise),el('small',game.ending ? '重读结局 →' : n ? '继续 · 已完成 '+n+' 回合 →' : '翻开剧本 →'));
+    book.append(el('span',game.genre,'genre'),el('strong',game.title),el('p',game.premise),el('small',game.runCount ? '已开 '+game.runCount+' 局 · 最近开局 '+n+' 回合 →' : '未游玩 · 翻开剧本 →'));
     list.append(book);
   }
+  if(!list.childElementCount)list.append(el('p',shelfFilter==='已开局'?'还没有开始过游戏。':'你已经玩过全部剧本。'));
 }
 function render(scroll=false) {
   if (!owner) return;
-  const game=games.find(item=>'#'+item.id===location.hash);
+  const game=games.find(item=>item.id===route().story);
   if (!game) {shelf();return;}
   const n=game.turns.length;
   const page=el('article',null,'reader');
-  page.append(button('← 剧本架',()=>{location.hash=''},'quiet'),el('p',game.genre+' ／ '+game.role,'meta'),el('h1',game.title),el('p',game.opening,'prose'));
+  page.append(button('← 剧本架',()=>{location.hash=''},'quiet'),el('p',game.genre+' ／ '+game.role+(game.number?' · 第 '+game.number+' 局':''),'meta'),el('h1',game.title),el('p',game.opening,'prose'));
+  if(game.runCount) page.append(link('切换本剧存档（'+game.runCount+' 局）','./records.html?story='+game.id));
   const score = game.score;
   const total = score.progress + score.consequences + score.closure;
   const rules = el('details',null,'story-rules');
@@ -75,14 +99,22 @@ function render(scroll=false) {
   const form=el('form',null,'panel'), notice=el('p','','notice');
   notice.setAttribute('role','status');
   let chosenProvider=game.provider;
+  const requestId=crypto.randomUUID();
   async function play(fields) {
     if (pending) return;
     pending=true;
+    const hash=location.hash;
+    ++loadVersion;
     for (const control of form.elements) control.disabled=true;
     notice.textContent='';
     form.setAttribute('aria-busy','true');
-    const stopWriting=showWriting(fields.restart ? '正在整理上一局存档' : fields.finish ? '正在写下故事结局' : '正在续写第 '+(n+1)+' 回合');
-    try { if (await api({story:game.id,revision:game.revision,provider:chosenProvider,...fields})) render(location.hash==='#'+game.id); }
+    const stopWriting=showWriting(fields.restart ? '正在打开新的一局' : fields.finish ? '正在写下故事结局' : '正在续写第 '+(n+1)+' 回合');
+    try {
+      const data=await api({story:game.id,runId:game.runId,revision:game.revision,provider:chosenProvider,...fields});
+      if(data && location.hash===hash) apply(data,!fields.restart);
+      else if(data) await load();
+      if(data && fields.restart && route().story===game.id) window.scrollTo(0,0);
+    }
     catch (err) {
       notice.textContent=err.message;
       if ([403,409].includes(err.status)) form.append(button('刷新进度',load,'quiet'));
@@ -92,8 +124,9 @@ function render(scroll=false) {
       for (const control of form.elements) control.disabled=false;
     }
   }
+  const start=button(game.runCount?'新开一局':'开始第一局',()=>play({restart:true,requestId}),'quiet');
   if (game.ending) {
-    form.append(el('h2','全剧终'),el('p','DeepSeek 结局 · '+game.ending),button('重新开局',()=>{if(confirm('本局会保存在游玩记录里。开始新的一局吗？')) void play({restart:true});},'cta'));
+    form.append(el('h2','全剧终'),el('p','DeepSeek 结局 · '+game.ending),start);
   } else {
     const choices=el('div',null,'choices'),input=el('textarea'),label=el('label','第四个选项 · 自定义行动');
     const options=n ? game.turns[n-1].choices : game.choices;
@@ -113,7 +146,7 @@ function render(scroll=false) {
     const end=button('请 DeepSeek 写结局',()=>{
       if(confirm('现在结束本局，由 DeepSeek 根据已有经历写结局？')) void play({finish:true});
     },'quiet');
-    const actions=el('div',null,'story-actions');actions.append(submit,end);
+    const actions=el('div',null,'story-actions');actions.append(submit,end,start);
     if (n && !game.turns[n-1].score && !game.turns[n-1].choices.length)
       form.append(el('p','上一章已经完结。写下接下来想做的事，就能接着玩。'));
     form.append(modelRow,choices,label,input,actions);
@@ -127,8 +160,9 @@ window.addEventListener('pageshow',e=>{if(e.persisted) void load()});
 window.addEventListener('focus',()=>{if(!pending) void refreshIdentity()});
 async function refreshIdentity(){
   try {
-    const previous=owner;
-    if(await api() && previous!==owner) render();
-  } catch {gate(false);}
+    const hash=location.hash,version=loadVersion;
+    const data=await api();
+    if(data && data.owner!==owner && hash===location.hash && version===loadVersion)apply(data);
+  } catch {void load();}
 }
 void load();

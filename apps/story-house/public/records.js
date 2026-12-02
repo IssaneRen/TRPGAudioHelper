@@ -3,6 +3,7 @@ const stage=document.querySelector('#stage'), params=new URLSearchParams(locatio
 const all=params.get('scope')==='all', api='/site-api/api/story/';
 function url(fields) {
   const q=new URLSearchParams(all ? {scope:'all'} : {});
+  if(params.has('story'))q.set('story',params.get('story'));
   for(const [k,v] of Object.entries(fields)) q.set(k,v);
   return './records.html?'+q;
 }
@@ -40,22 +41,25 @@ async function load(){
   const version=++generation;
   stage.replaceChildren(el('p','正在读取……'));
   try {
-    const rules=params.has('rules'), revision=params.get('revision');
+    const rules=params.has('rules'), detail=params.has('run') || params.has('revision');
     const data=await request(rules?'rules':'records?'+params);
     if(version!==generation)return;
     const page=el('article',null,'reader'), index=Number(params.get('page')||1);
-    page.append(el('h1',rules?'评分管理':revision?data.title:all?'全部游玩记录':'我的游玩记录'));
+    page.append(el('h1',rules?'评分管理':detail?data.title:data.storyTitle?data.storyTitle+' · 存档':all?'全部游玩记录':'我的游玩记录'));
     if(rules){page.append(link('返回记录',url({})),settings(data));}
-    else if(revision){
-      page.append(link('← 返回记录',url({page:index})),el('p',data.owner+' · '+(data.archived?'已归档':data.turns.at(-1)?.ending?'已完结':'进行中'),'meta'),el('p',data.opening,'prose'));
+    else if(detail){
+      page.append(link('← 返回记录',url({page:index})),el('p',data.owner+' · 第 '+data.number+' 局 · '+(data.turns.at(-1)?.ending?'已完结':'进行中'),'meta'),el('p',data.opening,'prose'));
       data.turns.forEach((turn,i)=>page.append(chapter(turn,i,data.labels)));
-      if(!data.archived && !all && !data.turns.at(-1)?.ending)page.append(link('继续游玩','./#'+data.story));
+      if(!all && !data.turns.at(-1)?.ending)page.append(link('继续这一局','./#'+data.story+'/'+data.runId));
     }else{
+      if(params.has('story') && !all)page.append(link('返回剧本','./#'+encodeURIComponent(params.get('story'))));
       if(all)page.append(link('评分管理',url({rules:1})));
       if(!data.rows.length)page.append(el('p','暂无游玩记录。'),link('去剧本架','./'));
       for(const row of data.rows){
-        const item=el('section',null,'entry'), state=row.archived?'已归档':row.ending?'已完结':'进行中';
-        item.append(link(row.title,url({revision:row.revision,page:data.page})),el('p',(all?row.owner+' · ':'')+row.rounds+' 回合 · '+state,'meta'));page.append(item);
+        const item=el('section',null,'entry'), state=row.ending?'已完结':row.rounds?'进行中':'待行动';
+        item.append(link(row.title+' · 第 '+row.number+' 局',url({run:row.runId,page:data.page})),el('p',(all?row.owner+' · ':'')+row.rounds+' 回合 · '+state,'meta'));
+        if(!all && !row.ending)item.append(link('继续这一局','./#'+row.story+'/'+row.runId));
+        page.append(item);
       }
       const nav=el('nav',null,'story-actions');
       if(data.page>1)nav.append(link('上一页',url({page:data.page-1})));
