@@ -9,7 +9,7 @@
 | 书架文案、主角和开场 | `stories.ts` 的 `title`、`genre`、`premise`、`role`、`opening`、`choices`。开场行动写三个，第四项自由输入由页面提供 | 网关发布后，再打开剧本即可看到 |
 | 真相、人物动机、每轮叙事要求、该剧怎样才值得给分 | 同一本的 `direction`。写清可查的物证、何种行动能验证推断、终章要交代什么 | 下一次续写、重写当前回合或写终章时传给模型 |
 | 可以提前收尾的情形 | 同一本的 `redLine`。填写已发生、可明确核对的事件，玩家能在规则中看到这句话；秘密真相放在 `direction` | 下一次普通回合判定 |
-| 每本的评分维度、初始值与具体判分尺度 | 评分管理的 JSON；仓库默认在 `src/story/rating-dimensions.json` | 管理页保存后下一次生成生效；仓库默认随网关发布生效 |
+| 每本的评分维度、初始值与具体判分尺度 | 评分管理的 JSON；仓库默认在 `src/story/stories.ts` 对应剧本的 `dimensions` 数组 | 管理页保存后下一次生成生效；仓库默认随网关发布生效 |
 
 例如给《末班渡轮早走了七分钟》调低猜答案的收益，可以直接在 `direction` 写：“玩家只说岸钟快了，尚未核对时间，本轮线索回收给 0 分。用对岸靠泊戳和实际航程算出离岸时间，并解释票面矛盾后，再按证据强度给 1～3 分。” 这是给模型的判分依据。需要每次都强制执行的数值限制，应写进网关判定函数。
 
@@ -83,7 +83,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3001/he
 | 直播模拟器 | `STORY_ROUTE_STREAM` |
 | 力工·搬运日结 | `STORY_ROUTE_PORTER` |
 | 力工·恋爱开销 | `STORY_ROUTE_PROVIDER` |
-| 出轨模拟器 | `STORY_ROUTE_AFFAIR` |
+| 危险关系模拟器 | `STORY_ROUTE_AFFAIR` |
 | 夜班店员 | `STORY_ROUTE_NIGHTSHOP` |
 | 恋综 | `STORY_ROUTE_DATING_SHOW` |
 | 大二那年 | `STORY_ROUTE_CAMPUS` |
