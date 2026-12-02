@@ -1,12 +1,7 @@
+import {el,link,chapter,meters} from "./journal.js";
 const stage = document.querySelector('#stage');
 const endpoint = '/site-api/api/story';
 let games = [], providers = [], owner, pending = false;
-function el(tag, value, cls) {
-  const node = document.createElement(tag);
-  if (value) node.textContent = value;
-  if (cls) node.className = cls;
-  return node;
-}
 function button(label, click, cls) {
   const node = el('button',label,cls);
   node.type = 'button';
@@ -36,7 +31,7 @@ async function load() {
 }
 function shelf() {
   const list=el('div',null,'shelf');
-  stage.replaceChildren(el('h1','剧本架'),el('p','选一本，成为故事里的人。随时回来续写，也可请 DeepSeek 为本局写下结局。'),list);
+  stage.replaceChildren(el('h1','剧本架'),link('我的游玩记录','./records.html'),el('p','选一本，成为故事里的人。随时回来续写，也可请 DeepSeek 为本局写下结局。'),list);
   for (const game of games) {
     const book=button('',()=>{location.hash=game.id},'book');
     book.dataset.id=game.id;
@@ -57,14 +52,11 @@ function render(scroll=false) {
   const rules = el('details',null,'story-rules');
   rules.append(el('summary','剧情成熟度 '+total+' / 100 · 查看规则'),
     el('p','目标推进 '+score.progress+'/40　行动后果 '+score.consequences+'/30　伏笔回收 '+score.closure+'/30'),
-    el('p','每回合每项加 0～3 分。第 30 回合起，满 80 分写结局；到第 50 回合一定收尾。旧版回合计入轮数，从首次续写开始计分。'),
+    el('p','每回合每项加 0～3 分。第 30 回合起，满 80 分写结局；到第 50 回合一定收尾。主动收尾或实际触发本剧雷点可以提前结束。'),
     el('p','本剧雷点：'+game.redLine));
-  page.append(rules);
-  for (const [i,turn] of game.turns.entries()) {
-    const entry=el('section',null,'entry');
-    entry.append(el('small','第 '+(i+1)+' 回合'),el('p','你决定：'+turn.action,'action'),el('p',turn.text,'prose'));
-    page.append(entry);
-  }
+  rules.append(el('p','状态范围 0～100，每项每回合最多加减 '+game.rules.stepLimit+' 分。达到 '+game.rules.softAt+' 再升或降至 '+(100-game.rules.softAt)+' 再降时，变化减半。状态影响后续剧情，单项到顶或到底都不会直接结束。'));
+  page.append(meters(game.labels,game.values),rules);
+  game.turns.forEach((turn,i)=>page.append(chapter(turn,i,game.labels)));
   const form=el('form',null,'panel'), notice=el('p','','notice');
   notice.setAttribute('role','status');
   let chosenProvider=game.provider;
@@ -83,12 +75,14 @@ function render(scroll=false) {
     }
   }
   if (game.ending) {
-    form.append(el('h2','全剧终'),el('p','DeepSeek 结局 · '+game.ending),button('重新开局',()=>{if(confirm('重新开局将替换这本剧本的结局和记录，继续吗？')) void play({restart:true});},'cta'));
+    form.append(el('h2','全剧终'),el('p','DeepSeek 结局 · '+game.ending),button('重新开局',()=>{if(confirm('本局会保存在游玩记录里。开始新的一局吗？')) void play({restart:true});},'cta'));
   } else {
-    const choices=el('div',null,'choices'),input=el('textarea'),label=el('label','你打算怎么做？');
-    for (const choice of n ? game.turns[n-1].choices : game.choices) choices.append(button(choice,()=>play({action:choice})));
+    const choices=el('div',null,'choices'),input=el('textarea'),label=el('label','第四个选项 · 自定义行动');
+    const options=n ? game.turns[n-1].choices : game.choices;
+    const suggestions=[...new Set([...options,'先观察周围人的反应','追问刚才提到的细节','暂缓决定，核实手头的信息'])].slice(0,3);
+    for (const [i,choice] of suggestions.entries()) choices.append(button((i+1)+' · '+choice,()=>play({action:choice})));
     input.id='action';input.maxLength=360;input.rows=2;input.required=true;input.placeholder='写下自己的行动……';label.htmlFor=input.id;
-    const submit=el('button','提交行动','cta');
+    const submit=el('button','提交自定义行动','cta');
     const modelLabel=el('label','续写作者'), models=el('select');
     models.id='story-model';modelLabel.htmlFor=models.id;
     for (const provider of providers) {
@@ -104,7 +98,7 @@ function render(scroll=false) {
     const actions=el('div',null,'story-actions');actions.append(submit,end);
     if (n && !game.turns[n-1].score && !game.turns[n-1].choices.length)
       form.append(el('p','上一章已经完结。写下接下来想做的事，就能接着玩。'));
-    form.append(modelRow,label,choices,input,actions);
+    form.append(modelRow,choices,label,input,actions);
     form.onsubmit=e=>{e.preventDefault();if(input.value.trim()) void play({action:input.value.trim()});};
   }
   form.append(notice);page.append(form);stage.replaceChildren(page);

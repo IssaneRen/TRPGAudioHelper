@@ -54,7 +54,7 @@ shasum -a 256 -c "$archive.sha256"
 
 ### 剧情·文游
 
-每个站点账号在每个剧本有一份存档，记录行动、AI 正文、选项和版本。新版回合同时保存累计分数、续写提供商和结束原因，旧版存档直接续玩。数据位于 Gateway 的 `shared/workbench/accounts/accounts.sqlite` 的 `story_games` 表。整站备份使用 SQLite 在线快照；换机时连同账号库一并恢复。
+账号库 `shared/workbench/accounts/accounts.sqlite` 中，`story_games` 保存各账号每个剧本的当前局，`story_archives` 保存重开前的完整旧局，`story_rating_rules` 保存管理员为各剧本设定的数值上限和缓冲区。三个表均随账号库在线快照备份。新回合保存操作时间、行动、正文、选项、评分变化与依据。旧回合补评保留原文与已有分数，标注「历史补评」，没有时间戳的回合不补造时间。由账号中心进入自己的记录，管理员可查看全部记录及配置评分。部署老库时在网关目录执行 `node --env-file=/home/ubuntu/trpg-ai-gateway.env scripts/backfill-story-ratings.mjs /var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`，可重复执行。
 
 ### 管理员日志
 

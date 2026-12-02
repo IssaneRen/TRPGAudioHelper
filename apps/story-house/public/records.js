@@ -1,0 +1,73 @@
+import {el,link,chapter} from './journal.js';
+const stage=document.querySelector('#stage'), params=new URLSearchParams(location.search);
+const all=params.get('scope')==='all', api='/site-api/api/story/';
+function url(fields) {
+  const q=new URLSearchParams(all ? {scope:'all'} : {});
+  for(const [k,v] of Object.entries(fields)) q.set(k,v);
+  return './records.html?'+q;
+}
+async function request(path,options={}) {
+  const response=await fetch(api+path,{cache:'no-store',...options});
+  if(response.status===401) throw Object.assign(Error('请先登录查看游玩记录。'),{login:true});
+  const data=await response.json();
+  if(!response.ok) throw Error(data.error || '读取失败，请重试。');
+  return data;
+}
+function settings(items) {
+  const form=el('form',null,'rules-editor'), select=el('select'), status=el('p');
+  const limit=el('input'),soft=el('input');
+  function field(text,input,min,max) {
+    const label=el('label',text);
+    if(min) {input.type='number';input.min=min;input.max=max;input.required=true;}
+    label.append(input);return label;
+  }
+  for(const item of items){const o=el('option',item.title);o.value=item.id;select.append(o);}
+  const populate=()=>{const item=items[select.selectedIndex];limit.value=item.stepLimit;soft.value=item.softAt;status.textContent='';};
+  select.onchange=populate;populate();
+  const save=el('button','保存规则','cta');status.setAttribute('role','status');
+  form.append(field('剧本',select),field('每项每回合最多加减几分（1～4）',limit,1,4),
+    field('高分缓冲起点（65～90）',soft,65,90),el('p','例如填 80，当前值达到 80 后继续上涨、或降到 20 后继续下跌时，变化减半并向上取整。修改从下一次提交起生效。'),
+    save,status);
+  form.onsubmit=async e=>{
+    e.preventDefault();const item=items[select.selectedIndex];save.disabled=true;select.disabled=true;
+    try {Object.assign(item,await request('rules',{method:'POST',headers:{'Content-Type':'application/json','X-Story-Settings':'1'},body:JSON.stringify({story:item.id,stepLimit:Number(limit.value),softAt:Number(soft.value)})}));status.textContent='规则已保存';}
+    catch(err){status.textContent=err.message;}finally{save.disabled=false;select.disabled=false;}
+  };
+  return form;
+}
+let generation=0;
+async function load(){
+  const version=++generation;
+  stage.replaceChildren(el('p','正在读取……'));
+  try {
+    const rules=params.has('rules'), revision=params.get('revision');
+    const data=await request(rules?'rules':'records?'+params);
+    if(version!==generation)return;
+    const page=el('article',null,'reader'), index=Number(params.get('page')||1);
+    page.append(el('h1',rules?'评分管理':revision?data.title:all?'全部游玩记录':'我的游玩记录'));
+    if(rules){page.append(link('返回记录',url({})),settings(data));}
+    else if(revision){
+      page.append(link('← 返回记录',url({page:index})),el('p',data.owner+' · '+(data.archived?'已归档':data.turns.at(-1)?.ending?'已完结':'进行中'),'meta'),el('p',data.opening,'prose'));
+      data.turns.forEach((turn,i)=>page.append(chapter(turn,i,data.labels)));
+      if(!data.archived && !all && !data.turns.at(-1)?.ending)page.append(link('继续游玩','./#'+data.story));
+    }else{
+      if(all)page.append(link('评分管理',url({rules:1})));
+      if(!data.rows.length)page.append(el('p','暂无游玩记录。'),link('去剧本架','./'));
+      for(const row of data.rows){
+        const item=el('section',null,'entry'), state=row.archived?'已归档':row.ending?'已完结':'进行中';
+        item.append(link(row.title,url({revision:row.revision,page:data.page})),el('p',(all?row.owner+' · ':'')+row.rounds+' 回合 · '+state,'meta'));page.append(item);
+      }
+      const nav=el('nav',null,'story-actions');
+      if(data.page>1)nav.append(link('上一页',url({page:data.page-1})));
+      if(data.more)nav.append(link('下一页',url({page:data.page+1})));
+      page.append(nav);
+    }
+    stage.replaceChildren(page);
+  }catch(err){
+    if(version!==generation)return;
+    stage.replaceChildren(el('p',err.message),err.login?link('登录并返回','/account?next='+encodeURIComponent(location.pathname+location.search)):link('返回记录',url({})));
+  }
+}
+window.addEventListener('pagehide',()=>{generation++;stage.replaceChildren();});
+window.addEventListener('pageshow',load);
+window.addEventListener('focus',()=>{if(!params.has('rules'))void load();});

@@ -25,7 +25,7 @@ UNITS = ["trpg-ai-gateway", "weekly-report", "lucius-note", "public-files"]
 RELEASES = [Path(p) for p in ("/var/www/trpg-helper", "/var/www/trpg-ai-gateway", "/opt/weekly-report")]
 # accounts.sqlite includes FU shared notes, maps, and room membership.
 REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
-            # Includes player-owned story_games transcripts, scores and endings as well as site accounts.
+            # Includes current story_games, completed story_archives, story_rating_rules, and site accounts.
             "var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite",
             "var/www/trpg-ai-gateway/shared/analytics/audit.sqlite",
             "home/ubuntu/trpg-ai-gateway.env", "var/www/lucius-note/secret.key",
