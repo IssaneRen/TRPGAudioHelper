@@ -28,6 +28,8 @@ STORY_ROUTE_PORTER=deepseek,deepseek-backup
 
 `STORY_CURSOR_MODELS` 可以填多个模型 ID，用英文逗号分隔。第一个在路由里写 `cursor`，其余写 `cursor/模型ID`。例如第二个 ID 是 `abc`，直播剧就可以配置 `STORY_ROUTE_STREAM=cursor/abc,cursor,deepseek`。
 
+文游通过 Cursor 使用 `grok-4.7` 时选择 256K 上下文、低推理、快速模式，以缩短首段正文等待时间。登录玩家打开使用这个型号的剧本时，网关提前创建一个空白会话。玩家提交行动后才发送剧情，每个会话只处理一个回合。闲置 90 秒会释放。其他 Cursor 型号沿用各自的默认参数。
+
 独立的 xAI 与 OpenAI 账号也可以接入。分别设置 `XAI_API_KEY` 和 `STORY_GROK_MODEL`，或 `OPENAI_API_KEY` 和 `STORY_CODEX_MODEL`。选择账号已开通、支持 Responses API 结构化输出的模型，路由中分别写 `grok` 和 `codex`。Cursor 密钥只填在 `CURSOR_API_KEY`。[xAI 结构化输出](https://docs.x.ai/developers/model-capabilities/text/structured-outputs) · [OpenAI 开发者平台](https://platform.openai.com/)
 
 保存后在服务器执行：
