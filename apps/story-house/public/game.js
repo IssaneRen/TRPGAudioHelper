@@ -100,7 +100,7 @@ function shelf() {
   mast.append(el('h1','剧本架'));
   const saves=el('section',null,'saves-preview'),savedHead=el('div',null,'saves-heading');
   const recent=el('div');
-  savedHead.append(el('h2','我的存档'),link('查看全部存档','./records.html'));
+  savedHead.append(el('h2','我的存档'),link('查看我的存档','./records.html'));
   recent.append(el('p','正在读取存档……'));
   saves.append(savedHead,recent);
   stage.replaceChildren(mast,saves,filters,list);
