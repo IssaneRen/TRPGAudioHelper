@@ -66,6 +66,28 @@ async function load() {
   catch(err){if(version===loadVersion)stage.replaceChildren(el('p',err.message),link('返回剧本架','./'));}
 }
 let shelfFilter='全部剧本';
+async function showRecentSaves(panel,account) {
+  try {
+    const res=await fetch(endpoint+'/records',{cache:'no-store'});
+    if(!panel.isConnected || owner!==account)return;
+    if(res.status===401){games=[];owner=null;gate(true);return;}
+    if(!res.ok)throw Error();
+    const {rows}=await res.json();
+    if(!panel.isConnected || owner!==account)return;
+    if(rows.some(row=>String(row.owner)!==account)){void load();return;}
+    panel.replaceChildren();
+    for(const row of rows.slice(0,3)){
+      const item=el('div',null,'save-row');
+      const info=el('div');
+      info.append(el('strong',row.title),el('small','第 '+row.number+' 局 · '+row.rounds+' 回合 · '+(row.ending?'已完结':row.rounds?'进行中':'待行动')));
+      const open=link(row.ending?'回看剧情':'继续游玩','./#'+encodeURIComponent(row.story)+'/'+encodeURIComponent(row.runId));
+      item.append(info,open);panel.append(item);
+    }
+    if(!rows.length)panel.append(el('p','还没有存档。选择一个剧本就能开始第一局。'));
+  }catch{
+    if(panel.isConnected)panel.replaceChildren(el('p','最近存档暂时无法读取。'),button('重新读取',()=>showRecentSaves(panel,account),'quiet'));
+  }
+}
 function shelf() {
   const list=el('div',null,'shelf');
   const filters=el('nav',null,'shelf-filters');
@@ -75,8 +97,14 @@ function shelf() {
     tab.setAttribute('aria-pressed',String(shelfFilter===name));filters.append(tab);
   }
   const mast=el('div',null,'shelf-mast');
-  mast.append(el('h1','剧本架'),link('我的游玩记录','./records.html'));
-  stage.replaceChildren(mast,filters,list);
+  mast.append(el('h1','剧本架'));
+  const saves=el('section',null,'saves-preview'),savedHead=el('div',null,'saves-heading');
+  const recent=el('div');
+  savedHead.append(el('h2','我的存档'),link('查看全部存档','./records.html'));
+  recent.append(el('p','正在读取存档……'));
+  saves.append(savedHead,recent);
+  stage.replaceChildren(mast,saves,filters,list);
+  void showRecentSaves(recent,owner);
   for (const game of games) {
     if((shelfFilter==='已开局' && !game.runCount) || (shelfFilter==='未游玩' && game.runCount))continue;
     const book=button('',()=>{location.hash=game.id},'book');
@@ -152,6 +180,7 @@ function render(scroll=false,settled) {
     page.querySelector('.retry-failed')?.remove();
     const hash=location.hash;
     ++loadVersion;
+    start.disabled=true;
     for (const control of form.elements) control.disabled=true;
     notice.textContent='';
     form.setAttribute('aria-busy','true');
@@ -224,13 +253,18 @@ function render(scroll=false,settled) {
         page.dataset.view=previousView;window.scrollTo(0,previousScroll);
       }
       form.removeAttribute('aria-busy');
-      pending=false;
+      pending=false;start.disabled=false;
       for (const control of form.elements) control.disabled=false;
     }
   }
-  const start=button(game.runCount?'新开一局':'开始第一局',()=>play({restart:true,requestId}),'quiet');
+  const start=button(game.runCount?'新开一局':'开始第一局',()=>play({restart:true,requestId}),'cta');
+  const nav=el('nav',null,'run-tools');
+  nav.setAttribute('aria-label','存档与开局');
+  nav.append(link('我的存档','./records.html'),start);
+  if(settled)page.querySelector('.run-tools').replaceWith(nav);
+  else page.prepend(nav);
   if (game.ending) {
-    form.append(el('h2','全剧终'),el('p',game.ending),start);
+    form.append(el('h2','全剧终'),el('p',game.ending));
   } else {
     const choices=el('div',null,'choices'),input=el('textarea'),label=el('label','第四个选项 · 自定义行动');
     const options=n ? game.turns[n-1].choices : game.choices;
@@ -250,7 +284,7 @@ function render(scroll=false,settled) {
     const end=button('请 DeepSeek 写结局',()=>{
       if(confirm('现在结束本局，由 DeepSeek 根据已有经历写结局？')) void play({finish:true});
     },'quiet');
-    const actions=el('div',null,'story-actions');actions.append(submit,end,start);
+    const actions=el('div',null,'story-actions');actions.append(submit,end);
     if (n && !game.turns[n-1].score && !game.turns[n-1].choices.length)
       form.append(el('p','上一章已经完结。写下接下来想做的事，就能接着玩。'));
     form.append(modelRow,choices,label,input,actions);

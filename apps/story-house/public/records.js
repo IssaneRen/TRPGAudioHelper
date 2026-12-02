@@ -45,7 +45,7 @@ async function load(){
     const data=await request(rules?'rules':'records?'+params);
     if(version!==generation)return;
     const page=el('article',null,'reader'), index=Number(params.get('page')||1);
-    page.append(el('h1',rules?'评分管理':detail?data.title:data.storyTitle?data.storyTitle+' · 存档':all?'全部游玩记录':'我的游玩记录'));
+    page.append(el('h1',rules?'评分管理':detail?data.title:data.storyTitle?data.storyTitle+' · 存档':all?'全部游玩记录':'我的存档'));
     if(rules){page.append(link('返回记录',url({})),settings(data));}
     else if(detail){
       page.append(link('← 返回记录',url({page:index})),el('p',data.owner+' · 第 '+data.number+' 局 · '+(data.turns.at(-1)?.ending?'已完结':'进行中'),'meta'),el('p',data.opening,'prose'));
