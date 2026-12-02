@@ -301,7 +301,7 @@ export function AccountPage() {
           ["工作台", "/workbench"],
           ["战报授权与内容管理", "/admin/content"],
           ["账号管理", "/account/users"],
-          ["全部文游记录与评分管理", "/apps/story-house/records.html?scope=all"],
+          ["全部文游记录", "/apps/story-house/records.html?scope=all"],
           ["日志管理", "/trpg/tools/dashboard#logs"],
         ]
       : []),

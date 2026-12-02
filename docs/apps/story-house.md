@@ -2,18 +2,18 @@
 
 ## 手动修改剧本和评分
 
-**改一本剧本**。在独立仓库 `trpg-ai-gateway` 的 `src/story/stories.ts` 搜索书名或 `id`。数组从上到下就是剧本架顺序。调整标题或移动位置时沿用原 `id`，存档、剧本路由和管理员评分设置都按这个标识关联。[剧本源文件](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/stories.ts)
+**改一本剧本**。在独立仓库 `trpg-ai-gateway` 的 `src/story/stories.ts` 搜索书名或 `id`。数组从上到下就是剧本架顺序。调整标题或移动位置时沿用原 `id`，存档和剧本路由都按这个标识关联。[剧本源文件](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/stories.ts)
 
 | 想改什么 | 编辑位置 | 何时生效 |
 | --- | --- | --- |
 | 书架文案、主角和开场 | `stories.ts` 的 `title`、`genre`、`premise`、`role`、`opening`、`choices`。开场行动写三个，第四项自由输入由页面提供 | 网关发布后，再打开剧本即可看到 |
 | 真相、人物动机、每轮叙事要求、该剧怎样才值得给分 | 同一本的 `direction`。写清可查的物证、何种行动能验证推断、终章要交代什么 | 下一次续写、重写当前回合或写终章时传给模型 |
 | 可以提前收尾的情形 | 同一本的 `redLine`。填写已发生、可明确核对的事件，玩家能在规则中看到这句话；秘密真相放在 `direction` | 下一次普通回合判定 |
-| 每本的评分维度、初始值与具体判分尺度 | 评分管理的 JSON；仓库默认在 `src/story/stories.ts` 对应剧本的 `dimensions` 数组 | 管理页保存后下一次生成生效；仓库默认随网关发布生效 |
+| 每本的评分维度、初始值与具体判分尺度 | 编辑 `src/story/stories.ts` 对应剧本的 `dimensions` 数组 | 网关发布后下一次生成生效 |
 
 例如给《末班渡轮早走了七分钟》调低猜答案的收益，可以直接在 `direction` 写：“玩家只说岸钟快了，尚未核对时间，本轮线索回收给 0 分。用对岸靠泊戳和实际航程算出离岸时间，并解释票面矛盾后，再按证据强度给 1～3 分。” 这是给模型的判分依据。需要每次都强制执行的数值限制，应写进网关判定函数。
 
-**编辑维度**。管理员进入评分管理，选择剧本，编辑 JSON 数组。可设置 1～8 项，数组顺序就是展示顺序。下面是一套只有两项的渡轮剧评分。[线上评分管理](https://issane.cn/apps/story-house/records.html?rules=1)
+**编辑维度**。在 `stories.ts` 找到剧本，编辑 `dimensions` 数组。可设置 1～8 项，数组顺序就是展示顺序。下面是一套只有两项的渡轮剧评分。
 
 ```json
 [
@@ -22,13 +22,19 @@
 ]
 ```
 
-保留 `key` 可以改名并沿用旧局分数。新增维度从 `initial` 起算，移除维度后，原来的回合仍展示当时的名称和得分。改初始值影响新局和还没有这项分数的存档。重写当轮从该轮开始时的分数重算。后台保存的整套维度优先于仓库同剧本的默认 JSON。管理员仍可设置单回合上限和高低分缓冲，服务器在模型判分后统一执行。
+保留 `key` 可以改名并沿用旧局分数。新增维度从 `initial` 起算，移除维度后，原来的回合仍展示当时的名称和得分。改初始值影响新局和还没有这项分数的存档。重写当轮从该轮开始时的分数重算。同一剧本的 `ratingRules.stepLimit` 设置每项单回合上限（1～4），`softAt` 设置高低分缓冲起点（65～90），由服务器统一执行。
 
 **编辑共用写作 skill**。修改网关的 `skills/story-fiction/SKILL.md` 正文并发布。普通回合、自由输入、重新生成与终章都在服务端加载这套规则。单本的真相、口吻和例外写在该剧的 `direction`。中文调优主要参考两份 MIT 项目的固定版本：Oh Story 的 `story-deslop` 用于核对因果、安排详略和去套话，Chinese Novelist 的对白指南用于区分说话人的目的、口吻和潜台词。网关每次生成只加载本地改写的短指引。[Oh Story 去 AI 味](https://github.com/zenstory-ai/oh-story-claudecode/blob/7f2eb1c11d61bc23c2ded5d2ee6ebf00dccb2cdf/skills/story-deslop/SKILL.md) · [Chinese Novelist 对白指南](https://github.com/PenglongHuang/chinese-novelist-skill/blob/3357582d95de9614aace7e16bc732e0ce822bb6a/references/guides/dialogue-writing.md)
 
 **改全站提示词或完结目标**。在 `src/story/game.ts` 搜索“你是中文互动小说作者”改共用要求，搜索“普通回合必须返回”改普通回合评分说明，搜索“现在写终章”改结局要求。保留程序读取的 JSON 字段，`text` 排第一以支持流式阅读。成熟度分成目标推进、行动后果、线索回收，每项每轮加 0～3 分，总上限分别是 40、30、30。要改硬性目标，改 `addPoints`、`chapter` 和 `limit`：当前从第 30 回合起，成熟度合计达到 80 就收尾，第 50 回合兜底。调整这些数字时，同步更新父仓库 `apps/story-house/public/game.js` 的玩家规则文案及对应测试。[回合与结局源码](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/game.ts)
 
 **发布源码改动**。在网关仓库运行 `pnpm test` 和 `pnpm build`。测试通过后按网关发布流程上线，现有流程在普通提交推送至 `main` 时自动运行。若同时改了玩家页面，再单独构建发布父仓库的文游页面。上线后用登录账号开一局，核对剧本顺序、开场选项与一轮实际判分。[网关发布流程](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/.github/workflows/deploy.yml) · [网页应用维护](README.md)
+
+## 后续用跑团人物写支线
+
+现有 AI 对话先按服务端登录身份和 NPC 的 `supportedPlayerIds` 检查可见性。`buildNpcPrompt` 读取角色卡的身份、口吻、私有 AI 设定、关联 Wiki，以及公共记忆和该角色与当前玩家的单独记忆。Wiki 按玩家过滤加密文字与段落。对话按 NPC 和玩家保存历史和近期上下文。[人设拼装](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/prompt/prompt-builder.ts) · [Wiki 可见性](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/memory/wiki-memory.ts)
+
+文游目前使用剧本和本局回合。后续可在剧本中手动指定出场角色 ID、可采用的设定、固定场景、推进条件和结局。服务端先检查角色可见性，再按当前场景取身份、口吻和获准使用的事实。用本局的行动发放线索，并以 `runId` 保存已到场景、已获线索和人物态度。私聊历史、团后私有记忆和本局状态分别保存。自由输入也要经当前场景允许的行动判定，模型负责演绎人物与后果。这部分是接入方案，尚未启用。
 
 ## 查询 Cursor 模型
 
