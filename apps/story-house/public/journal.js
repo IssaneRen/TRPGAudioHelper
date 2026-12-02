@@ -22,7 +22,7 @@ export function chapter(turn,i,labels) {
   const when=turn.at ? ' · '+new Date(turn.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}) : '';
   entry.append(el('small','第 '+(i+1)+' 回合'+when),el('p','你决定：'+turn.action,'action'),el('p',turn.text,'prose'));
   if(turn.rating) {
-    entry.append(meters(labels,turn.rating.values,turn.rating.delta),
+    entry.append(meters(turn.rating.labels ?? labels,turn.rating.values,turn.rating.delta),
       el('p',(turn.rating.retrospective?'历史补评 · ':'本轮判定 · ')+turn.rating.reason,'judgment'));
   }
   return entry;

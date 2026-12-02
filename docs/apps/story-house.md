@@ -9,11 +9,22 @@
 | 书架文案、主角和开场 | `stories.ts` 的 `title`、`genre`、`premise`、`role`、`opening`、`choices`。开场行动写三个，第四项自由输入由页面提供 | 网关发布后，再打开剧本即可看到 |
 | 真相、人物动机、每轮叙事要求、该剧怎样才值得给分 | 同一本的 `direction`。写清可查的物证、何种行动能验证推断、终章要交代什么 | 下一次续写、重写当前回合或写终章时传给模型 |
 | 可以提前收尾的情形 | 同一本的 `redLine`。填写已发生、可明确核对的事件，玩家能在规则中看到这句话；秘密真相放在 `direction` | 下一次普通回合判定 |
-| 好感、危险等状态的名称与共同判分口径 | `src/story/ratings.ts` 的 `profiles` 设置各剧三个名称；`ratingPrompt` 描述全站的加减分尺度和理由要求 | 网关发布后的新判分；已有回合保留当时的评分 |
+| 每本的评分维度、初始值与具体判分尺度 | 评分管理的 JSON；仓库默认在 `src/story/rating-dimensions.json` | 管理页保存后下一次生成生效；仓库默认随网关发布生效 |
 
 例如给《末班渡轮早走了七分钟》调低猜答案的收益，可以直接在 `direction` 写：“玩家只说岸钟快了，尚未核对时间，本轮线索回收给 0 分。用对岸靠泊戳和实际航程算出离岸时间，并解释票面矛盾后，再按证据强度给 1～3 分。” 这是给模型的判分依据。需要每次都强制执行的数值限制，应写进网关判定函数。
 
-**调某一本的状态变化速度**。用管理员账号打开「评分管理」，选剧本，设置「每项每回合最多加减几分」（1～4）和「高分缓冲起点」（65～90），保存后从下一次提交生效。缓冲起点设为 80 时，状态在 80 及以上继续上升、或在 20 及以下继续下降，变化量减半并向上取整。[线上评分管理](https://issane.cn/apps/story-house/records.html?rules=1) · [状态评分源码](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/ratings.ts)
+**编辑维度**。管理员进入评分管理，选择剧本，编辑 JSON 数组。可设置 1～8 项，数组顺序就是展示顺序。下面是一套只有两项的渡轮剧评分。[线上评分管理](https://issane.cn/apps/story-house/records.html?rules=1)
+
+```json
+[
+  {"key":"bond","label":"船岸信任","initial":45,"meaning":"当事人是否愿意陪你复现经过。","scale":"尊重约定且完成复核加2；未经核实就当众指责减2；普通寒暄给0。"},
+  {"key":"proof","label":"独立证据","initial":10,"meaning":"结论有多少独立来源互相印证。","scale":"仅复述证词给0；找到独立时标并验证加2；把未经核实的猜测写入报告减2。"}
+]
+```
+
+保留 `key` 可以改名并沿用旧局分数。新增维度从 `initial` 起算，移除维度后，原来的回合仍展示当时的名称和得分。改初始值影响新局和还没有这项分数的存档。重写当轮从该轮开始时的分数重算。后台保存的整套维度优先于仓库同剧本的默认 JSON。管理员仍可设置单回合上限和高低分缓冲，服务器在模型判分后统一执行。
+
+**编辑共用写作 skill**。修改网关的 `skills/story-fiction/SKILL.md` 正文并发布。普通回合、自由输入、重新生成与终章都在服务端加载这套规则。单本的真相、口吻和例外写在该剧的 `direction`。这套中文写作指引参考了小说的节奏与克制、互动选项的分流与状态延续。[prose-craft-2](https://github.com/rohittiru/prose-craft-2/blob/main/prose-craft-2/SKILL.md) · [Writing with ink](https://github.com/inkle/ink/blob/master/Documentation/WritingWithInk.md)
 
 **改全站提示词或完结目标**。在 `src/story/game.ts` 搜索“你是中文互动小说作者”改共用要求，搜索“普通回合必须返回”改普通回合评分说明，搜索“现在写终章”改结局要求。保留程序读取的 JSON 字段，`text` 排第一以支持流式阅读。成熟度分成目标推进、行动后果、线索回收，每项每轮加 0～3 分，总上限分别是 40、30、30。要改硬性目标，改 `addPoints`、`chapter` 和 `limit`：当前从第 30 回合起，成熟度合计达到 80 就收尾，第 50 回合兜底。调整这些数字时，同步更新父仓库 `apps/story-house/public/game.js` 的玩家规则文案及对应测试。[回合与结局源码](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/game.ts)
 

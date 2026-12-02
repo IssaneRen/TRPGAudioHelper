@@ -16,22 +16,29 @@ async function request(path,options={}) {
 }
 function settings(items) {
   const form=el('form',null,'rules-editor'), select=el('select'), status=el('p');
-  const limit=el('input'),soft=el('input');
+  const limit=el('input'),soft=el('input'),dimensions=el('textarea');
+  dimensions.rows=17;dimensions.required=true;dimensions.spellcheck=false;
   function field(text,input,min,max) {
     const label=el('label',text);
     if(min) {input.type='number';input.min=min;input.max=max;input.required=true;}
     label.append(input);return label;
   }
   for(const item of items){const o=el('option',item.title);o.value=item.id;select.append(o);}
-  const populate=()=>{const item=items[select.selectedIndex];limit.value=item.stepLimit;soft.value=item.softAt;status.textContent='';};
+  const populate=()=>{const item=items[select.selectedIndex];limit.value=item.stepLimit;soft.value=item.softAt;dimensions.value=JSON.stringify(item.dimensions,null,2);status.textContent='';};
   select.onchange=populate;populate();
   const save=el('button','保存规则','cta');status.setAttribute('role','status');
-  form.append(field('剧本',select),field('每项每回合最多加减几分（1～4）',limit,1,4),
+  form.append(field('剧本',select),field('评分维度 JSON',dimensions),
+    el('p','可配置 1～8 项。label 是显示名，initial 是 0～100 的初始值，meaning 写分数的含义，scale 写哪些行动加分、减分或保持。保存后，下一次生成会使用这些说明。'),
+    el('p','保留 key 可以延续旧局的分数。新增项从初始值开始，删除项仍可在历史回合查看。'),
+    field('每项每回合最多加减几分（1～4）',limit,1,4),
     field('高分缓冲起点（65～90）',soft,65,90),el('p','例如填 80，当前值达到 80 后继续上涨、或降到 20 后继续下跌时，变化减半并向上取整。修改从下一次提交起生效。'),
     save,status);
   form.onsubmit=async e=>{
     e.preventDefault();const item=items[select.selectedIndex];save.disabled=true;select.disabled=true;
-    try {Object.assign(item,await request('rules',{method:'POST',headers:{'Content-Type':'application/json','X-Story-Settings':'1'},body:JSON.stringify({story:item.id,stepLimit:Number(limit.value),softAt:Number(soft.value)})}));status.textContent='规则已保存';}
+    let parsed;
+    try {parsed=JSON.parse(dimensions.value);}
+    catch {status.textContent='JSON 格式有误，请检查括号、逗号和双引号。';dimensions.focus();save.disabled=false;select.disabled=false;return;}
+    try {Object.assign(item,await request('rules',{method:'POST',headers:{'Content-Type':'application/json','X-Story-Settings':'1'},body:JSON.stringify({story:item.id,stepLimit:Number(limit.value),softAt:Number(soft.value),dimensions:parsed})}));populate();status.textContent='规则已保存';}
     catch(err){status.textContent=err.message;}finally{save.disabled=false;select.disabled=false;}
   };
   return form;

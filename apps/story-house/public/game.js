@@ -148,14 +148,14 @@ function render(scroll=false,settled) {
     const previous=page.querySelector('.story-heading');
     rules.open=previous.querySelector('details').open;
     previous.replaceWith(heading);
-    const final=chapter(game.turns[n-1],n-1,game.labels);
+    const final=chapter(game.turns[n-1],n-1,game.legacyLabels ?? game.labels);
     const prose=settled.draft.querySelector('.prose'),saved=final.querySelector('.prose');
     if(prose.textContent!==saved.textContent)prose.textContent=saved.textContent;
     saved.replaceWith(prose);settled.draft.replaceChildren(...final.childNodes);
     settled.draft.classList.remove('draft');
   } else {
     page.append(heading);
-    game.turns.forEach((turn,i)=>page.append(chapter(turn,i,game.labels)));
+    game.turns.forEach((turn,i)=>page.append(chapter(turn,i,game.legacyLabels ?? game.labels)));
   }
   const entries=page.querySelectorAll('.entry');
   entries.forEach((entry,i)=>{

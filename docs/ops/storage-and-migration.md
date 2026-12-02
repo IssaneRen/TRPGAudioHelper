@@ -54,7 +54,7 @@ shasum -a 256 -c "$archive.sha256"
 
 ### 剧情·文游
 
-账号库 `shared/workbench/accounts/accounts.sqlite` 中，`story_runs` 逐局保存账号、剧本 ID（`story`）、独立游戏 ID（`runId`）、局号、版本及回合正文。浏览剧本架不会建档。新开一局会新增记录，原局可以继续游玩。首次升级会在事务内从旧表 `story_games` 和 `story_archives` 导入既有记录。`story_rating_rules` 保存管理员为各剧本设定的数值上限和缓冲区。以上数据均随账号库在线快照备份。新回合保存操作时间、行动、正文、选项、评分变化与依据。旧回合补评保留原文与已有分数，标注「历史补评」，没有时间戳的回合不补造时间。由账号中心进入自己的记录，管理员可查看全部记录及配置评分。部署老库时在网关目录执行 `node --env-file=/home/ubuntu/trpg-ai-gateway.env scripts/backfill-story-ratings.mjs /var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`，可重复执行。
+账号库 `shared/workbench/accounts/accounts.sqlite` 中，`story_runs` 逐局保存账号、剧本 ID（`story`）、独立游戏 ID（`runId`）、局号、版本及回合正文。浏览剧本架不会建档。新开一局会新增记录，原局可以继续游玩。首次升级会在事务内从旧表 `story_games` 和 `story_archives` 导入既有记录。`story_rating_rules` 保存管理员为各剧本设定的数值上限和缓冲区，`story_rating_dimensions` 保存各剧本的维度 JSON 覆盖配置。新评分随回合保存当时的维度名称。以上数据均随账号库在线快照备份。新回合保存操作时间、行动、正文、选项、评分变化与依据。旧回合补评保留原文与已有分数，标注「历史补评」，没有时间戳的回合不补造时间。由账号中心进入自己的记录，管理员可查看全部记录及配置评分。部署老库时在网关目录执行 `node --env-file=/home/ubuntu/trpg-ai-gateway.env scripts/backfill-story-ratings.mjs /var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`，可重复执行。
 
 ### 管理员日志
 
