@@ -1,18 +1,59 @@
 # 剧情·文游的模型配置
 
-玩家登录后打开剧本，在行动区的「续写作者」选择本回合的模型。下一次成功保存会记住选择。已有剧情随存档传给所选服务；所有结局交给 DeepSeek。只有管理员在服务器上配置密钥。
+## 查询 Cursor 模型
 
-1. 保留现有 DeepSeek 网关配置。生产环境使用 `DEEPSEEK_API_KEY`、`AI_API_KEY_ENV=DEEPSEEK_API_KEY`、`AI_BASE_URL=https://api.deepseek.com` 和 `AI_MODEL=deepseek-v4-flash`。这组值还用于站内其他 AI 功能。
-2. 在 xAI Console 和 OpenAI Platform 各创建有对应模型权限的 API key。在服务器执行 `sudoedit /home/ubuntu/trpg-ai-gateway.env`，按需要添加以下条目，值替换为真实密钥。模型名可改为对应账号有权限且支持 Responses API 结构化输出的型号。
+以下命令适用于 Bash 或 zsh。粘贴 Cursor Dashboard 生成的 API key 后按回车，终端会列出模型 ID 和名称。模型清单能验证密钥，实际续写还需要该账号有相应模型权限和额度。
 
-   ```dotenv
-   XAI_API_KEY=<xAI API key>
-   STORY_GROK_MODEL=grok-4.7
-   OPENAI_API_KEY=<OpenAI 项目 API key>
-   STORY_CODEX_MODEL=gpt-6.2-sol
-   ```
+```bash
+bash -c 'read -rsp "Cursor API key: " key; echo >&2; curl --fail-with-body -sS -u "$key:" https://api.cursor.com/v1/models' |
+  python3 -c 'import json,sys; print("\n".join(m["id"]+"  "+m["displayName"] for m in json.load(sys.stdin)["items"]))'
+```
 
-3. 执行 `sudo systemctl restart trpg-ai-gateway`，然后用 `curl -fsS http://127.0.0.1:3001/health` 验证服务。刷新剧本页后，相应作者即可选择。每家各提交一次行动以验证密钥、模型权限和额度。之后玩家可在同一本剧中逐回合切换，无需重启。
-4. 撤下某家可移除其可选密钥并重启。模型请求失败时保留原存档，玩家可以重试或切换。密钥只放在服务器环境文件中，保持现有私有权限。
+密钥来自 [Cursor Dashboard](https://cursor.com/dashboard/api)。查询用的是 [Cloud Agents 的模型清单](https://docs.grok.com/build/agents-window/cloud-agent/api/endpoints)。网关用 [Cursor 官方 SDK](https://docs.grok.com/build/agents-window/sdk/typescript) 的纯文本模式生成回合，每次调用使用独立临时目录，关闭内置工具及 MCP。
 
-[OpenAI 快速开始](https://developers.openai.com/api/docs/quickstart) · [Codex 模型](https://developers.openai.com/api/docs/models/gpt-6.2-sol) · [xAI 结构化输出](https://docs.x.ai/developers/model-capabilities/text/structured-outputs)
+## 在现网启用
+
+通过 SSH 登录 `ubuntu@issane.cn`，用 `nano /home/ubuntu/trpg-ai-gateway.env` 编辑现有文件。只添加或更新需要的行，每个变量保留一份。保留原有 DeepSeek 密钥及站内其他服务配置。
+
+```dotenv
+CURSOR_API_KEY=替换为你的Cursor密钥
+STORY_CURSOR_MODELS=替换为查到的模型ID
+STORY_DEEPSEEK_BACKUP_MODEL=deepseek-v4-pro
+
+STORY_ROUTE=deepseek,deepseek-backup
+STORY_ROUTE_STREAM=cursor,deepseek
+STORY_ROUTE_AFFAIR=cursor,deepseek-backup
+STORY_ROUTE_PORTER=deepseek,deepseek-backup
+```
+
+`STORY_CURSOR_MODELS` 可以填多个模型 ID，用英文逗号分隔。第一个在路由里写 `cursor`，其余写 `cursor/模型ID`。例如第二个 ID 是 `abc`，直播剧就可以配置 `STORY_ROUTE_STREAM=cursor/abc,cursor,deepseek`。
+
+独立的 xAI 与 OpenAI 账号也可以接入。分别设置 `XAI_API_KEY` 和 `STORY_GROK_MODEL`，或 `OPENAI_API_KEY` 和 `STORY_CODEX_MODEL`。选择账号已开通、支持 Responses API 结构化输出的模型，路由中分别写 `grok` 和 `codex`。Cursor 密钥只填在 `CURSOR_API_KEY`。[xAI 结构化输出](https://docs.x.ai/developers/model-capabilities/text/structured-outputs) · [OpenAI 开发者平台](https://platform.openai.com/)
+
+保存后在服务器执行：
+
+```bash
+sudo systemctl restart trpg-ai-gateway
+curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3001/health
+```
+
+登录[剧情·文游](https://issane.cn/apps/story-house/)并选择剧本。检查「续写作者」显示的默认值，提交一次行动。管理员可在「日志管理」点当天柱子、展开对应故事会话，核对实际调用过的提供商和模型。健康检查只验证服务启动。
+
+## 剧本路由
+
+每个剧本先读自己的 `STORY_ROUTE_*`，再读全站 `STORY_ROUTE`，最后补上其他已启用的作者。取首个已配置的作者作为默认。玩家可以从下拉框指定首选作者，同一存档记住该选择。
+
+| 剧本 | 环境变量 |
+| --- | --- |
+| 出轨模拟器 | `STORY_ROUTE_AFFAIR` |
+| 直播模拟器 | `STORY_ROUTE_STREAM` |
+| 力工·搬运日结 | `STORY_ROUTE_PORTER` |
+| 力工·恋爱开销 | `STORY_ROUTE_PROVIDER` |
+| 夜班店员 | `STORY_ROUTE_NIGHTSHOP` |
+| 恋综 | `STORY_ROUTE_DATING_SHOW` |
+| 大二那年 | `STORY_ROUTE_CAMPUS` |
+| 末班车 | `STORY_ROUTE_TRAIN` |
+| 巷口书摊 | `STORY_ROUTE_STALL` |
+| 岛上代笔人 | `STORY_ROUTE_LETTER` |
+
+超时、上游报错或输出的正文、选项、评分不合要求时，网关按路由选第一个不同型号，带相同的故事和行动静默再试一次。备用成功只记一回合，下回合回到首选作者。两次都失败会保留原存档，提示换作者。只有一个可用型号时会直接提示重试。结局仍由 DeepSeek 写，允许使用配置的 DeepSeek 备用型号；每次玩家提交最多触发一次自动换模。
