@@ -10,6 +10,13 @@ const apps = [
     icon: "/apps/story-house/icon.svg",
   },
   {
+    id: "clocktower-quiz",
+    name: "血染·多邻国",
+    summary: "逐题练习血染钟楼，收好答卷，也给团友留一笔批注。",
+    href: "/apps/clocktower-quiz/",
+    icon: "/apps/clocktower-quiz/icon.svg",
+  },
+  {
     id: "reading",
     name: "阅读·书",
     summary: "收藏文章、划线和回顾。",

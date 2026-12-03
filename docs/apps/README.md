@@ -31,3 +31,11 @@
 - 发布后打开正式 `/apps/`，点击应用卡并刷新子页。注意线上 `/apps/` 由主站处理，仅上传静态 `/apps/index.html` 无法替代主站路由。验证桌面和手机显示，检查图标与清单文件的 MIME 类型，并用阅读器 HTML 的 `app-version` 与本次发布提交核对。文档提交不需要触发站点发布。
 
 阅读器的备份、存储和回滚细节见[阅读·书维护说明](xinzhi-reader.md)。
+
+## 血染·多邻国
+
+入口为 `/apps/clocktower-quiz/`，接口由独立网关的 `/api/clocktower` 提供。配套更新网关后再发布主站。试卷册初始为空，每份原始附件整理为一个 UTF-8 JSON 文件，保留原题序与选项顺序。管理员在试卷册选择「导入试卷」。文件名用作唯一标识，导入成功后原卷保留，改版另用新文件名，历史答卷仍对应原题。
+
+文件顶层为 `{"title":"试卷名称","questions":[...]}`。每题填写 `prompt` 和 `type`。选择题用 `choice`，提供字符串数组 `options`，多选另加 `"multiple":true`。判断题用 `boolean`，选项固定为「正确」「错误」。简答题用 `short`。每文件最多 500 题，文件小于 1 MB。答卷按北京时间显示至分钟，同一分钟提交的多份答卷独立保存。批改时可标正确、待商榷或写批注，每次追加均保留。
+
+背景取自 Charles Meryon 的公版铜版画《巴黎钟楼》，本地压缩为 WebP。[大都会艺术博物馆藏品](https://www.metmuseum.org/art/collection/search/371707) · [Micaela Dawn 的《血染钟楼》规则书插画](https://www.behance.net/gallery/82420927/Blood-on-the-Clocktower-Rulebook-Illustrations) · [暗流涌动主题参考](https://wiki.bloodontheclocktower.com/Trouble_Brewing)

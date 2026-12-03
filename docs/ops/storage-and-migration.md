@@ -59,3 +59,7 @@ shasum -a 256 -c "$archive.sha256"
 ### 管理员日志
 
 Gateway 在 `shared/analytics/audit.sqlite` 保存访问事件、AI 请求及模型调用元数据。同一账号的同一局剧本共享会话，重开后另记。管理员从账号中心的「日志管理」查看按天统计，点击柱子后可分页查看当日明细或整局文游记录；时间以北京时间显示。首次启用导入仍保留的 `events.jsonl` 事件，旧客户端时间单独标记。历史文游存档没有请求时间和 IP。整站备份在线快照包含审计库，换机时与账号库一并恢复。
+
+### 血染·多邻国
+
+每个附件整理为一个试卷 JSON，由管理员在试卷册导入。试卷正文、未交草稿、已交答卷和逐题批注都在 `shared/workbench/accounts/accounts.sqlite`，表为 `quiz_papers`、`quiz_runs`、`quiz_reviews`、`quiz_marks`，随账号库一起备份和恢复。备份清单的 `quizCounts` 记录快照中各表的行数，供恢复后核对。试卷正文只通过登录接口读取。

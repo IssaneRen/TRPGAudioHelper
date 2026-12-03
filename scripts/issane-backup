@@ -23,10 +23,11 @@ DATA = """
 """.split()
 UNITS = ["trpg-ai-gateway", "weekly-report", "lucius-note", "public-files"]
 RELEASES = [Path(p) for p in ("/var/www/trpg-helper", "/var/www/trpg-ai-gateway", "/opt/weekly-report")]
+ACCOUNT_DATABASE = "var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite"
 # accounts.sqlite includes shared drafts, maps, fu_archives episode snapshots, and room membership.
 REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
-            # Includes story_runs (all playthroughs), legacy story_games/story_archives, and site accounts.
-            "var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite",
+            # Includes quiz papers, attempts, reviews and marks as well as story_runs (all playthroughs), legacy story_games/story_archives, and site accounts.
+            ACCOUNT_DATABASE,
             "var/www/trpg-ai-gateway/shared/analytics/audit.sqlite",
             "home/ubuntu/trpg-ai-gateway.env", "var/www/lucius-note/secret.key",
             "opt/sealdice-dice/docker-compose.yml"]
@@ -59,6 +60,13 @@ def sqlite_snapshots(root):
                     Path(str(dest) + suffix).unlink(missing_ok=True)
                 snapshots.append(str(rel))
     return snapshots
+
+
+def quiz_counts(account_snapshot):
+    with closing(sqlite3.connect(account_snapshot.as_uri() + "?mode=ro", uri=True)) as db:
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        return {name: db.execute("SELECT COUNT(*) FROM " + name).fetchone()[0]
+                for name in ("quiz_papers", "quiz_runs", "quiz_reviews", "quiz_marks") if name in tables}
 
 
 def publish_backup(archive, checksum):
@@ -132,7 +140,8 @@ def create():
             raise RuntimeError("Release switched during backup. Retry after deployment.")
         (root / "issane-manifest.json").write_text(json.dumps({
             "createdUtc": stamp, "paths": list(map(str, paths)), "activeReleases": versions,
-            "sqliteSnapshots": databases, "containers": images.splitlines(),
+            "sqliteSnapshots": databases, "quizCounts": quiz_counts(root / ACCOUNT_DATABASE),
+            "containers": images.splitlines(),
             "mode": "live file copy with per-database SQLite snapshots"
         }, indent=2) + "\n")
         archive = stage / name
