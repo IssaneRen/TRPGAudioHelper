@@ -14,6 +14,8 @@
 
 例如给《末班渡轮早走了七分钟》调低猜答案的收益，可以直接在 `direction` 写：“玩家只说岸钟快了，尚未核对时间，本轮线索回收给 0 分。用对岸靠泊戳和实际航程算出离岸时间，并解释票面矛盾后，再按证据强度给 1～3 分。” 这是给模型的判分依据。需要每次都强制执行的数值限制，应写进网关判定函数。
 
+**编辑专属结局**。在对应剧本的 `goal.minimums` 填写维度 key 和达标下限，所有项目须同时达标。有搜索目标时再写 `goal.discovery.label`（玩家看到的任务）和 `rule`（模型如何根据本轮已经发生的事认定找到）。找到后跟随该局存档。带有 `goal` 的剧本从第 30 回合按专属目标收束，第 50 回合按实际进度结算。
+
 **编辑维度**。在 `stories.ts` 找到剧本，编辑 `dimensions` 数组。可设置 1～8 项，数组顺序就是展示顺序。下面是一套只有两项的渡轮剧评分。
 
 ```json
@@ -84,6 +86,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3001/he
 
 | 剧本 | 环境变量 |
 | --- | --- |
+| 空床的呼叫铃 | `STORY_ROUTE_ROOM_BELL` |
 | 末班渡轮早走了七分钟 | `STORY_ROUTE_FERRY_CLOCK` |
 | 照片里多出一扇门 | `STORY_ROUTE_MIRROR_PRINT` |
 | 第十四行是谁改的 | `STORY_ROUTE_FOURTEENTH_LINE` |
@@ -91,6 +94,7 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3001/he
 | 力工·搬运日结 | `STORY_ROUTE_PORTER` |
 | 力工·恋爱开销 | `STORY_ROUTE_PROVIDER` |
 | 危险关系模拟器 | `STORY_ROUTE_AFFAIR` |
+| 返场那首歌，唱给谁听 | `STORY_ROUTE_ENCORE` |
 | 夜班店员 | `STORY_ROUTE_NIGHTSHOP` |
 | 恋综 | `STORY_ROUTE_DATING_SHOW` |
 | 大二那年 | `STORY_ROUTE_CAMPUS` |

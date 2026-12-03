@@ -127,9 +127,15 @@ function render(scroll=false,settled) {
   const score = game.score;
   const total = score.progress + score.consequences + score.closure;
   const rules = el('details',null,'story-rules');
-  rules.append(el('summary','剧情成熟度 '+total+' / 100 · 查看规则'),
+  const goal=game.goal;
+  if(goal){
+    const targets=Object.entries(goal.minimums).map(([key,min])=>game.labels[key]+' '+game.values[key]+'/'+min);
+    if(goal.discovery)targets.push(goal.discovery+'（'+(goal.discovered?'已完成':'待完成')+'）');
+    heading.append(el('p','本局目标 · '+targets.join('　'),'judgment'));
+  }
+  rules.append(el('summary',goal ? goal.title+' · 查看结局规则' : '剧情成熟度 '+total+' / 100 · 查看规则'),
     el('p','目标推进 '+score.progress+'/40　行动后果 '+score.consequences+'/30　伏笔回收 '+score.closure+'/30'),
-    el('p','每回合每项加 0～3 分。第 30 回合起，满 80 分写结局；到第 50 回合一定收尾。主动收尾或实际触发本剧雷点可以提前结束。'),
+    el('p',goal ? '从第 30 回合起，全部目标达成就写目标结局。第 50 回合按实际进度收尾，也可以主动收尾或触发本剧雷点提前结束。' : '每回合每项加 0～3 分。第 30 回合起，满 80 分写结局；到第 50 回合一定收尾。主动收尾或实际触发本剧雷点可以提前结束。'),
     el('p','本剧雷点：'+game.redLine));
   rules.append(el('p','状态范围 0～100，每项每回合最多加减 '+game.rules.stepLimit+' 分。达到 '+game.rules.softAt+' 再升或降至 '+(100-game.rules.softAt)+' 再降时，变化减半。状态影响后续剧情，单项到顶或到底都不会直接结束。'));
   heading.append(meters(game.labels,game.values),rules);
