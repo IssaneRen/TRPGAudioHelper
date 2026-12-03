@@ -121,7 +121,15 @@ async function start(resolve) {
 async function openRun(id) {
   current = await api({view:'run',id});
   marks = []; selectedReviewer = null;
-  if (!current.run.submitted) exercise();
+  if (!current.run.submitted) {
+    const r = current.run;
+    let index = r.answers.length;
+    try {
+      const saved = sessionStorage.getItem('quiz-position-' + r.id);
+      if (saved !== null && Number.isInteger(Number(saved))) index = Math.max(0,Math.min(index,Number(saved)));
+    } catch { /* Storage can be disabled in private browsing. */ }
+    exercise(index);
+  }
   else {
     if (current.run.owner !== catalog.actor.id) await loadReview(catalog.actor.id);
     else archive();
@@ -133,31 +141,46 @@ function instructions(run, expanded = false) {
 function answeredCount(run) {
   return run.answers.filter(value => value !== '').length;
 }
-function exercise(previous) {
-  const r = current.run, i = r.answers.length, q = r.questions[i], total = r.questions.length;
-  const form = q ? `<form id="answer"><p class="kind">${typeName(q)}</p><h1>${esc(q.prompt)}</h1>
+function exercise(i, previousDone = current.run.answers.length) {
+  const r = current.run, q = r.questions[i], total = r.questions.length, done = r.answers.length;
+  const saved = r.answers[i], thought = r.thoughts?.[i] || '';
+  try { sessionStorage.setItem('quiz-position-' + r.id,String(i)); } catch { /* Optional position bookmark. */ }
+  const previousButton = i > 0 ? '<button type="button" class="subtle" data-previous>← 上一题</button>' : '';
+  const form = q ? `<form id="answer" data-question="${i}"><p class="kind">${typeName(q)}</p><h1>${esc(q.prompt)}</h1>
     ${q.type === 'short' ? '<textarea name="words" aria-label="简答内容" placeholder="写下你的答案…" maxlength="8000" required></textarea>' :
     q.type === 'fill' ? '<label class="fill">填写答案<input name="words" maxlength="8000" required autocomplete="off"></label>' :
-    `<fieldset aria-label="答案选项">${q.options.map((v,n) => `<label class="option"><input type="${q.multiple?'checkbox':'radio'}" name="option" value="${n}"><span class="letter">${String.fromCharCode(65+n)}</span><span>${esc(v)}</span><b aria-hidden="true">✓</b></label>`).join('')}</fieldset>`}
-    <footer><small>${i ? '前 '+i+' 题已保存' : '确认后保存本题'}</small><div class="answer-actions"><button type="button" data-skip>留空并继续</button><button type="submit" class="primary" disabled>保存并继续 →</button></div></footer>
-    <details class="reasoning"><summary>写下思考过程（选填）</summary><textarea name="thought" maxlength="4000" aria-label="思考过程" placeholder="你是怎么判断的？"></textarea></details></form>` :
-    `<div class="finished"><img src="./icon.svg" alt=""><h1>可以交卷了。</h1><p>已作答 ${answeredCount(r)} 题，留空 ${total - answeredCount(r)} 题。交卷后，团友就可以为你批红。</p><button class="primary" data-submit>交卷留档 →</button></div>`;
+    `<fieldset aria-label="答案选项">${q.options.map((v,n) => `<label class="option"><input type="${q.multiple?'checkbox':'radio'}" name="option" value="${n}" ${Array.isArray(saved) && saved.includes(n) ? 'checked' : ''}><span class="letter">${String.fromCharCode(65+n)}</span><span>${esc(v)}</span><b aria-hidden="true">✓</b></label>`).join('')}</fieldset>`}
+    <footer>${previousButton}<div class="answer-actions"><button type="button" data-skip>留空并继续</button><button type="submit" class="primary" ${saved?.length ? '' : 'disabled'}>保存并继续 →</button></div></footer>
+    <details class="reasoning" ${thought ? 'open' : ''}><summary>写下思考过程（选填）</summary><textarea name="thought" maxlength="4000" aria-label="思考过程" placeholder="你是怎么判断的？">${esc(thought)}</textarea></details></form>` :
+    `<div class="finished"><img src="./icon.svg" alt=""><h1>可以交卷了。</h1><p>已作答 ${answeredCount(r)} 题，留空 ${total - answeredCount(r)} 题。交卷后，团友就可以为你批红。</p>${previousButton} <button class="primary" data-submit>交卷留档 →</button></div>`;
   setStage(`<article class="exercise"><div class="exercise-top"><button class="subtle" data-back>← 试卷册</button><strong>${esc(r.title)}</strong></div>
-    <div class="meter"><div class="track" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${i}"><i style="--before:${(previous ?? i) / total};--after:${i / total}"></i></div><small>${i} / ${total}</small></div>
+    <div class="meter"><div class="track" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="--before:${previousDone / total};--after:${done / total}"></i></div><small>${done} / ${total}</small></div>
     ${instructions(r, i === 0)}
     ${q ? `<div class="folio">第 ${i+1} 题</div>` : ''}${form}</article>`);
+  if (q && (q.type === 'short' || q.type === 'fill')) stage.querySelector('[name="words"]').value = saved ?? '';
 }
 function answerValue(form) {
   const data = new FormData(form);
   return data.has('words') ? String(data.get('words')).trim() : data.getAll('option').map(Number);
 }
-async function saveAnswer(form, skip = false) {
-  const answer = skip ? '' : answerValue(form), r = current.run;
-  const thought = form.elements.thought?.value.trim() || '';
-  await api({}, {action:'answer',id:r.id,question:r.answers.length,answer,thought});
-  if (thought) (r.thoughts ??= {})[r.answers.length] = thought;
-  r.answers.push(answer);
-  exercise(r.answers.length - 1);
+async function persistAnswer(form, skip, leave) {
+  const r = current.run, index = Number(form.dataset.question);
+  const value = answerValue(form);
+  const answer = skip || !value.length ? '' : value;
+  const thought = form.elements.thought.value.trim();
+  const previousAnswer = r.answers[index], previousThought = r.thoughts[index] ?? '';
+  if (leave && previousAnswer === undefined && answer === '' && !thought) return;
+  if (JSON.stringify(previousAnswer) === JSON.stringify(answer) && previousThought === thought) return;
+  await api({}, {action:'answer',id:r.id,question:index,answer,thought,previousAnswer,previousThought});
+  r.answers[index] = answer;
+  if (thought) r.thoughts[index] = thought;
+  else delete r.thoughts[index];
+}
+async function turnQuestion(form, direction, skip = false) {
+  const previousDone = current.run.answers.length;
+  const i = form ? Number(form.dataset.question) : previousDone;
+  if (form) await persistAnswer(form,skip,direction < 0);
+  exercise(i + direction,previousDone);
 }
 async function loadReview(id) {
   const result = await api({view:'review',id:current.run.id,reviewer:id});
@@ -220,15 +243,20 @@ stage.addEventListener('change', e => {
 });
 stage.addEventListener('submit', e => {
   e.preventDefault();
-  perform(() => e.target.id === 'answer' ? saveAnswer(e.target) : saveMark(e.target));
+  perform(() => e.target.id === 'answer' ? turnQuestion(e.target,1) : saveMark(e.target));
 });
 stage.addEventListener('click', e => {
   const b = e.target.closest('button');
-  if (b?.hasAttribute('data-skip')) return perform(() => saveAnswer(b.form,true));
+  if (b?.hasAttribute('data-skip')) return perform(() => turnQuestion(b.form,1,true));
+  if (b?.hasAttribute('data-previous')) return perform(() => turnQuestion(b.form,-1));
   if (!b || b.closest('form')) return;
   perform(async () => {
     if (b.hasAttribute('data-retry')) return home();
-    if (b.hasAttribute('data-back')) return home(current?.run.submitted ? (current.run.owner === catalog.actor.id ? 'history':'peers') : 'papers');
+    if (b.hasAttribute('data-back')) {
+      const form = stage.querySelector('#answer');
+      if (form) await persistAnswer(form,false,true);
+      return home(current?.run.submitted ? (current.run.owner === catalog.actor.id ? 'history':'peers') : 'papers');
+    }
     if (b.dataset.tab) return showTab(b.dataset.tab);
     if (b.hasAttribute('data-paper')) return choose(Number(b.dataset.paper));
     if (b.dataset.run) return openRun(b.dataset.run);
