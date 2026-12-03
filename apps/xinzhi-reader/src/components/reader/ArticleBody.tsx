@@ -15,7 +15,7 @@ function RichText({
   highlights: Pick<Highlight, 'id' | 'start' | 'end' | 'color'>[]
   flashId?: string | null
   noteIds: Set<string>
-  onMarkClick: (id: string, element: HTMLElement) => void
+  onMarkClick: (id: string, element: HTMLElement, x: number, y: number) => void
 }) {
   const runs = splitByHighlights(text, highlights)
   return (
@@ -29,8 +29,9 @@ function RichText({
               flashId === run.highlightId ? 'is-flash' : ''
             }`}
             onClick={(event) => {
+              if (window.getSelection()?.isCollapsed === false) return
               event.stopPropagation()
-              onMarkClick(run.highlightId as string, event.currentTarget)
+              onMarkClick(run.highlightId as string, event.currentTarget, event.clientX, event.clientY)
             }}
           >
             {run.text}
@@ -55,7 +56,7 @@ export function ArticleBody({
   highlights: Highlight[]
   flashHighlightId?: string | null
   speakingBlockId?: string | null
-  onMarkClick: (id: string, element: HTMLElement) => void
+  onMarkClick: (id: string, element: HTMLElement, x: number, y: number) => void
   onNoteClick: (id: string) => void
 }) {
   const byBlock = useMemo(() => {
@@ -105,7 +106,7 @@ export function ArticleBody({
       return (
         <ul className="reader-list">
           {block.items.map((item, index) => (
-            <li key={index}>{item}</li>
+            <li key={index} data-block-id={block.id} data-list-index={index}>{item}</li>
           ))}
         </ul>
       )

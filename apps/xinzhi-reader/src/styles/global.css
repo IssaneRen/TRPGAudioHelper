@@ -3285,6 +3285,9 @@ kbd {
   color: var(--muted);
 }
 
+.selection-bar.speech-only .selection-action { flex-direction: row; gap: 6px; padding: 5px 8px; }
+.selection-bar.speech-only .selection-action span { font-size: 13px; color: var(--ink); }
+
 .selection-action:hover {
   background: var(--paper-deep);
 }

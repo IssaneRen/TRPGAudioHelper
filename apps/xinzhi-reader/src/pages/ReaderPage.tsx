@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, MouseEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   Archive,
@@ -32,7 +32,7 @@ import { useStore } from '@/lib/store'
 import { readServerBook } from '@/lib/server-books'
 import { shareQuoteCard } from '@/lib/shareCard'
 import { ageLabel, countChars, fullDate, readingMinutes } from '@/lib/text'
-import type { HighlightColor } from '@/types'
+import type { Block, HighlightColor } from '@/types'
 
 function closestBlock(node: Node | null): HTMLElement | null {
   if (!node) return null
@@ -52,13 +52,40 @@ function offsetWithinBlock(block: HTMLElement, node: Node, offset: number): numb
   return range.toString().length
 }
 
+// Caret APIs return an insertion point. Hit-test both adjacent characters so
+// tapping the right half of a glyph still starts with that glyph.
+function characterAtPoint(block: HTMLElement, x: number, y: number) {
+  const caret = document.caretPositionFromPoint?.(x, y)
+  const fallback = !caret && document.caretRangeFromPoint?.(x, y)
+  const node = caret?.offsetNode ?? (fallback && fallback.startContainer)
+  if (!(node instanceof Text) || !block.contains(node)) return null
+  const offset = caret?.offset ?? (fallback ? fallback.startOffset : 0)
+  for (let start of [offset, offset - 1]) {
+    if (start < 0 || start >= node.length) continue
+    if (start > 0 && /[\uDC00-\uDFFF]/.test(node.data[start])) start--
+    const range = document.createRange()
+    range.setStart(node, start)
+    range.setEnd(node, start + (node.data.codePointAt(start)! > 0xffff ? 2 : 1))
+    const rect = range.getBoundingClientRect()
+    if (rect.width && rect.height && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) {
+      return { offset: offsetWithinBlock(block, node, start), rect }
+    }
+  }
+  return null
+}
+
+function listPrefixLength(block: Block, element: HTMLElement) {
+  const index = Number(element.dataset.listIndex)
+  return block.items?.slice(0, index).reduce((length, text) => length + text.length + 1, 0) ?? 0
+}
+
 /**
  * 计算划线浮条位置。
  * 触屏设备上，系统的文本选择菜单（拷贝/查询等）出现在选区上方，
  * 浮条默认放在选区下方，避免被原生菜单挡住；贴近屏幕底部时才放上方。
  */
-function toolbarPlacement(rect: DOMRect): { top: number; left: number; above: boolean } {
-  const half = Math.min(156, window.innerWidth / 2 - 12)
+function toolbarPlacement(rect: DOMRect, compact = false): { top: number; left: number; above: boolean } {
+  const half = Math.min(compact ? 64 : 185, window.innerWidth / 2 - 12)
   const center = rect.left + rect.width / 2
   const left = Math.min(window.innerWidth - 12 - half, Math.max(12 + half, center))
   let above = rect.top > 96
@@ -118,7 +145,9 @@ function ReadingView() {
   const progressBarRef = useRef<HTMLSpanElement>(null)
   const lastScrollY = useRef(0)
   const lastSaveAt = useRef(0)
-  const speechCancelled = useRef(false)
+  const speechRun = useRef(0)
+  const spokenOffset = useRef(0)
+  const [excerptOffset, setExcerptOffset] = useState(0)
   const rateRef = useRef(1)
   const mountedRef = useRef(true)
 
@@ -157,9 +186,12 @@ function ReadingView() {
   const speakable = useMemo(
     () =>
       (article?.blocks || [])
-        .filter((block) => ['p', 'quote', 'h2'].includes(block.type) && block.text)
-        .map((block) => ({ id: block.id, text: block.text as string })),
-    [article],
+        .map(block => ({
+          id: block.id,
+          text: block.type === 'list' ? block.items?.join('\n') : ['p', 'quote', 'h2', 'h3'].includes(block.type) ? block.text : '',
+        }))
+        .filter((item): item is { id: string; text: string } => !!item.text?.trim()),
+    [article?.blocks],
   )
 
   const goBack = useCallback(() => {
@@ -223,7 +255,7 @@ function ReadingView() {
   useEffect(() => {
     const id = article?.id
     return () => {
-      speechCancelled.current = true
+      speechRun.current++
       window.speechSynthesis?.cancel()
       if (!id) return
       const scrollEl = scrollRef.current
@@ -236,80 +268,64 @@ function ReadingView() {
   }, [article?.id])
 
   const stopSpeech = useCallback(() => {
-    speechCancelled.current = true
+    speechRun.current++
     window.speechSynthesis?.cancel()
     setSpeech({ active: false, paused: false, blockId: null, rate: rateRef.current })
   }, [])
 
   const startSpeech = useCallback(
-    (fromId?: string | null) => {
-      if (!('speechSynthesis' in window)) {
+    (fromId?: string | null, offset = 0) => {
+      const synth = window.speechSynthesis
+      if (!synth) {
         toast('当前浏览器不支持朗读')
         return
       }
-      if (!speakable.length) {
-        toast('这篇文章还没有可朗读的内容')
+      const first = fromId == null ? 0 : speakable.findIndex(item => item.id === fromId)
+      if (!speakable[first]) {
+        toast('这里没有可朗读的内容')
         return
       }
-      speechCancelled.current = true
-      window.speechSynthesis.cancel()
-      window.setTimeout(() => {
-        if (!mountedRef.current) return
-        speechCancelled.current = false
-        let startIndex = 0
-        if (fromId) {
-          const found = speakable.findIndex((item) => item.id === fromId)
-          if (found >= 0) startIndex = found
+      const run = ++speechRun.current
+      synth.cancel()
+      if (synth.paused) synth.resume()
+      const currentRun = () => mountedRef.current && run === speechRun.current
+      const speakAt = (index: number, start = 0) => {
+        if (!currentRun()) return
+        const item = speakable[index]
+        if (!item) {
+          stopSpeech()
+          toast('朗读结束')
+          return
         }
-        setSpeech({
-          active: true,
-          paused: false,
-          blockId: speakable[startIndex]?.id || null,
-          rate: rateRef.current,
-        })
-        if (startIndex === 0) {
-          scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+        const utterance = new SpeechSynthesisUtterance(item.text.slice(start))
+        utterance.lang = 'zh-CN'
+        utterance.rate = rateRef.current
+        const voices = synth.getVoices()
+        const voice = voices.find(v => v.localService && v.lang.toLowerCase().startsWith('zh'))
+          || voices.find(v => v.lang.toLowerCase().startsWith('zh'))
+        if (voice) utterance.voice = voice
+        spokenOffset.current = start
+        setExcerptOffset(start)
+        setSpeech({ active: true, paused: false, blockId: item.id, rate: rateRef.current })
+        utterance.onboundary = event => {
+          if (currentRun()) spokenOffset.current = start + event.charIndex
         }
-
-        const speakAt = (index: number) => {
-          if (speechCancelled.current) return
-          if (index >= speakable.length) {
-            speechCancelled.current = true
-            setSpeech((current) => ({ ...current, active: false, paused: false, blockId: null }))
-            toast('朗读结束')
-            return
-          }
-          const item = speakable[index]
-          setSpeech((current) => ({ ...current, blockId: item.id, paused: false }))
-          const utterance = new SpeechSynthesisUtterance(item.text)
-          utterance.lang = 'zh-CN'
-          utterance.rate = rateRef.current
-          const voices = window.speechSynthesis.getVoices()
-          const voice =
-            voices.find(
-              (entry) => entry.lang.toLowerCase().startsWith('zh') && entry.localService,
-            ) || voices.find((entry) => entry.lang.toLowerCase().startsWith('zh'))
-          if (voice) utterance.voice = voice
-          utterance.onend = () => {
-            if (!speechCancelled.current) speakAt(index + 1)
-          }
-          utterance.onerror = (event) => {
-            if (speechCancelled.current) return
-            if (event.error === 'interrupted' || event.error === 'canceled') return
-            speechCancelled.current = true
-            setSpeech((current) => ({ ...current, active: false, paused: false, blockId: null }))
-            toast('朗读中断了，可以再试一次')
-          }
-          window.speechSynthesis.speak(utterance)
-          const blockEl = articleRef.current?.querySelector(
-            `[data-reading-block="${item.id}"]`,
-          )
-          blockEl?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        utterance.onend = () => { if (currentRun()) speakAt(index + 1) }
+        utterance.onerror = event => {
+          if (!currentRun()) return
+          stopSpeech()
+          if (event.error !== 'interrupted' && event.error !== 'canceled') toast('朗读中断了，可以再试一次')
         }
-        speakAt(startIndex)
-      }, 60)
+        synth.speak(utterance)
+        // A tapped/selected character is already visible, including in very long paragraphs.
+        if (index !== first || fromId == null) {
+          articleRef.current?.querySelector(`[data-reading-block="${CSS.escape(item.id)}"]`)
+            ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }
+      }
+      speakAt(first, offset)
     },
-    [speakable, toast],
+    [speakable, stopSpeech, toast],
   )
 
   const toggleSpeech = useCallback(() => {
@@ -333,7 +349,7 @@ function ReadingView() {
     rateRef.current = next
     setSpeech((current) => ({ ...current, rate: next }))
     if (speech.active && speech.blockId) {
-      startSpeech(speech.blockId)
+      startSpeech(speech.blockId, spokenOffset.current)
     }
     toast(`语速 ${next.toFixed(1)}×`)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -354,15 +370,16 @@ function ReadingView() {
     const blockId = startBlock.dataset.blockId
     if (!blockId) return
     const block = article.blocks.find((entry) => entry.id === blockId)
-    if (!block?.text) return
+    const text = block?.type === 'list' ? block.items?.[Number(startBlock.dataset.listIndex)] : block?.text
+    if (!block || !text) return
     let start = offsetWithinBlock(startBlock, range.startContainer, range.startOffset)
     // 跨段落选择时只保留第一段内的部分，手机上拖选很容易跨段，不再整体放弃
     let end =
       closestBlock(range.endContainer) === startBlock
         ? offsetWithinBlock(startBlock, range.endContainer, range.endOffset)
-        : block.text.length
+        : text.length
     if (start > end) [start, end] = [end, start]
-    const raw = block.text.slice(start, end)
+    const raw = text.slice(start, end)
     const trimmed = raw.trim()
     if (!trimmed) return
     start += raw.indexOf(trimmed)
@@ -376,8 +393,9 @@ function ReadingView() {
     const placement = toolbarPlacement(rect)
     setSelection({
       blockId,
-      start,
-      end,
+      start: start + listPrefixLength(block, startBlock),
+      end: end + listPrefixLength(block, startBlock),
+      speechOnly: block.type === 'list',
       text: trimmed,
       top: placement.top,
       left: placement.left,
@@ -448,6 +466,7 @@ function ReadingView() {
   function handleScroll() {
     const el = scrollRef.current
     if (!el || !article) return
+    if (selection?.speechOnly) setSelection(null)
     const max = el.scrollHeight - el.clientHeight
     const progress = max > 0 ? Math.min(1, Math.max(0, el.scrollTop / max)) : 0
     if (progressBarRef.current) {
@@ -484,14 +503,34 @@ function ReadingView() {
     }
   }
 
-  function handleMarkClick(id: string, element: HTMLElement) {
+  function tapText(event: MouseEvent<HTMLElement>) {
+    if (event.button !== 0 || event.detail !== 1 || window.getSelection()?.isCollapsed === false) return
+    const blockEl = closestBlock(event.target as Node)
+    if (!blockEl) return
+    const block = activeArticle.blocks.find(item => item.id === blockEl.dataset.blockId)
+    if (!block) return
+    const hit = characterAtPoint(blockEl, event.clientX, event.clientY)
+    if (!hit) return
+    const start = hit.offset + listPrefixLength(block, blockEl)
+    if (speech.active) {
+      event.stopPropagation()
+      setSelection(null)
+      startSpeech(block.id, start)
+    } else {
+      setSelection({ blockId: block.id, start, end: start, text: '', speechOnly: true, ...toolbarPlacement(hit.rect, true) })
+    }
+  }
+
+  function handleMarkClick(id: string, element: HTMLElement, x: number, y: number) {
     const highlight = highlights.find((entry) => entry.id === id)
     if (!highlight) return
     clearNativeSelection()
+    const blockEl = closestBlock(element)
     const rect = element.getBoundingClientRect()
     const placement = toolbarPlacement(rect)
     setSelection({
       blockId: highlight.blockId,
+      speechStart: blockEl ? characterAtPoint(blockEl, x, y)?.offset : undefined,
       start: highlight.start,
       end: highlight.end,
       text: highlight.text,
@@ -646,7 +685,13 @@ function ReadingView() {
         onTouchEnd={() => schedulePickSelection(30)}
       >
         <div className="reader-canvas">
-          <article className="reader-article" style={readerStyle} ref={articleRef}>
+          <article
+            className="reader-article"
+            style={readerStyle}
+            ref={articleRef}
+            onClickCapture={speech.active ? tapText : undefined}
+            onClick={speech.active ? undefined : tapText}
+          >
             <header className="reader-head">
               <div className="reader-source-line">
                 <span className="row-tag">{article.serverBook ? '服务器' : '本地'}</span>
@@ -750,6 +795,10 @@ function ReadingView() {
       {selection && (
         <SelectionToolbar
           selection={selection}
+          onSpeak={() => {
+            startSpeech(selection.blockId, selection.speechStart ?? selection.start)
+            clearSelection()
+          }}
           onColor={applyColor}
           onCopy={() => void copySelection()}
           onNote={writeNote}
@@ -775,7 +824,7 @@ function ReadingView() {
       <SpeechBar
         speech={speech}
         excerpt={
-          speakable.find((item) => item.id === speech.blockId)?.text.slice(0, 34) ||
+          speakable.find((item) => item.id === speech.blockId)?.text.slice(excerptOffset, excerptOffset + 34) ||
           article.title
         }
         onToggle={toggleSpeech}
