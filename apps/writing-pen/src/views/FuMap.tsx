@@ -35,7 +35,46 @@ function geometry(shape: Y.Map<unknown>, edit?: Edit) {
 }
 const line = (points: Point[]) => points.map((p) => p.join(',')).join(' ')
 
-export default function FuMap({ doc, expanded, readOnly = false }: { doc: Y.Doc; expanded: boolean; readOnly?: boolean }) {
+// Start historical maps with every saved mark in view, including marks placed after panning.
+function snapshotView(shapes: Y.Map<Y.Map<unknown>>): Camera {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  function include(x: number, y: number) {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  shapes.forEach(shape => {
+    const pos = shape.get('pos')
+    if (!validPoint(pos)) return
+    const [x, y] = pos
+    const kind = shape.get('kind')
+    const value = shape.get('value')
+    if (kind === 'pen' && Array.isArray(value)) {
+      for (const point of value) if (validPoint(point)) include(x + point[0], y + point[1])
+      return
+    }
+    const [w, h] = kind === 'text' ? [Math.max(24, String(value ?? '').length * 23), 28] : geometry(shape).size
+    include(x - w / 2, y - h / 2)
+    include(x + w / 2, y + h / 2)
+  })
+  if (!Number.isFinite(minX) || (minX >= 12 && maxX <= 888 && minY >= 12 && maxY <= 528)) return home
+  const k = Math.min(1, 852 / Math.max(1, maxX - minX), 492 / Math.max(1, maxY - minY))
+  return { x: 450 - (minX + maxX) * k / 2, y: 270 - (minY + maxY) * k / 2, k }
+}
+
+function cachedView(key?: string): Camera {
+  try {
+    const raw = key && localStorage.getItem(key)
+    if (raw) {
+      const view = JSON.parse(raw)
+      if (Number.isFinite(view.x) && Number.isFinite(view.y) && view.k >= 0.25 && view.k <= 5 && Number.isFinite(view.k)) return view
+    }
+  } catch { /* The map remains usable when browser storage is unavailable. */ }
+  return home
+}
+
+export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { doc: Y.Doc; expanded: boolean; readOnly?: boolean; viewKey?: string }) {
   const gridId = useId()
   const shapes = doc.getMap<Y.Map<unknown>>('map')
   const [, render] = useState(0)
@@ -60,8 +99,20 @@ export default function FuMap({ doc, expanded, readOnly = false }: { doc: Y.Doc;
   }, [expanded])
   const width = expanded ? bounds.width : 900, height = expanded ? bounds.height : 540
   const left = (900-width)/2, top = (540-height)/2
-  const [view, setView] = useState(home)
-  const camera = useRef(home)
+  const [view, setView] = useState(() => readOnly ? snapshotView(shapes) : cachedView(viewKey))
+  const camera = useRef(view)
+  useEffect(() => {
+    if (!viewKey || readOnly) return
+    const persist = () => {
+      try { localStorage.setItem(viewKey, JSON.stringify(camera.current)) } catch { /* Optional view preference. */ }
+    }
+    const timeout = window.setTimeout(persist, 180)
+    window.addEventListener('pagehide', persist)
+    return () => {
+      window.clearTimeout(timeout)
+      window.removeEventListener('pagehide', persist)
+    }
+  }, [view, viewKey, readOnly])
   const pointers = useRef(new Map<number, Point>())
   const redraw = () => render((n) => n + 1)
   useEffect(() => {
@@ -262,7 +313,7 @@ export default function FuMap({ doc, expanded, readOnly = false }: { doc: Y.Doc;
         >
           ＋
         </button>
-        <button onClick={() => changeView(home)}>复位视野</button>
+        <button onClick={() => changeView(readOnly ? snapshotView(shapes) : home)}>复位视野</button>
       </div>
       <p className="fu-map-help">
         {readOnly ? '历史地图 · 拖动平移，滚轮或双指缩放。' : '移动工具下，拖空白处平移，滚轮或双指缩放。选中方形或圆形后，拖右下角圆点调整大小。'}

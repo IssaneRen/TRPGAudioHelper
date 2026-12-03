@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Quill from 'quill'
 import * as Y from 'yjs'
 import { api, tables } from '../lib/fu-sync'
@@ -18,7 +18,7 @@ import './desk-archives.css'
 
 type Snapshot = Entry & { snapshot: string }
 type HistoryItem = { entry: Entry; doc: Y.Doc }
-type Props = { doc: Y.Doc; owner: string; user: string; title: string; revision: number | null }
+type Props = { children: ReactNode; fullscreen: boolean; doc: Y.Doc; owner: string; user: string; title: string; revision: number | null }
 const sessionDate = (iso: string) =>
   new Date(iso).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
 const actorKeys = (s: System) => [...systems[s].stats, ...systems[s].fields]
@@ -163,7 +163,8 @@ function ArchiveDetail({ item, previous }: { item: HistoryItem; previous: Histor
   )
 }
 
-export default function DeskArchives({ doc, owner, user, title, revision }: Props) {
+export default function DeskArchives({ doc, owner, user, title, revision, children, fullscreen }: Props) {
+  const [panel, setPanel] = useState<'work' | 'session'>('work')
   const path = tables + '/' + encodeURIComponent(owner) + '/archives'
   const [tick, redraw] = useState(0)
   useEffect(() => {
@@ -306,12 +307,17 @@ export default function DeskArchives({ doc, owner, user, title, revision }: Prop
     })
   }
   return (
-    <section className="desk-episodes" id="desk-episodes" aria-label="团后存档">
-      <h2>团后存档</h2>
-      <p>当前草稿会自动保存。团结束后，把这次记录存进时间轴。</p>
-      <div className="episode-layout">
-        <div className="episode-draft">
-          <h3>本次记录</h3>
+    <>
+      <section className="desk-current" aria-label="当前草稿">
+        <div className="desk-current-head" hidden={fullscreen}>
+          <h2>当前草稿</h2>
+          <div className="desk-switch" role="group" aria-label="草稿编辑内容">
+            <button aria-pressed={panel === 'work'} onClick={() => setPanel('work')}>正文与地图</button>
+            <button aria-pressed={panel === 'session'} onClick={() => setPanel('session')}>剧情与角色</button>
+          </div>
+        </div>
+        <div hidden={panel !== 'work'}>{children}</div>
+        <div className="desk-episodes episode-draft" hidden={panel !== 'session' || fullscreen}>
           <label>
             剧情概要 <small>建议 100–200 字 · 已写 {Array.from(content.summary).length} 字</small>
             <textarea
@@ -357,6 +363,8 @@ export default function DeskArchives({ doc, owner, user, title, revision }: Prop
               }}
             />
           ))}
+        </div>
+        <div className="desk-episodes episode-commit" hidden={fullscreen}>
           <p className="episode-status">
             {!entries
               ? '正在读取时间轴…'
@@ -406,41 +414,41 @@ export default function DeskArchives({ doc, owner, user, title, revision }: Prop
           )}
           {notice && <p role="status">{notice}</p>}
         </div>
-        <div className="episode-history">
-          <h3>面团时间轴</h3>
-          {loadError && <p role="alert">{loadError}</p>}
-          {detailError && (
-            <p role="alert">
-              {detailError} <button onClick={() => setRetry((n) => n + 1)}>重试</button>
-            </p>
-          )}
-          {entries && !entries.length && (
-            <p>还没有存档。第一次团结束后，点击「另存为新的存档」创建第 1 集。</p>
-          )}
-          <ol>
-            {[...(entries || [])].reverse().map((e) => (
-              <li key={e.episode}>
-                <button
-                  aria-expanded={selected === e.episode}
-                  onClick={() => setSelected(selected === e.episode ? null : e.episode)}
-                >
-                  <small>
-                    第{e.episode}次团 · {sessionDate(e.createdAt)}
-                  </small>
-                  <strong>{e.name}</strong>
-                </button>
-                {selected === e.episode &&
-                  (loaded[e.episode]?.entry.version === e.version &&
-                  (e.episode === 1 || loaded[e.episode - 1]) ? (
-                    <ArchiveDetail item={loaded[e.episode]} previous={loaded[e.episode - 1] || null} />
-                  ) : (
-                    <p>正在读取这一集…</p>
-                  ))}
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </section>
+      </section>
+      <section className="desk-episodes episode-history" id="desk-episodes" aria-label="存档时间轴" hidden={fullscreen}>
+        <h2>存档时间轴 <small>只读</small></h2>
+        {loadError && <p role="alert">{loadError}</p>}
+        {detailError && (
+          <p role="alert">
+            {detailError} <button onClick={() => setRetry((n) => n + 1)}>重试</button>
+          </p>
+        )}
+        {entries && !entries.length && (
+          <p>还没有存档。在上方将当前草稿另存为第 1 集后，就能在这里回看。</p>
+        )}
+        <ol>
+          {[...(entries || [])].reverse().map((e) => (
+            <li key={e.episode}>
+              <button
+                aria-expanded={selected === e.episode}
+                onClick={() => setSelected(selected === e.episode ? null : e.episode)}
+              >
+                <small>
+                  第{e.episode}次团 · {sessionDate(e.createdAt)}
+                </small>
+                <strong>{e.name}</strong>
+              </button>
+              {selected === e.episode &&
+                (loaded[e.episode]?.entry.version === e.version &&
+                (e.episode === 1 || loaded[e.episode - 1]) ? (
+                  <ArchiveDetail key={e.version} item={loaded[e.episode]} previous={loaded[e.episode - 1] || null} />
+                ) : (
+                  <p>正在读取这一集…</p>
+                ))}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
   )
 }

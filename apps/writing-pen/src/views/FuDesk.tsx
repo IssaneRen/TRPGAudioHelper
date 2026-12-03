@@ -127,34 +127,35 @@ function Room({ user, owner, title }: { user: string; owner: string; title: stri
     <>
       <div className="fu-room-bar">
         <span role="status">{status}</span>
-        {doc && <button className="episode-jump" onClick={()=>document.getElementById('desk-episodes')?.scrollIntoView()}>团后存档与时间轴 ↓</button>}
+        {doc && <button className="episode-jump" onClick={()=>document.getElementById('desk-episodes')?.scrollIntoView()}>查看存档时间轴 ↓</button>}
         {doc && user === owner && <Members user={user} />}
       </div>
       {doc && (
-        <div className="fu-work" data-focus={focus ?? undefined}>
-          <section hidden={focus === 'map'} className="fu-notes-panel">
-            <div className="fu-panel-head">
-              <h2>{focus === 'notes' ? title : '设定正文'}</h2>
-              {focus === 'notes' && <small role="status">{status}</small>}
-              <button className="btn small" data-toggle="notes" aria-expanded={focus === 'notes'} onClick={()=>togglePanel('notes')}>
-                {focus === 'notes' ? '退出全屏' : '全屏写作'}
-              </button>
-            </div>
-            <Notes doc={doc} title={title} />
-          </section>
-          <section hidden={focus === 'notes'} className="fu-map-panel">
-            <div className="fu-panel-head">
-              <h2>抽象地图</h2>
-              {focus === 'map' && <small role="status">{status}</small>}
-              <button className="btn small" data-toggle="map" aria-expanded={focus === 'map'} onClick={()=>togglePanel('map')}>
-                {focus === 'map' ? '退出全屏' : '全屏编辑地图'}
-              </button>
-            </div>
-            <FuMap doc={doc} expanded={focus === 'map'} />
-          </section>
-        </div>
+        <DeskArchives doc={doc} owner={owner} user={user} title={title} revision={revision} fullscreen={focus !== null}>
+          <div className="fu-work" data-focus={focus ?? undefined}>
+            <section hidden={focus === 'map'} className="fu-notes-panel">
+              <div className="fu-panel-head">
+                <h2>{focus === 'notes' ? title : '设定正文'}</h2>
+                {focus === 'notes' && <small role="status">{status}</small>}
+                <button className="btn small" data-toggle="notes" aria-expanded={focus === 'notes'} onClick={()=>togglePanel('notes')}>
+                  {focus === 'notes' ? '退出全屏' : '全屏写作'}
+                </button>
+              </div>
+              <Notes doc={doc} title={title} />
+            </section>
+            <section hidden={focus === 'notes'} className="fu-map-panel">
+              <div className="fu-panel-head">
+                <h2>抽象地图</h2>
+                {focus === 'map' && <small role="status">{status}</small>}
+                <button className="btn small" data-toggle="map" aria-expanded={focus === 'map'} onClick={()=>togglePanel('map')}>
+                  {focus === 'map' ? '退出全屏' : '全屏编辑地图'}
+                </button>
+              </div>
+              <FuMap doc={doc} viewKey={'writing-pen:map-view:' + user + ':' + owner} expanded={focus === 'map'} />
+            </section>
+          </div>
+        </DeskArchives>
       )}
-      {doc && <div hidden={focus !== null}><DeskArchives doc={doc} owner={owner} user={user} title={title} revision={revision} /></div>}
     </>
   )
 }

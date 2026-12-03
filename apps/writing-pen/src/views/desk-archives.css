@@ -1,4 +1,5 @@
-.desk-episodes {
+.desk-current,
+.episode-history {
   margin: 24px 0;
   padding: clamp(14px, 2.5vw, 28px);
   background: var(--panel);
@@ -22,11 +23,25 @@
 .episode-status {
   color: var(--text-dim);
 }
-.episode-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: clamp(18px, 4vw, 44px);
+.desk-current:has(.fu-work[data-focus]) {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
+.desk-current [hidden], .episode-history[hidden] { display: none; }
+.desk-current-head, .desk-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.desk-current-head { justify-content: space-between; margin-bottom: 14px; }
+.desk-current-head h2 { margin: 0; }
+.desk-switch { background: var(--panel-2); border-radius: 8px; gap: 0; padding: 3px; }
+.desk-switch button { padding: 6px 12px; border-radius: 6px; }
+.desk-switch [aria-pressed='true'] { color: var(--panel); background: var(--text); }
+.episode-commit { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+.episode-history h2 small { font-weight: normal; font-size: 13px; margin-left: 6px; }
 .episode-draft > label,
 .episode-naming label,
 .episode-fields label {
@@ -88,16 +103,16 @@
 .episode-change small {
   margin-left: 10px;
 }
-.episode-history ol {
+.episode-history > ol {
   list-style: none;
   padding-left: 14px;
   border-left: 2px solid var(--border);
 }
-.episode-history li {
+.episode-history > ol > li {
   position: relative;
   margin: 0 0 12px;
 }
-.episode-history li::before {
+.episode-history > ol > li::before {
   content: '';
   position: absolute;
   left: -20px;
@@ -107,12 +122,12 @@
   border-radius: 50%;
   background: var(--accent);
 }
-.episode-history li > button {
+.episode-history > ol > li > button {
   display: grid;
   text-align: left;
   width: 100%;
 }
-.episode-history [aria-expanded='true'] {
+.episode-history > ol > li > [aria-expanded='true'] {
   border-color: var(--accent);
 }
 .episode-detail {
@@ -132,9 +147,4 @@
 }
 .episode-detail dt {
   color: var(--text-dim);
-}
-@media (max-width: 780px) {
-  .episode-layout {
-    grid-template-columns: 1fr;
-  }
 }
