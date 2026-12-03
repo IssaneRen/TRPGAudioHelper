@@ -7,7 +7,8 @@
 | 想改什么 | 编辑位置 | 何时生效 |
 | --- | --- | --- |
 | 书架文案、主角和开场 | `stories.ts` 的 `title`、`genre`、`premise`、`role`、`opening`、`choices`。开场行动写三个，第四项自由输入由页面提供 | 网关发布后，再打开剧本即可看到 |
-| 真相、人物动机、每轮叙事要求、该剧怎样才值得给分 | 同一本的 `direction`。写清可查的物证、何种行动能验证推断、终章要交代什么 | 下一次续写、重写当前回合或写终章时传给模型 |
+| 人物此刻想要什么、在场时知道什么 | 同一本的 `cast`。玩家在开场就知道的隐情可放在 `privateOpening.text`，在 `privateOpening.knownBy` 填开场知情人。玩家会看见这段话 | 下一次生成使用，续玩时结合本局历史 |
+| 真相、每轮叙事要求、该剧怎样才值得给分 | 同一本的 `direction`。写清可查的物证、何种行动能验证推断、终章要交代什么 | 下一次续写、重写当前回合或写终章时传给模型 |
 | 可以提前收尾的情形 | 同一本的 `redLine`。填写已发生、可明确核对的事件，玩家能在规则中看到这句话；秘密真相放在 `direction` | 下一次普通回合判定 |
 | 每本的评分维度、初始值与具体判分尺度 | 编辑 `src/story/stories.ts` 对应剧本的 `dimensions` 数组 | 网关发布后下一次生成生效 |
 
@@ -24,7 +25,7 @@
 
 保留 `key` 可以改名并沿用旧局分数。新增维度从 `initial` 起算，移除维度后，原来的回合仍展示当时的名称和得分。改初始值影响新局和还没有这项分数的存档。重写当轮从该轮开始时的分数重算。同一剧本的 `ratingRules.stepLimit` 设置每项单回合上限（1～4），`softAt` 设置高低分缓冲起点（65～90），由服务器统一执行。
 
-**编辑共用写作 skill**。修改网关的 `skills/story-fiction/SKILL.md` 正文并发布。普通回合、自由输入、重新生成与终章都在服务端加载这套规则。单本的真相、口吻和例外写在该剧的 `direction`。中文调优主要参考两份 MIT 项目的固定版本：Oh Story 的 `story-deslop` 用于核对因果、安排详略和去套话，Chinese Novelist 的对白指南用于区分说话人的目的、口吻和潜台词。网关每次生成只加载本地改写的短指引。[Oh Story 去 AI 味](https://github.com/zenstory-ai/oh-story-claudecode/blob/7f2eb1c11d61bc23c2ded5d2ee6ebf00dccb2cdf/skills/story-deslop/SKILL.md) · [Chinese Novelist 对白指南](https://github.com/PenglongHuang/chinese-novelist-skill/blob/3357582d95de9614aace7e16bc732e0ce822bb6a/references/guides/dialogue-writing.md)
+**编辑共用写作 skill**。修改网关的 `skills/story-fiction/SKILL.md` 正文并发布。普通回合、自由输入、重新生成与终章都在服务端加载这套规则。单本的人物写在 `cast`，真相和例外写在 `direction`。具体回放方法见[人物对白调研与验证](../reports/story-dialogue-2026-12-03.md)。中文调优主要参考两份 MIT 项目的固定版本：Oh Story 的 `story-deslop` 用于核对因果、安排详略和去套话，Chinese Novelist 的对白指南用于区分说话人的目的、口吻和潜台词。网关每次生成只加载本地改写的短指引。[Oh Story 去 AI 味](https://github.com/zenstory-ai/oh-story-claudecode/blob/7f2eb1c11d61bc23c2ded5d2ee6ebf00dccb2cdf/skills/story-deslop/SKILL.md) · [Chinese Novelist 对白指南](https://github.com/PenglongHuang/chinese-novelist-skill/blob/3357582d95de9614aace7e16bc732e0ce822bb6a/references/guides/dialogue-writing.md)
 
 **改全站提示词或完结目标**。在 `src/story/game.ts` 搜索“你是中文互动小说作者”改共用要求，搜索“普通回合必须返回”改普通回合评分说明，搜索“现在写终章”改结局要求。保留程序读取的 JSON 字段，`text` 排第一以支持流式阅读。成熟度分成目标推进、行动后果、线索回收，每项每轮加 0～3 分，总上限分别是 40、30、30。要改硬性目标，改 `addPoints`、`chapter` 和 `limit`：当前从第 30 回合起，成熟度合计达到 80 就收尾，第 50 回合兜底。调整这些数字时，同步更新父仓库 `apps/story-house/public/game.js` 的玩家规则文案及对应测试。[回合与结局源码](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/game.ts)
 
