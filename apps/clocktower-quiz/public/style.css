@@ -121,3 +121,12 @@ dialog button {width:100%;margin-top:.5rem}
   .meter {margin:.8rem 0 1.5rem}
 }
 @media(prefers-reduced-motion:reduce) {*,*::before,*::after {animation:none!important;transition:none!important}}
+
+.reasoning,.paper-notes {color:var(--faint);font-size:.9rem}
+.reasoning {margin-top:1.25rem}
+.reasoning textarea {min-height:5rem;margin:.5rem 0}
+.paper-notes {margin:0 0 1.2rem}
+.paper-notes p {white-space:pre-line;margin:.5rem 0}
+.fill {display:block;margin:1.4rem 0}
+.fill input {display:block;width:100%;padding:.65rem;background:#fffaf1;border:1px solid var(--line);border-radius:5px}
+.thought {padding-top:0}
