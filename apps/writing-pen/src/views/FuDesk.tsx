@@ -8,6 +8,7 @@ import { downloadMarkdown } from '../lib/io'
 import { countWords } from '../lib/words'
 import { api, connectDesk, RequestError, tables } from '../lib/fu-sync'
 import FuMap from './FuMap'
+import DeskArchives from './DeskArchives'
 import './fu.css'
 
 const loginLink = () => '/account?next=' + encodeURIComponent(location.pathname + location.search + location.hash)
@@ -113,8 +114,9 @@ function Room({ user, owner, title }: { user: string; owner: string; title: stri
   }, [focus])
   const [doc, setDoc] = useState<Y.Doc>()
   const [status, setStatus] = useState('正在连接…')
+  const [revision, setRevision] = useState<number | null>(null)
   const [error, setError] = useState('')
-  useEffect(() => connectDesk(user, owner, setDoc, setStatus, setError), [user, owner])
+  useEffect(() => connectDesk(user, owner, setDoc, setStatus, setError, setRevision), [user, owner])
   if (error)
     return (
       <p role="alert">
@@ -125,6 +127,7 @@ function Room({ user, owner, title }: { user: string; owner: string; title: stri
     <>
       <div className="fu-room-bar">
         <span role="status">{status}</span>
+        {doc && <button className="episode-jump" onClick={()=>document.getElementById('desk-episodes')?.scrollIntoView()}>团后存档与时间轴 ↓</button>}
         {doc && user === owner && <Members user={user} />}
       </div>
       {doc && (
@@ -151,6 +154,7 @@ function Room({ user, owner, title }: { user: string; owner: string; title: stri
           </section>
         </div>
       )}
+      {doc && <div hidden={focus !== null}><DeskArchives doc={doc} owner={owner} user={user} title={title} revision={revision} /></div>}
     </>
   )
 }

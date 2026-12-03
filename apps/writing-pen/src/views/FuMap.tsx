@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import * as Y from 'yjs'
 
 const tools = { move: '移动', rect: '方形', circle: '圆形', text: '文字', icon: '图标', pen: '铅笔' } as const
@@ -35,7 +35,8 @@ function geometry(shape: Y.Map<unknown>, edit?: Edit) {
 }
 const line = (points: Point[]) => points.map((p) => p.join(',')).join(' ')
 
-export default function FuMap({ doc, expanded }: { doc: Y.Doc; expanded: boolean }) {
+export default function FuMap({ doc, expanded, readOnly = false }: { doc: Y.Doc; expanded: boolean; readOnly?: boolean }) {
+  const gridId = useId()
   const shapes = doc.getMap<Y.Map<unknown>>('map')
   const [, render] = useState(0)
   const [tool, setTool] = useState<Tool>('move')
@@ -129,9 +130,9 @@ export default function FuMap({ doc, expanded }: { doc: Y.Doc; expanded: boolean
       const id =
         handle?.getAttribute('data-resize') ||
         (e.target as Element).closest('[data-shape]')?.getAttribute('data-shape')
-      if (tool === 'move' && handle && id) {
+      if (!readOnly && tool === 'move' && handle && id) {
         gesture.current = { kind: 'resize', id, start, pos: start }
-      } else if (tool === 'move' && id) {
+      } else if (!readOnly && tool === 'move' && id) {
         select(id)
         gesture.current = { kind: 'move', id, start, pos: start }
       } else if (tool === 'move') {
@@ -206,7 +207,7 @@ export default function FuMap({ doc, expanded }: { doc: Y.Doc; expanded: boolean
   const handle = 9 / ((svg.current?.getScreenCTM()?.a || 0.5) * view.k)
   return (
     <>
-      <div className="fu-tools" role="group" aria-label="地图工具">
+      {!readOnly && <div className="fu-tools" role="group" aria-label="地图工具">
         {(Object.keys(tools) as Tool[]).map((t) => (
           <button key={t} aria-pressed={tool === t} onClick={() => setTool(t)}>
             {tools[t]}
@@ -221,7 +222,7 @@ export default function FuMap({ doc, expanded }: { doc: Y.Doc; expanded: boolean
         >
           删除选中
         </button>
-      </div>
+      </div>}
       {tool === 'text' && (
         <label className="fu-field">
           标注文字
@@ -264,14 +265,14 @@ export default function FuMap({ doc, expanded }: { doc: Y.Doc; expanded: boolean
         <button onClick={() => changeView(home)}>复位视野</button>
       </div>
       <p className="fu-map-help">
-        移动工具下，拖空白处平移，滚轮或双指缩放。选中方形或圆形后，拖右下角圆点调整大小。
+        {readOnly ? '历史地图 · 拖动平移，滚轮或双指缩放。' : '移动工具下，拖空白处平移，滚轮或双指缩放。选中方形或圆形后，拖右下角圆点调整大小。'}
       </p>
       <svg
         ref={svg}
         className="fu-map"
         viewBox={`${left} ${top} ${width} ${height}`}
         role="img"
-        aria-label="共写桌地图"
+        aria-label={readOnly ? '存档地图' : '共写桌地图'}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={(e) => finish(e)}
@@ -279,7 +280,7 @@ export default function FuMap({ doc, expanded }: { doc: Y.Doc; expanded: boolean
         onLostPointerCapture={(e) => finish(e, true)}
       >
         <defs>
-          <pattern id="fu-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+          <pattern id={gridId} width="24" height="24" patternUnits="userSpaceOnUse">
             <circle cx="1" cy="1" r="1.3" fill="var(--border)" />
           </pattern>
         </defs>
@@ -289,7 +290,7 @@ export default function FuMap({ doc, expanded }: { doc: Y.Doc; expanded: boolean
             y={(top-view.y) / view.k}
             width={width / view.k}
             height={height / view.k}
-            fill="url(#fu-grid)"
+            fill={`url(#${gridId})`}
             stroke="none"
           />
           {Array.from(shapes.keys())
