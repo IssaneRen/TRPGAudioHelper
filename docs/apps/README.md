@@ -36,6 +36,6 @@
 
 入口为 `/apps/clocktower-quiz/`，接口由独立网关的 `/api/clocktower` 提供。配套更新网关后再发布主站。试卷册初始为空，每份原始附件整理为一个 UTF-8 JSON 文件，保留原题序与选项顺序。管理员在试卷册选择「导入试卷」。文件名用作唯一标识，导入成功后原卷保留，改版另用新文件名，历史答卷仍对应原题。
 
-文件顶层为 `{"title":"试卷名称","questions":[...]}`。每题填写 `prompt` 和 `type`。选择题用 `choice`，提供字符串数组 `options`，多选另加 `"multiple":true`。判断题用 `boolean`，选项固定为「正确」「错误」。简答题用 `short`，填空题用 `fill`。顶层可填 `instructions` 保存整卷共用的前提。选择、判断、填空支持在保存按钮下方展开思考过程，选填内容随本题答案一并留档，批改人可查看。每文件最多 500 题，文件小于 1 MB。答卷按北京时间显示至分钟，同一分钟提交的多份答卷独立保存。批改时可标正确、待商榷或写批注，每次追加均保留。
+文件顶层为 `{"title":"试卷名称","questions":[...]}`。每题填写 `prompt` 和 `type`。选择题用 `choice`，提供字符串数组 `options`，多选另加 `"multiple":true`。判断题用 `boolean`，选项固定为「正确」「错误」。简答题用 `short`，填空题用 `fill`。顶层可填 `instructions` 保存整卷共用的前提。每种题型都可展开「写下思考过程（选填）」。点「留空并继续」会保存思考过程并跳到下一题，答卷中标为「已留空」，批改人可查看。每文件最多 500 题，文件小于 1 MB。答卷按北京时间显示至分钟，同一分钟提交的多份答卷独立保存。批改时可标正确、待商榷或写批注，每次追加均保留。
 
 背景取自 Charles Meryon 的公版铜版画《巴黎钟楼》，本地压缩为 WebP。[大都会艺术博物馆藏品](https://www.metmuseum.org/art/collection/search/371707) · [Micaela Dawn 的《血染钟楼》规则书插画](https://www.behance.net/gallery/82420927/Blood-on-the-Clocktower-Rulebook-Illustrations) · [暗流涌动主题参考](https://wiki.bloodontheclocktower.com/Trouble_Brewing)

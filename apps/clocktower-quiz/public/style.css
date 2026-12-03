@@ -78,6 +78,8 @@ fieldset {border:0;padding:0;margin:1.8rem 0;display:grid;gap:11px;min-width:0}
 .option:has(:checked) b {opacity:1;animation:stamp .18s ease-out}
 textarea,select {display:block;width:100%;background:#fffaf1;border:1px solid var(--line);border-radius:5px;padding:.7rem}
 textarea {min-height:130px;resize:vertical;margin:1.2rem 0}
+.answer-actions {display:flex;flex-wrap:wrap;gap:10px}
+#answer footer {flex-wrap:wrap}
 form footer {border-top:1px solid var(--line);padding-top:1.3rem}
 .finished {text-align:center;padding:3rem 0;animation:lift .35s ease-out}
 .archive-head {border-block:2px solid var(--ink);margin:1.5rem 0;padding:1.4rem 0;display:flow-root}

@@ -130,15 +130,18 @@ async function openRun(id) {
 function instructions(run, expanded = false) {
   return run.instructions ? `<details class="paper-notes" ${expanded ? 'open' : ''}><summary>试卷说明</summary><p>${esc(run.instructions)}</p></details>` : '';
 }
+function answeredCount(run) {
+  return run.answers.filter(value => value !== '').length;
+}
 function exercise(previous) {
   const r = current.run, i = r.answers.length, q = r.questions[i], total = r.questions.length;
   const form = q ? `<form id="answer"><p class="kind">${typeName(q)}</p><h1>${esc(q.prompt)}</h1>
     ${q.type === 'short' ? '<textarea name="words" aria-label="简答内容" placeholder="写下你的答案…" maxlength="8000" required></textarea>' :
     q.type === 'fill' ? '<label class="fill">填写答案<input name="words" maxlength="8000" required autocomplete="off"></label>' :
     `<fieldset aria-label="答案选项">${q.options.map((v,n) => `<label class="option"><input type="${q.multiple?'checkbox':'radio'}" name="option" value="${n}"><span class="letter">${String.fromCharCode(65+n)}</span><span>${esc(v)}</span><b aria-hidden="true">✓</b></label>`).join('')}</fieldset>`}
-    <footer><small>${i ? '前 '+i+' 题已保存' : '确认后保存本题'}</small><button class="primary" disabled>保存并继续 →</button></footer>
-    ${q.type === 'short' ? '' : '<details class="reasoning"><summary>写下思考过程（选填）</summary><textarea name="thought" maxlength="4000" aria-label="思考过程" placeholder="你是怎么判断的？"></textarea></details>'}</form>` :
-    `<div class="finished"><img src="./icon.svg" alt=""><h1>答完了，交卷吧。</h1><p>${total} 道答案已保存。交卷后，团友就可以为你批红。</p><button class="primary" data-submit>交卷留档 →</button></div>`;
+    <footer><small>${i ? '前 '+i+' 题已保存' : '确认后保存本题'}</small><div class="answer-actions"><button type="button" data-skip>留空并继续</button><button type="submit" class="primary" disabled>保存并继续 →</button></div></footer>
+    <details class="reasoning"><summary>写下思考过程（选填）</summary><textarea name="thought" maxlength="4000" aria-label="思考过程" placeholder="你是怎么判断的？"></textarea></details></form>` :
+    `<div class="finished"><img src="./icon.svg" alt=""><h1>可以交卷了。</h1><p>已作答 ${answeredCount(r)} 题，留空 ${total - answeredCount(r)} 题。交卷后，团友就可以为你批红。</p><button class="primary" data-submit>交卷留档 →</button></div>`;
   setStage(`<article class="exercise"><div class="exercise-top"><button class="subtle" data-back>← 试卷册</button><strong>${esc(r.title)}</strong></div>
     <div class="meter"><div class="track" role="progressbar" aria-label="答题进度" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${i}"><i style="--before:${(previous ?? i) / total};--after:${i / total}"></i></div><small>${i} / ${total}</small></div>
     ${instructions(r, i === 0)}
@@ -148,8 +151,8 @@ function answerValue(form) {
   const data = new FormData(form);
   return data.has('words') ? String(data.get('words')).trim() : data.getAll('option').map(Number);
 }
-async function saveAnswer(form) {
-  const answer = answerValue(form), r = current.run;
+async function saveAnswer(form, skip = false) {
+  const answer = skip ? '' : answerValue(form), r = current.run;
   const thought = form.elements.thought?.value.trim() || '';
   await api({}, {action:'answer',id:r.id,question:r.answers.length,answer,thought});
   if (thought) (r.thoughts ??= {})[r.answers.length] = thought;
@@ -167,7 +170,7 @@ function archive() {
   const reviewersNav = reviewers.map(v => `<button class="reviewer" data-reviewer="${esc(v.reviewer)}" aria-pressed="${selectedReviewer === v.reviewer}">${esc(v.nickname)} · ${v.done === r.questions.length ? '已批完' : '批改中'} ${v.done}/${r.questions.length}</button>`).join('');
   const items = r.questions.map((q,i) => {
     const a = r.answers[i];
-    const written = a === undefined ? '未作答' : typeof a === 'string' ? a : a.map(n => q.options[n]).join('、');
+    const written = a === undefined ? '未作答' : a === '' ? '已留空' : typeof a === 'string' ? a : a.map(n => q.options[n]).join('、');
     const notes = marks.filter(m => m.question === i).map(m => `<div class="ink"><strong>${verdicts[m.verdict]}</strong> ${esc(m.note)}<small>${time(m.written)}</small></div>`).join('');
     return `<section class="sheet-item"><p class="kind">${i+1} / ${typeName(q)}</p><h3>${esc(q.prompt)}</h3>
       ${!q.options.length ? '' : `<ol type="A" class="printed-options">${q.options.map(v=>`<li>${esc(v)}</li>`).join('')}</ol>`}
@@ -179,7 +182,7 @@ function archive() {
       <button class="primary">保存批注</button></form></details>`}</section>`;
   }).join('');
   setStage(`<article class="archive"><button class="subtle" data-back>← ${own?'我的答卷':'团友批改'}</button>
-    <div class="archive-head"><span class="stamp">已交卷</span><h1>${esc(archiveName(r))}</h1><p>作答 ${r.answers.length} / ${r.questions.length} 题</p></div>
+    <div class="archive-head"><span class="stamp">已交卷</span><h1>${esc(archiveName(r))}</h1><p>作答 ${answeredCount(r)} / ${r.questions.length} 题</p></div>
     ${instructions(r)}
     ${own ? `<section class="reviews"><h2>红笔批改</h2>${reviewersNav || '<p>还没有团友批改这份答卷。</p>'}</section>` : ''}
     ${items}</article>`);
@@ -200,7 +203,7 @@ async function saveMark(form) {
 }
 stage.addEventListener('input', e => {
   const form = e.target.closest('#answer');
-  if (form) form.querySelector('button').disabled = !answerValue(form).length;
+  if (form) form.querySelector('button[type="submit"]').disabled = !answerValue(form).length;
 });
 stage.addEventListener('change', e => {
   if (e.target.id !== 'import' || !e.target.files.length) return;
@@ -221,6 +224,7 @@ stage.addEventListener('submit', e => {
 });
 stage.addEventListener('click', e => {
   const b = e.target.closest('button');
+  if (b?.hasAttribute('data-skip')) return perform(() => saveAnswer(b.form,true));
   if (!b || b.closest('form')) return;
   perform(async () => {
     if (b.hasAttribute('data-retry')) return home();
