@@ -287,8 +287,8 @@ function render(scroll=false,settled) {
     models.value=providers.some(p=>p.id===chosenProvider && p.enabled) ? chosenProvider : 'deepseek';
     chosenProvider=models.value;models.onchange=()=>{chosenProvider=models.value};
     const modelRow=el('div',null,'model-row');modelRow.append(modelLabel,models);
-    const end=button('请 DeepSeek 写结局',()=>{
-      if(confirm('现在结束本局，由 DeepSeek 根据已有经历写结局？')) void play({finish:true});
+    const end=button('提前结束本局',()=>{
+      if(confirm(`现在结束本局，由「${models.selectedOptions[0].textContent}」写结局？`)) void play({finish:true});
     },'quiet');
     const actions=el('div',null,'story-actions');actions.append(submit,end);
     if (n && !game.turns[n-1].score && !game.turns[n-1].choices.length)
