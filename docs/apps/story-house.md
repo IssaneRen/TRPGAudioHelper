@@ -14,7 +14,7 @@
 
 例如给《末班渡轮早走了七分钟》调低猜答案的收益，可以直接在 `direction` 写：“玩家只说岸钟快了，尚未核对时间，本轮线索回收给 0 分。用对岸靠泊戳和实际航程算出离岸时间，并解释票面矛盾后，再按证据强度给 1～3 分。” 这是给模型的判分依据。需要每次都强制执行的数值限制，应写进网关判定函数。
 
-**编辑专属结局**。在对应剧本的 `goal.minimums` 填写维度 key 和达标下限，所有项目须同时达标。有搜索目标时再写 `goal.discovery.label`（玩家看到的任务）和 `rule`（模型如何根据本轮已经发生的事认定找到）。找到后跟随该局存档。带有 `goal` 的剧本从第 30 回合按专属目标收束，第 50 回合按实际进度结算。
+**编辑专属结局**。在对应剧本的 `goal.minimums` 填写维度 key 和达标下限，所有项目须同时达标。有搜索目标时再写 `goal.discovery.label`（玩家看到的任务）和 `rule`（模型如何根据本轮已经发生的事认定找到）。找到后跟随该局存档。带有 `goal` 的剧本从第 15 回合按专属目标收束，第 20 回合按实际进度结算。
 
 **编辑维度**。在 `stories.ts` 找到剧本，编辑 `dimensions` 数组。可设置 1～8 项，数组顺序就是展示顺序。下面是一套只有两项的渡轮剧评分。
 
@@ -29,7 +29,7 @@
 
 **编辑共用写作 skill**。修改网关的 `skills/story-fiction/SKILL.md` 正文并发布。普通回合、自由输入、重新生成与终章都在服务端加载这套规则。单本的人物写在 `cast`，真相和例外写在 `direction`。具体回放方法见[人物对白调研与验证](../reports/story-dialogue-2026-12-03.md)。中文调优主要参考两份 MIT 项目的固定版本：Oh Story 的 `story-deslop` 用于核对因果、安排详略和去套话，Chinese Novelist 的对白指南用于区分说话人的目的、口吻和潜台词。网关每次生成只加载本地改写的短指引。[Oh Story 去 AI 味](https://github.com/zenstory-ai/oh-story-claudecode/blob/7f2eb1c11d61bc23c2ded5d2ee6ebf00dccb2cdf/skills/story-deslop/SKILL.md) · [Chinese Novelist 对白指南](https://github.com/PenglongHuang/chinese-novelist-skill/blob/3357582d95de9614aace7e16bc732e0ce822bb6a/references/guides/dialogue-writing.md)
 
-**改全站提示词或完结目标**。在 `src/story/game.ts` 搜索“你是中文互动小说作者”改共用要求，搜索“普通回合必须返回”改普通回合评分说明，搜索“现在写终章”改结局要求。保留程序读取的 JSON 字段，`text` 排第一以支持流式阅读。成熟度分成目标推进、行动后果、线索回收，每项每轮加 0～3 分，总上限分别是 40、30、30。要改硬性目标，改 `addPoints`、`chapter` 和 `limit`：当前从第 30 回合起，成熟度合计达到 80 就收尾，第 50 回合兜底。调整这些数字时，同步更新父仓库 `apps/story-house/public/game.js` 的玩家规则文案及对应测试。[回合与结局源码](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/game.ts)
+**改全站提示词或完结目标**。在 `src/story/game.ts` 搜索“你是中文互动小说作者”改共用要求，搜索“普通回合必须返回”改普通回合评分说明，搜索“现在写终章”改结局要求。保留程序读取的 JSON 字段，`text` 排第一以支持流式阅读。成熟度分成目标推进、行动后果、线索回收，每项每轮加 0～3 分，总上限分别是 40、30、30。要改硬性目标，改 `addPoints`、`chapter` 和 `limit`：当前从第 15 回合起，成熟度合计达到 80 就收尾，第 20 回合兜底。最早判定回合由 `earliestEndingRound` 控制，网页从网关读取回合区间。旧局已满 20 回合且仍在进行时，下次行动写完结局，保留全部历史回合。[回合与结局源码](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/game.ts)
 
 **发布源码改动**。在网关仓库运行 `pnpm test` 和 `pnpm build`。测试通过后按网关发布流程上线，现有流程在普通提交推送至 `main` 时自动运行。若同时改了玩家页面，再单独构建发布父仓库的文游页面。上线后用登录账号开一局，核对剧本顺序、开场选项与一轮实际判分。[网关发布流程](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/.github/workflows/deploy.yml) · [网页应用维护](README.md)
 
