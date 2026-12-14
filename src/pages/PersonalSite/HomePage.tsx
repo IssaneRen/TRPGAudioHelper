@@ -54,20 +54,19 @@ function Welcome() {
       <div className="lake-intro">
         <Starlight />
         <h1 id="lake-title">
-          <span>你好，我是</span>
-          <strong>Lucius<svg viewBox="0 0 360 80" fill="none" aria-hidden="true">
-            <path d="M4 64Q78 41 209 39T335 24Q357 15 345 6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"/>
+          <strong>白羽朱樱<svg viewBox="0 0 360 80" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <path d="M4 64Q78 41 209 39T335 24Q357 15 345 6" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round"/>
             <path d="M283 23q1 17 14 18-13 1-14 18-1-17-14-18 13-1 14-18" fill="currentColor" />
           </svg></strong>
         </h1>
-        <p>跑团时，大家叫我白羽。<br/>平时写代码，也写故事、编曲。</p>
+        <p>跑团用的小工具，和一些故事。</p>
         <div className="lake-actions">
-          <Link to="/apps/" data-insight="tools">探索应用 <ArrowRight size={18}/></Link>
+          <Link to="/apps/" data-insight="tools">全部应用 <ArrowRight size={18}/></Link>
           <Link to="/trpg" data-insight="tool"><Dices size={21}/>去跑团</Link>
         </div>
       </div>
       <div className="lake-edge">
-        <a href="#discover"><ChevronDown size={19}/> 继续探索</a>
+        <a href="#discover"><ChevronDown size={19}/> 往下看</a>
         <a className="lake-caption" href="/apps/gallery/#dawn-lake" data-insight="cover" aria-label="在画廊查看《湖上初光》">
           <Picture size={16}/>湖上初光<ArrowUpRight size={15}/>
         </a>
@@ -106,7 +105,7 @@ function AppShelf() {
     </div>
     <div className="lake-roll">
       <button type="button" disabled={rolling} onClick={()=>setRolling(true)}>
-        <Dices size={21}/>{pick === -1 ? "掷骰子，帮我选" : "再掷一次"}
+        <Dices size={21}/>{pick === -1 ? "随便挑一个" : "换一个"}
       </button>
       <span aria-live="polite">{pick >= 0 && !rolling &&
         <a href={favorites[pick].href} data-insight="tool">打开{favorites[pick].name} <ArrowRight size={16}/></a>}
@@ -124,7 +123,7 @@ export default function HomePage() {
         <AppShelf />
         <section className="lake-studio" aria-labelledby="studio-heading">
           <div className="lake-heading">
-            <h2 id="studio-heading">创作手记</h2>
+            <h2 id="studio-heading">创作</h2>
             <Link to="/create" data-insight="studio">全部创作 <ArrowRight size={17}/></Link>
           </div>
           <div className="lake-works">
@@ -133,15 +132,15 @@ export default function HomePage() {
               <span>花甸余晖 <small>美学·画 <ArrowUpRight size={16}/></small></span>
             </a>
             <div className="lake-index">
-              <a href="/trpg/blog" data-insight="creation"><span>跑团故事与战报<small>跟着调查员，走一遍骰子选中的路。</small></span><ArrowUpRight /></a>
-              <a href="/apps/music-listen/" data-insight="creation"><span>听一首小曲<small>用四条音轨写成的循环旋律。</small></span><ArrowUpRight /></a>
-              <a href="/portfolio" data-insight="creation"><span>作品集<small>翻翻我公开的作品和创作记录。</small></span><Layers3 /></a>
+              <a href="/trpg/blog" data-insight="creation"><span>跑团故事与战报<small>每次开团的记录。</small></span><ArrowUpRight /></a>
+              <a href="/apps/music-listen/" data-insight="creation"><span>音乐<small>几段循环小曲。</small></span><ArrowUpRight /></a>
+              <a href="/portfolio" data-insight="creation"><span>作品集<small>公开的作品。</small></span><Layers3 /></a>
             </div>
           </div>
         </section>
         {account === null && <aside className="lake-join">
-          <div><h2>下次，接着玩。</h2><p>注册后可以保存文游进度，写下自己的模组手记。</p></div>
-          <Link data-insight="register" to="/account?mode=register">注册账号 <ArrowRight size={18}/></Link>
+          <div><h2>注册账号</h2><p>可以保存文游进度和模组手记。</p></div>
+          <Link data-insight="register" to="/account?mode=register">去注册 <ArrowRight size={18}/></Link>
         </aside>}
         <SocialLinks />
       </div>
