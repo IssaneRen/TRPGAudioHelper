@@ -88,7 +88,15 @@ function Studio({actor,docs,local}){
     window.addEventListener('beforeunload',warn)
     return ()=>window.removeEventListener('beforeunload',warn)
   },[dirty,busy])
-  useEffect(()=>{row.current?.scrollIntoView({block:'nearest'})},[i,sid])
+  useEffect(()=>{
+    // 只滚动段落列表，避免窄屏播放时把上方的预览区推离视口。
+    const item=row.current, list=item?.parentElement
+    if(!list) return
+    const {top,bottom}=item.getBoundingClientRect()
+    const bounds=list.getBoundingClientRect()
+    if(top<bounds.top) list.scrollTop+=top-bounds.top
+    else if(bottom>bounds.bottom) list.scrollTop+=bottom-bounds.bottom
+  },[i,sid])
   function select(id){
     script(id);index(0);panel('script')
   }
