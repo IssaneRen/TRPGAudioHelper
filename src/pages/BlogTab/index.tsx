@@ -22,11 +22,14 @@ import type { WikiEntryRecord, WikiIndexPayload } from "@/types/wiki";
 import { WikiContentRenderer } from "@/features/wiki/WikiContentRenderer";
 import { useAiSession } from "@/features/ai/use-ai-session";
 
+type CoverSize = { width: number; height: number };
+
 interface BlogPostMeta {
   id: string;
   title: string;
   file: string;
   cover?: string[];
+  coverSizes?: (CoverSize | null)[];
   tags: string[];
   players?: string[];
   renderMode?: "markdown" | "wiki";
@@ -314,7 +317,7 @@ export default function BlogTab() {
     >
       {/* Cover 滑动区域 */}
       {selectedPost.cover && selectedPost.cover.length > 0 && (
-        <CoverSlider covers={selectedPost.cover} />
+        <CoverSlider covers={selectedPost.cover} sizes={selectedPost.coverSizes} />
       )}
 
       {/* 标签 + 日期 */}
@@ -463,7 +466,7 @@ export default function BlogTab() {
               onClick={() => { listScroll.current = document.querySelector("main.app-scroll-area")?.scrollTop ?? 0; }}
               className="blog-card-link" aria-label={post.title}>
               {hasCover ? (
-                <ImageCard post={post} />
+                <ImageCard key={post.cover?.[0]} post={post} />
               ) : (
                 <TitleCard post={post} />
               )}
@@ -506,7 +509,7 @@ export default function BlogTab() {
 }
 
 /** 封面滑动组件 — 第一张保持原比例，后续 fitXY */
-function CoverSlider({ covers }: { covers: string[] }) {
+function CoverSlider({ covers, sizes }: { covers: string[]; sizes?: (CoverSize | null)[] }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -542,12 +545,12 @@ function CoverSlider({ covers }: { covers: string[] }) {
     };
   }, [updateIndex]);
 
-  if (covers.length === 1) return <img className="blog-cover-single" src={covers[0]} alt="封面" />;
+  if (covers.length === 1) return <img className="blog-cover-single" src={covers[0]} width={sizes?.[0]?.width} height={sizes?.[0]?.height} decoding="async" alt="封面" />;
 
   return (
     <div className="relative">
       <div ref={scrollRef} className="blog-slides">
-        {covers.map((src, i) => <img key={src + i} src={src} alt={`封面 ${i + 1}`} />)}
+        {covers.map((src, i) => <img key={src + i} src={src} width={sizes?.[i]?.width} height={sizes?.[i]?.height} decoding="async" loading={i === 0 ? "eager" : "lazy"} alt={`封面 ${i + 1}`} />)}
       </div>
       {/* 指示器 */}
       <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
@@ -569,17 +572,23 @@ function ImageCard({ post }: { post: BlogPostMeta }) {
   const [imgError, setImgError] = useState(false);
   const firstCover = post.cover![0];
 
-  if (imgError) return <TitleCard post={post} />;
+  // 由索引决定瀑布流卡片高度，下载、解码和鉴权失败均不改变列布局。
+  const size = post.coverSizes?.[0];
+  const ratio = size && size.width > 0 && size.height > 0 ? `${size.width} / ${size.height}` : "1 / 1";
 
   return (
-    <div className="group relative overflow-hidden rounded-xl border bg-card shadow-sm transition-shadow hover:shadow-lg min-h-[120px]">
-      <img
+    <div className="group relative w-full overflow-hidden rounded-xl border bg-gradient-to-br from-secondary via-card to-secondary shadow-sm transition-shadow hover:shadow-lg"
+      style={{ aspectRatio: ratio }}>
+      {!imgError && <img
         src={firstCover}
-        alt={post.title}
-        className="w-full h-auto block"
+        alt=""
+        width={size?.width}
+        height={size?.height}
+        className="absolute inset-0 w-full h-full object-cover"
         loading="lazy"
+        decoding="async"
         onError={() => setImgError(true)}
-      />
+      />}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent p-3 pt-8">
         <span className="block text-sm font-medium text-white leading-snug line-clamp-2" style={{ textShadow: "0 1px 4px rgba(0,0,0,0.8)" }}>
           {post.title}

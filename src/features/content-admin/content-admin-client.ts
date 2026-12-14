@@ -5,6 +5,7 @@ export interface BlogPostDocument {
   id: string;
   title: string;
   cover?: string[];
+  coverSizes?: ({ width: number; height: number } | null)[];
   tags: string[];
   players?: string[];
   renderMode: "markdown" | "wiki";

@@ -225,7 +225,8 @@ function ContentAdminWorkspace() {
         draft = { ...draft, id: autoId };
         toast.success(`已自动生成博客 id：${autoId}`);
       }
-      const saved = await saveBlogDocument(token, { ...draft, updatedAt: new Date().toISOString() });
+      const coverSizes = await Promise.all((draft.cover ?? []).map(measureExternalCover));
+      const saved = await saveBlogDocument(token, { ...draft, coverSizes, updatedAt: new Date().toISOString() });
       setBlogDraft(saved);
       await loadOverview();
       toast.success("博客已保存并立即生效。");
@@ -535,4 +536,19 @@ function ContentAdminWorkspace() {
       </div>
     </div>
   );
+}
+
+// 本站图片由网关直接读文件头，外链只在编辑器保存时测量。
+function measureExternalCover(src: string) {
+  if (!/^https?:\/\//i.test(src)) return null;
+  return new Promise<{ width: number; height: number } | null>(resolve => {
+    const image = new Image();
+    image.referrerPolicy = "no-referrer";
+    const timer = window.setTimeout(() => { image.removeAttribute("src"); resolve(null); }, 4000);
+    image.onload = image.onerror = () => {
+      window.clearTimeout(timer);
+      resolve(image.naturalWidth && image.naturalHeight ? { width: image.naturalWidth, height: image.naturalHeight } : null);
+    };
+    image.src = src;
+  });
 }
