@@ -1,3 +1,7 @@
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Link, useSearchParams } from "react-router";
+import { apps } from "./catalog";
+import styles from "./apps.module.css";
 import { SiteFrame } from "@/pages/PersonalSite/SiteFrame";
 import { useSiteAccount } from "@/features/account/SiteAccount";
 
@@ -43,13 +47,13 @@ const creation: Group[] = [
   ]],
 ];
 
-export default function AppsDirectory({ creative = false }: { creative?: boolean }) {
+function GroupedDirectory({creative}: {creative:boolean}) {
   const account = useSiteAccount();
   return <SiteFrame><main id="personal-main" tabIndex={-1} className="portal">
     <header className="portal-heading">
-      <small>{creative ? "02 / STUDIO" : "01 / TOOLS"}</small>
+      <Link to="/apps/" className={styles.backLink}><ArrowLeft size={16} /> 全部应用</Link>
       <h1>{creative ? "创作" : "工具"}</h1>
-      {account === null && <a data-insight="register" href={"/account?mode=register&next=" + (creative ? "/create" : "/apps/")}>注册账号，使用更多功能 ↗</a>}
+      {account === null && <a data-insight="register" href={"/account?mode=register&next=" + (creative ? "/create" : "/apps/%3Fview%3Dtools")}>注册账号，使用更多功能 ↗</a>}
     </header>
     <div className="portal-groups">{(creative ? creation : tools).map(([title,items]) =>
       <section key={title}><h2>{title}</h2>
@@ -61,4 +65,37 @@ export default function AppsDirectory({ creative = false }: { creative?: boolean
           </a>)}
       </section>)}</div>
     </main></SiteFrame>;
+}
+
+export default function AppsDirectory({ creative = false }: { creative?: boolean }) {
+  const account = useSiteAccount();
+  const [params] = useSearchParams();
+  const toolsOnly = params.get("view") === "tools";
+  if (creative || toolsOnly) return <GroupedDirectory creative={creative} />;
+  return (
+    <SiteFrame><main id="personal-main" tabIndex={-1} className={styles.directory}>
+        <div className={styles.intro}>
+          <h1>应用</h1>
+          <Link to="/apps/?view=tools" className={styles.groupLink} data-insight="tools">按工具分类 <ArrowRight size={16} /></Link>
+        </div>
+
+        <section aria-label="所有应用">
+          <ul className={styles.appList} role="list">
+            {apps.filter(app => app.id !== "video-studio" || account).map((app) => (
+              <li key={app.id}>
+                <a className={styles.appRow} href={app.href} data-insight="tool" aria-labelledby={`${app.id}-name ${app.id}-open`} aria-describedby={`${app.id}-summary`}>
+                  {app.icon ? <img className={styles.appIcon} src={app.icon} width={74} height={74} alt="" />
+                    : <span aria-hidden="true" className={`${styles.appIcon} ${styles.fuIcon}`}>团</span>}
+                  <div>
+                    <h3 className={styles.appName} id={`${app.id}-name`}>{app.name}</h3>
+                    <p className={styles.appSummary} id={`${app.id}-summary`}>{app.summary}</p>
+                  </div>
+                  <span className={styles.open} id={`${app.id}-open`}>打开</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+    </main></SiteFrame>
+  );
 }

@@ -28,19 +28,7 @@
 .personal-skip { position: fixed; top: -100px; left: 20px; padding: 10px 16px; background: white; z-index: 100; }
 .personal-skip:focus { top: 12px; }
 .personal-footer { padding: 25px 0; border-top: 1px solid var(--personal-line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px; font-size: 11px; color: var(--personal-muted); }
-.folio, .portal { --rust: #994522; --fir: #203f3b; color: var(--fir); }
-.folio-cover { display: grid; grid-template-columns: 4fr 6fr; gap: 6%; align-items: center; padding: 52px 0 42px; }
-.folio-intro small, .portal-heading small { color: var(--rust); letter-spacing: .17em; font-size: 12px; font-weight: 600; }
-.folio-intro h1 { font: 400 clamp(78px,9vw,119px)/1.1 Georgia,serif; letter-spacing: -.065em; margin: 10px 0 18px; }
-.folio-intro h1 span { color: var(--rust); }
-.folio-intro p { max-width: 23em; font-size: 16px; line-height: 2; color: #46574f; }
-.folio-actions, .folio-join, .folio-links { display:flex; align-items:center; gap: 28px; flex-wrap:wrap; }
-.folio-actions { margin-top: 28px; }
-.folio-actions a:first-child, .folio-join a:first-of-type { background: var(--fir); color: white; padding: 10px 21px; border-radius: 3px; }
-.folio-actions a:first-child:hover, .folio-join a:first-of-type:hover { background: var(--rust); }
-.folio-print img { width: 100%; height:auto; aspect-ratio: 1.65; object-fit:cover; }
-.folio-print span { display:flex; justify-content:space-between; font: 14px/1.5 "Songti SC",serif; padding-top:10px; letter-spacing:.12em; }
-.folio-print i { font: 12px/1.5 sans-serif; color:var(--personal-muted); }
+.portal { --rust: #994522; --fir: #203f3b; color: var(--fir); }
 .portal { padding: 46px 0 68px; }
 .portal-heading { display:grid; grid-template-columns:1fr auto; align-items: center; margin-bottom:36px; }
 .portal-heading small { grid-column:1/-1; }
@@ -55,24 +43,16 @@
 .portal-row span { color:var(--rust); font-size:14px; flex:none; }
 .portal-row p { color:#5c675f; font-size:14px; }
 .portal-row:hover strong, .portal-groups h2 a:hover { color:var(--rust); text-decoration:underline; text-underline-offset:5px; }
-.folio-join { border-block:1px solid var(--personal-line); margin-top:36px; padding:24px 0; }
-.folio-join p { margin-right:auto; font-size:18px; }
-.folio-join small { font-size:14px; color:#5c675f; }
-.folio-links { font-size:14px; padding:34px 0; align-items:flex-start; }
-.folio-links summary { cursor:pointer; }
-.folio-links img { margin-top:12px; }
 @media (max-width: 760px) {
   .personal-shell { padding:0 20px; }
   .personal-header { padding:16px 0; gap:10px; flex-wrap:wrap; }
   .personal-header nav { gap:clamp(8px,3vw,24px); font-size:14px; }
   .personal-brand { font-size:22px; }
-  .folio-cover, .portal-groups { grid-template-columns:1fr; gap:28px; }
-  .folio-cover { padding:32px 0 26px; }
-  .folio-intro h1 { margin:4px 0 10px; }
-  .folio-intro p { font-size:15px; }
-  .folio-actions { margin-top:20px; }
+  .portal-groups { grid-template-columns:1fr; gap:28px; }
   .portal { padding:28px 0; }
   .portal-heading { margin-bottom:20px; }
   .portal-groups h2 { font-size:22px; }
-  .folio-join { gap:16px; margin-top:10px; }
+}
+@media (max-width: 380px) {
+  .personal-site:not(.lakeside) .personal-header nav { width:100%; justify-content:space-between; }
 }
