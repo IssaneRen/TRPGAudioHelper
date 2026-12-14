@@ -20,7 +20,7 @@ export function withNewId({lock,...script}, id) {
   if (original) result.scoreId = original.id
   if (lock?.settings.format === 'kline') {
     const {music,bpm} = lock.settings
-    result.score = {music,bpm}
+    result.score = {...script.score,music,bpm}
   }
   return result
 }

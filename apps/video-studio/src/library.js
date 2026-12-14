@@ -94,6 +94,7 @@ export function validate(c) {
     }
     if(s.scoreId!==undefined) check(!map && typeof s.scoreId==='string' && originalTrack(s),'脚本原配乐')
     if(s.score!==undefined) check(!map && music(s.score?.music) && between(s.score.bpm,30,300),'脚本配乐和节奏')
+    if(s.score?.skipBeats!==undefined) check(between(s.score.skipBeats,0,1e15),'配乐跳过拍数')
     check(duration(playbackConfig(c,s),s)<=600,'《'+s.name+'》时长，单个视频最长 10 分钟')
   }
 }

@@ -52,7 +52,12 @@ export function Settings({c,edit,notify,script,playback,original,setScore}) {
             <span className="grow"/>
             {script.score&&!script.lock&&<button onClick={()=>setScore(undefined)}>{original?'恢复原配乐':'恢复配置默认'}</button>}
           </div>
-          <MusicFields value={playback} notify={notify} edit={patch=>setScore({music:playback.music,bpm:playback.bpm,...patch})}/>
+          <MusicFields value={playback} notify={notify} edit={patch=>setScore({
+            ...(patch.music===undefined?script.score:{}),music:playback.music,bpm:playback.bpm,...patch
+          })}/>
+          {tracks.some(t=>t.id===playback.music&&t.bpm)&&<label>配乐开头跳过拍数
+            <NumberBox min={0} value={script.score?.skipBeats??0} onChange={skipBeats=>setScore({music:playback.music,bpm:playback.bpm,skipBeats})}/>
+          </label>}
           {!script.lock&&<small>选曲和调速只影响当前脚本。</small>}
         </fieldset>
         <details><summary>配置默认配乐</summary>
