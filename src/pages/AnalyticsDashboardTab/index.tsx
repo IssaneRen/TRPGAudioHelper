@@ -1,3 +1,4 @@
+import Visits from "./Visits";
 import { useEffect, useMemo, useState } from "react";
 import AuditLog from "./AuditLog";
 import { Activity, BarChart3, Eye, MousePointerClick, RefreshCw, Users } from "lucide-react";
@@ -197,6 +198,7 @@ export default function AnalyticsDashboardTab() {
         </div>
       </section>
 
+      <Visits refresh={summary} />
       <AuditLog />
 
       <details className="space-y-4">

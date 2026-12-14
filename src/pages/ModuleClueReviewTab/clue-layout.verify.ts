@@ -9,11 +9,11 @@ import {
 } from "./clue-layout";
 
 const fixture: ModuleClueReviewData = {
-  module: { id: "naimen-prologue", name: "奈面序章" },
+  module: { id: "test-prologue", name: "测试序章" },
   clues: [
     {
       id: "arrival",
-      title: "抵达奈面町",
+      title: "抵达小镇",
       summary: "起点",
       detail: "抵达记录",
       tags: ["序章"],
@@ -139,53 +139,8 @@ assert.deepEqual(
   "详情页需要展示当前可见后续线索和推导原因",
 );
 
-const naimenModule = JSON.parse(
-  readFileSync("trpg-ai-gateway/data/module-clues/naimen-prologue/clues.json", "utf-8"),
-) as { moduleId: string; moduleName: string; clues: ModuleClueReviewData["clues"] };
-const naimenClueIds = new Set(naimenModule.clues.map((clue) => clue.id));
-assert.equal(naimenModule.moduleId, "naimen-prologue");
-assert.equal(naimenModule.clues.filter((clue) => clue.isInitial).length, 1);
-assert.ok(naimenClueIds.has("larkin-recruitment"), "奈面序章应以拉金招募作为入口线索");
-assert.ok(!naimenClueIds.has("station-clock"), "奈面序章不应保留车站占位线索");
-assert.ok(naimenModule.clues.length >= 12 && naimenModule.clues.length <= 18, "奈面序章线索应压缩为 12-18 个复合节点");
-for (const expectedClueId of [
-  "lima-suspicion",
-  "elias-warning",
-  "museum-seal-evidence",
-  "mendoza-kharisiri",
-  "puno-naira-lead",
-  "highland-ruins",
-  "seal-choice",
-]) {
-  assert.ok(naimenClueIds.has(expectedClueId), `奈面序章缺少复合线索 ${expectedClueId}`);
-}
-for (const clue of naimenModule.clues) {
-  assert.ok(!clue.title.includes("奈亚拉托提普碎片"), "PL 复盘标题不应过早剧透拉金体内真相");
-  for (const targetId of clue.reveals) {
-    assert.ok(naimenClueIds.has(targetId), `${clue.id} reveals missing clue ${targetId}`);
-    assert.ok(
-      clue.revealReasons?.[targetId],
-      `${clue.id} -> ${targetId} should record a reveal reason`,
-    );
-  }
-}
-const naimenDepthLayout = buildClueReviewLayout({
-  module: { id: naimenModule.moduleId, name: naimenModule.moduleName },
-  clues: naimenModule.clues,
-  edges: naimenModule.clues.flatMap((clue) =>
-    clue.reveals.map((targetId) => ({
-      id: `${clue.id}->${targetId}`,
-      source: clue.id,
-      target: targetId,
-      reason: clue.revealReasons?.[targetId],
-    })),
-  ),
-  tags: [],
-});
-assert.ok(
-  Math.max(...naimenDepthLayout.columns.map((column) => column.index)) <= 4,
-  "奈面序章主图应控制在入口、利马、证据、遗迹、后续伏笔五列以内",
-);
+// A public fixture must not depend on the private module archive.
+assert.ok(buildClueReviewLayout(fixture).columns.length <= fixture.clues.length);
 
 const moduleClueReviewSource = readFileSync("src/pages/ModuleClueReviewTab/index.tsx", "utf-8");
 const selectClueBody = moduleClueReviewSource.match(/const selectClue = \(clue: ModuleClueReviewClue\) => \{[\s\S]*?\n  \};/)?.[0] ?? "";

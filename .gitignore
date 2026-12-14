@@ -51,3 +51,12 @@ trpg-ai-gateway/
 
 # ZCode agent workspace artifacts
 .zcode/
+
+# Local content, review material and private imports
+/public/wiki/
+/public/blog/
+/reports/
+/artifacts/
+/knowledge/
+/scripts/seed-coc-sheets.ts
+/docs/dev-log.md

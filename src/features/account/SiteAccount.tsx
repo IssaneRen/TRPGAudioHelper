@@ -1,3 +1,4 @@
+import { selectWikiAccount } from "@/features/wiki/wiki-entry-cache";
 import {
   createContext,
   useContext,
@@ -12,7 +13,7 @@ import {
   clearStoredAiToken,
   storeAiToken,
 } from "@/features/ai/ai-gateway-client";
-import { identifyAnalyticsSession } from "@/features/analytics/analytics-client";
+import { trackAnalyticsEvent, identifyAnalyticsSession } from "@/features/analytics/analytics-client";
 import { SiteFrame } from "@/pages/PersonalSite/SiteFrame";
 import { ArrowRight, ArrowUpRight, ChevronLeft } from "lucide-react";
 import { AvatarPicker } from "./AvatarPicker";
@@ -67,12 +68,14 @@ export function SiteAccounts({ children }: { children: ReactNode }) {
       try {
         const next = await api<User>("me");
         if (!controller.signal.aborted && ticket === version) {
+          selectWikiAccount(next.id);
           set(next);
           if (localStorage.getItem("ai-session-token") !== "site-session")
             storeAiToken("site-session");
         }
       } catch (error) {
         if (!controller.signal.aborted && ticket === version) {
+          selectWikiAccount();
           set(null);
           if (
             (error as { status?: number }).status === 401 &&
@@ -137,7 +140,9 @@ export function AccountGuard({ admin = false }: { admin?: boolean }) {
 export function AccountLink() {
   const user = useContext(AccountContext);
   const location = useLocation();
-  if (location.pathname === "/" || location.pathname.startsWith("/account"))
+  if (user?.role === "admin" && /^\/(workbench|work\/analytics|admin|account\/users|trpg\/tools\/dashboard)(\/|$)/.test(location.pathname))
+    return <Link className="site-account-link" to="/work/">← 私人工作</Link>;
+  if (/^\/(?:account|work|apps|create)?\/?$/.test(location.pathname))
     return null;
   return (
     <Link className="site-account-link" to="/account">
@@ -160,7 +165,8 @@ function encodeAvatar(canvas: HTMLCanvasElement) {
 export function AccountPage() {
   const user = useContext(AccountContext);
   const managing = useLocation().pathname === "/account/users";
-  const [mode, setMode] = useState("login"),
+  const initial = new URLSearchParams(useLocation().search).get("mode");
+  const [mode, setMode] = useState(initial === "register" || initial === "setup" ? initial : "login"),
     [note, setNote] = useState(""),
     [busy, setBusy] = useState(false),
     [users, setUsers] = useState<User[]>([]);
@@ -190,22 +196,23 @@ export function AccountPage() {
     setBusy(true);
     setNote("");
     try {
-      if (action === "register") {
-        setNote("暂未开发，请联系管理人员。");
+      if (action === "register" && val("password") !== val("confirm")) {
+        setNote("两次输入的密码不一致");
         return;
       }
-      if (action === "login" || action === "setup") {
+      if (action === "login" || action === "setup" || action === "register") {
         await api(
           action,
           "POST",
-          { id: val("id"), password: val("password") },
+          { id: val("id"), nickname: val("nickname"), password: val("password") },
           action === "setup" ? val("keeper") : undefined,
         );
         storeAiToken("site-session");
+        if (action === "register") trackAnalyticsEvent({ eventName: "click_registered" });
         const next = location.search.startsWith("?next=/weekly/")
           ? location.search.slice(6)
           : new URLSearchParams(location.search).get("next") ||
-            location.pathname;
+            (action === "register" ? "/apps/" : location.pathname);
         const target = new URL(next, location.origin);
         location.assign(
           target.origin === location.origin ? target.href : "/account",
@@ -294,17 +301,8 @@ export function AccountPage() {
     ["我的文游记录", "/apps/story-house/records.html"],
     ["AI 对话", "/trpg/tools/ai-chat"],
     ["战报", "/trpg/blog"],
-    ...(user?.role === "admin"
-      ? [
-          ["周报", "/weekly/"],
-          ["私人书库", "/apps/xinzhi-reader/"],
-          ["工作台", "/workbench"],
-          ["战报授权与内容管理", "/admin/content"],
-          ["账号管理", "/account/users"],
-          ["全部文游记录", "/apps/story-house/records.html?scope=all"],
-          ["日志管理", "/trpg/tools/dashboard#logs"],
-        ]
-      : []),
+    ["视频·创作", "/apps/video-studio/"],
+    ...(user?.role === "admin" ? [["私人工作", "/work/"]] : []),
   ];
   return (
     <SiteFrame>
@@ -317,7 +315,7 @@ export function AccountPage() {
               <h1 id="account-title">{titles[mode]}</h1>
               <p>
                 {mode === "register"
-                  ? "目前由管理员创建本站账号。"
+                  ? "创建普通账号，保存文游进度、记录模组手记，也可以在本机制作视频。"
                   : mode === "setup"
                     ? "首次使用时，凭原 KP 凭据为管理员 kp 设置密码。"
                     : "登录后可继续 AI 对话，阅读已授权的战报。"}
@@ -329,7 +327,13 @@ export function AccountPage() {
               onSubmit={(e) => submit(e, mode)}
             >
               {mode === "register" ? (
-                field("email", "邮箱", "email", "email")
+                <>
+                  {field("id", "账号 ID", "text", "username")}
+                  <small>3 至 32 位，以英文字母开头，可含数字、下划线和短横线。账号创建后无法更改。</small>
+                  {field("nickname", "昵称", "text", "nickname")}
+                  {field("password", "密码（至少 8 位）", "password", "new-password")}
+                  {field("confirm", "确认密码", "password", "new-password")}
+                </>
               ) : (
                 <>
                   {mode === "setup"
@@ -345,7 +349,7 @@ export function AccountPage() {
               )}
               {primary(
                 mode === "register"
-                  ? "发送验证码"
+                  ? "注册并登录"
                   : mode === "setup"
                     ? "创建管理员"
                     : "登录",
@@ -360,9 +364,7 @@ export function AccountPage() {
                     >
                       注册账号
                     </button>
-                    <button type="button" onClick={() => changeMode("setup")}>
-                      初始化管理员
-                    </button>
+
                   </>
                 ) : (
                   <button type="button" onClick={() => changeMode("login")}>
@@ -492,7 +494,7 @@ export function AccountPage() {
                   <AvatarPicker key={avatarVersion} current={user.avatar} dirty={avatarDirty} canvas={avatarCanvas} disabled={busy} />
                   {field(
                     "password",
-                    "新密码（选填）",
+                    "新密码（选填，至少 8 位）",
                     "password",
                     "new-password",
                     "",

@@ -36,10 +36,11 @@ interface TrackEventOptions {
 }
 
 function canTrack() {
-  // 私人知识库页跳过站内访问统计，包括停留在该页面时触发的身份事件。
+
   return typeof window !== "undefined"
     && navigator.doNotTrack !== "1"
-    && !/^\/workbench\/knowledge(?:\/|$)/.test(window.location.pathname);
+    && /^\/(?:$|apps\/?$|create\/?$|account\/?$|portfolio(?:\/|$)|trpg(?:\/|$))/.test(window.location.pathname)
+    && !window.location.pathname.startsWith("/trpg/tools/dashboard");
 }
 
 function randomId(prefix: string) {
@@ -79,13 +80,11 @@ async function postAnalyticsEvent(options: TrackEventOptions) {
         eventTime: new Date().toISOString(),
         anonymousId: getAnonymousId(),
         sessionId: getSessionId(),
-        pagePath: `${window.location.pathname}${window.location.search}`,
-        pageUrl: window.location.href,
-        pageTitle: document.title,
-        referrer: document.referrer || undefined,
+        pagePath: window.location.pathname.replace(/^(\/trpg\/blog|\/trpg\/tools\/world-wiki(?:\/modules)?|\/portfolio)\/.+$/, "$1"),
         properties: options.properties,
       }),
       keepalive: true,
+      referrerPolicy: "no-referrer",
     });
   } catch {
     // Analytics must never interrupt the user-facing app.
@@ -115,14 +114,7 @@ export function identifyAnalyticsSession(session: AiSession | null) {
   const key = `${session.playerId || "keeper"}:${session.displayName}:${session.isKeeper}`;
   if (key === lastIdentifiedKey) return;
   lastIdentifiedKey = key;
-  trackAnalyticsEvent({
-    eventName: "identify",
-    properties: {
-      playerId: session.playerId,
-      displayName: session.displayName,
-      isKeeper: session.isKeeper,
-    },
-  });
+  trackAnalyticsEvent({ eventName: "identify" });
 }
 
 export async function fetchAnalyticsSummary(token: string): Promise<AnalyticsSummary> {

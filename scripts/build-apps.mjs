@@ -5,7 +5,7 @@
 //
 // 子应用保留各自的 npm 锁文件与工具链，不进入 pnpm workspace；
 // 新增子应用只需在 apps/ 放一个带 package.json + 构建 script 的目录。
-import { cpSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, writeFileSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
@@ -29,6 +29,7 @@ if (!apps.length) {
   process.exit(0)
 }
 
+cpSync(path.join(repoRoot, 'scripts/app-usage.js'), path.join(rootDist, 'assets/app-usage.js'))
 for (const name of apps) {
   const appDir = path.join(appsDir, name)
   console.log(`[build-apps] === ${name} ===`)
@@ -39,6 +40,14 @@ for (const name of apps) {
     throw new Error(`[build-apps] ${name} 构建产物缺少 index.html`)
   }
   cpSync(appDist, path.join(rootDist, 'apps', name), { recursive: true })
+  const output = path.join(rootDist, 'apps', name)
+  for (const file of ['index.html', 'records.html', 'studio/index.html']) {
+    const html = path.join(output, file)
+    if (!existsSync(html)) continue
+    const original = readFileSync(html, 'utf8')
+    if (!original.includes('<title>')) throw new Error('Missing title in ' + html)
+    writeFileSync(html, original.replace('<title>', '<script defer src="/assets/app-usage.js"></script><title>'))
+  }
   console.log(`[build-apps] ${name} -> dist/apps/${name}/`)
 }
 

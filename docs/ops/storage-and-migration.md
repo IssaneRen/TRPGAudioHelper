@@ -10,7 +10,7 @@
 | 账号、共享书评、文章评测、跑团与带团记录、TRPG 设定共写桌 | 账号管理、阅读·书、阅读·分析、模组手记、写作·笔 | `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`。共写正文、地图和团后草稿在 `fu_tables`，逐集快照在 `fu_archives`，成员权限在 `fu_members`，随账号库一并备份。跑过和带过分别保存。 |
 | 服务器书库、工作台、曲库 | 阅读·书、工作台、音乐应用 | `/var/www/trpg-ai-gateway/shared/workbench/` 下的 `reader-books/`、`workbench.v1.enc.json`、`music/`。工作台恢复时要配套原网关环境密钥。私有书库审核见[书库维护说明](../apps/xinzhi-reader.md)。 |
 | 世界观、NPC、对话记忆、线索授权、统计 | 各应用管理功能、网关 | `/var/www/trpg-ai-gateway/shared/` 下的 `knowledge/`、`knowledge-backups/`、`npcs/`、`chat-memory/`、`module-clue-visibility/`、`analytics/`。历史目录 `/var/lib/trpg-ai-gateway/` 存在时也备份。 |
-| 阅读·分析文章目录、模组线索原文 | 独立仓库 trpg-ai-gateway | 线上在 `/var/www/trpg-ai-gateway/current/data/reading/`、`data/module-clues/`。文章反馈在账号库。远端内嵌文章、图片依赖原站。 |
+| 阅读·分析文章目录、模组线索原文、文游剧本与旧账号凭据 | 仅在网关服务器维护，发布时继承，迁移时随当前版本备份 | 线上在 `/var/www/trpg-ai-gateway/current/data/reading/`、`data/module-clues/`、`data/story/catalog.json`、`data/auth/`。文章反馈在账号库。远端内嵌文章、图片依赖原站。 |
 | 主站、应用代码、写作教程、静态资源 | 主仓 `src/`、`apps/`；通过 Git 发布 | `/var/www/trpg-helper/current`、`/var/www/trpg-ai-gateway/current` 均指向各自 `releases/`。备份保留当前链接和实际版本目录，包含发布目录中的运行数据、依赖和凭据配置。 |
 | 站点运行设置、路由、证书 | 服务器配置 | `/var/www/trpg-helper-config/`、`/home/ubuntu/trpg-ai-gateway.env`、`/etc/trpg-ai/`、`/etc/nginx/`、`/etc/letsencrypt/`。Nginx 的 `snippets/trpg-content-active.conf` 当前指向运行时内容。默认静态目录为 `/var/www/html/`。 |
 | AI 工作台 | KP 登录 → `/agent/` | `/var/lib/issane-agent/accounts.v1.json` 保存供应商凭据、预算和聚合用量，同目录的 `conversations.sqlite` 保存对话。目录由 systemd 管理。备份须保密。代码与运行环境位于 `/opt/issane-agent/`，入口与部署见 [AI 工作台](dsh-workbench.md)。 |
@@ -58,7 +58,7 @@ shasum -a 256 -c "$archive.sha256"
 
 ### 管理员日志
 
-Gateway 在 `shared/analytics/audit.sqlite` 保存访问事件、AI 请求及模型调用元数据。同一账号的同一局剧本共享会话，重开后另记。管理员从账号中心的「日志管理」查看按天统计，点击柱子后可分页查看当日明细或整局文游记录；时间以北京时间显示。首次启用导入仍保留的 `events.jsonl` 事件，旧客户端时间单独标记。历史文游存档没有请求时间和 IP。整站备份在线快照包含审计库，换机时与账号库一并恢复。
+Gateway 在 `shared/analytics/audit.sqlite` 保存访问事件、AI 请求及模型调用元数据。同一账号的同一局剧本共享会话，重开后另记。管理员从账号中心的「私人工作 → 访问与操作统计」查看按天统计，点击柱子后可分页查看当日明细或整局文游记录；时间以北京时间显示。首次启用导入仍保留的 `events.jsonl` 事件，旧客户端时间单独标记。历史文游存档没有请求时间和 IP。整站备份在线快照包含审计库，换机时与账号库一并恢复。
 
 ### 血染·多邻国
 

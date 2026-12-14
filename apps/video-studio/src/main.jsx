@@ -207,7 +207,7 @@ function Studio({actor,docs,local}){
         <button className="name" onClick={()=>show('library')}><FolderOpen/>{c.name||'未命名配置'}{dirty?' *':''} ▾</button></>}
       <span className="grow"/>
       <button onClick={()=>show('env')} className="devices"><i className={env?.installed?'on':''}/>{renderStatus}</button>
-      {c&&<><button disabled={!!busy} onClick={()=>save().catch(alertError)}><Save/>本机保存</button>
+      {c&&<><button data-usage="save" disabled={!!busy} onClick={()=>save().catch(alertError)}><Save/>本机保存</button>
         {admin&&<button disabled={!!busy} onClick={()=>publish()}><CloudUpload/>更新内置</button>}
         <button className="primary" onClick={()=>show('render')}><Film/>生成视频</button></>}
       {!c&&<small>{actor.name} · {admin?'KP':'本机创作'}</small>}
@@ -311,7 +311,7 @@ function Studio({actor,docs,local}){
             </div>
             {tracks.find(t=>t.credit&&(effective.music===t.id||effective.music==='tier'&&effective.tiers.some(x=>x.music===t.id)))?.credit&&
               <p>{tracks.find(t=>t.credit).credit}</p>}
-            {!busy&&<button className="primary" disabled={!env?.installed||!env.supported} onClick={generate}>开始渲染并下载 MP4</button>}
+            {!busy&&<button className="primary" disabled={!env?.installed||!env.supported} data-usage="render" onClick={generate}>开始渲染并下载 MP4</button>}
           </>}
           {busy&&<div className="row">{busy}{controller.current&&<><progress max="1" value={progress}/>{Math.round(progress*100)}% <button onClick={()=>controller.current.abort()}>取消</button></>}</div>}
         </>}

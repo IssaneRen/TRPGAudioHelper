@@ -10,7 +10,7 @@ import { AnalyticsRouteTracker } from "@/features/analytics/AnalyticsRouteTracke
 
 const HomePage = lazy(() => import("@/pages/PersonalSite/HomePage"));
 const AppsDirectory = lazy(() => import("@/pages/AppsDirectory"));
-const PersonalProfile = lazy(() => import("@/pages/PersonalSite/PersonalProfile"));
+const WorkHome = lazy(() => import("@/pages/PersonalSite/WorkHome"));
 const ProfileTab = lazy(() => import("@/pages/ProfileTab"));
 const ToolboxTab = lazy(() => import("@/pages/ToolboxTab"));
 const WorldWikiTab = lazy(() => import("@/pages/WorldWikiTab"));
@@ -63,7 +63,12 @@ export default function App() {
           <Route element={<AccountGuard admin/>}><Route path="account/users" element={<AccountPage />} /></Route>
           <Route index element={<HomePage />} />
           <Route path="apps" element={<AppsDirectory />} />
-          <Route path="profile" element={<PersonalProfile />} />
+          <Route path="create" element={<AppsDirectory creative />} />
+          <Route path="profile" element={<Navigate replace to="/" />} />
+          <Route element={<AccountGuard admin />}>
+            <Route path="work" element={<WorkHome />} />
+            <Route path="work/analytics" element={<main className="mx-auto max-w-6xl p-4 md:p-8"><AnalyticsDashboardTab /></main>} />
+          </Route>
           <Route element={<AccountGuard admin/>}><Route path="admin/content" element={<ContentAdminTab />} />
           <Route path="workbench" element={<WorkbenchTab />} />
           <Route path="workbench/knowledge" element={<KnowledgeTab />} />
@@ -84,7 +89,7 @@ export default function App() {
               <Route path="soundboard" element={<SoundboardTab />} />
               <Route path="module-clue" element={<ModuleClueReviewTab />} />
               <Route element={<AccountGuard/>}><Route path="ai-chat" element={<AiChatTab />} /><Route path="module-diary" element={<ModuleDiary />} /></Route>
-              <Route element={<AccountGuard admin/>}><Route path="dashboard" element={<AnalyticsDashboardTab />} /></Route>
+              <Route element={<AccountGuard admin/>}><Route path="dashboard" element={<Navigate replace to="/work/analytics" />} /></Route>
             </Route>
             <Route path="blog" element={<BlogTab />} />
             <Route path="blog/:postId" element={<BlogTab />} />

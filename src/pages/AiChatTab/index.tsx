@@ -14,34 +14,8 @@ import {
 } from "@/features/ai/ai-gateway-client";
 import { useAiSession } from "@/features/ai/use-ai-session";
 
-const PLAYER_PC_PROFILES: Record<string, { displayName: string; avatarUrl?: string }> = {
-  "pl.ddd": {
-    displayName: "达米安",
-    avatarUrl: "/wiki/characters/char.damien-dufresne.jpg",
-  },
-  "pl.leina": {
-    displayName: "塞巴斯",
-    avatarUrl: "/wiki/characters/char.sebas-dufresne.jpg",
-  },
-  "pl.paojiang": {
-    displayName: "布莱尔",
-  },
-  "pl.shitoubing": {
-    displayName: "劳伦斯",
-  },
-  "pl.zote": {
-    displayName: "哈兹雷德",
-  },
-  "pl.lemon": {
-    displayName: "靛蓝",
-  },
-};
-
-function resolvePlayerPcProfile(playerId?: string, fallbackName?: string) {
-  if (playerId && PLAYER_PC_PROFILES[playerId]) return PLAYER_PC_PROFILES[playerId];
-  return {
-    displayName: fallbackName || "调查员",
-  };
+function resolvePlayerPcProfile(_playerId?: string, fallbackName?: string): {displayName: string; avatarUrl?: string} {
+  return { displayName: fallbackName || "调查员" };
 }
 
 export default function AiChatTab() {
@@ -318,7 +292,7 @@ export default function AiChatTab() {
         ) : null}
       </section>
 
-      <form onSubmit={handleSubmit} className="shrink-0 border-t border-border/70 bg-card p-3 sm:p-4">
+      <form data-insight="chat" onSubmit={handleSubmit} className="shrink-0 border-t border-border/70 bg-card p-3 sm:p-4">
         <div className="flex gap-2">
           <Textarea
             ref={inputRef}

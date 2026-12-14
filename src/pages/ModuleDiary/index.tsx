@@ -41,7 +41,7 @@ function RecordForm({module,rows,owner,nickname,role,update}:{module:WikiModule;
     catch(e){say((e as Error).message)}finally{setBusy(false)}
   }
   return <>
-      <form onSubmit={e=>{e.preventDefault();void save()}}><label>评分 <select value={stars??""} onChange={e=>rate(e.target.value?Number(e.target.value):null)}><option value="">暂不评分</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{"★".repeat(n)}　{n} 星</option>)}</select></label>
+      <form data-insight="diary" onSubmit={e=>{e.preventDefault();void save()}}><label>评分 <select value={stars??""} onChange={e=>rate(e.target.value?Number(e.target.value):null)}><option value="">暂不评分</option>{[1,2,3,4,5].map(n=><option key={n} value={n}>{"★".repeat(n)}　{n} 星</option>)}</select></label>
       <textarea aria-label="我的短评" placeholder="留下无剧透短评（选填）" value={review} maxLength={2000} onChange={e=>write(e.target.value)}/>
       <div className="diary-actions"><button className="diary-solid" disabled={busy}>{mine?"保存修改":"标记"+roleNames[role]}</button><button type="button" disabled={busy} onClick={()=>void share()}>下载分享图</button>{mine&&<button type="button" disabled={busy} onClick={()=>void save(true)}>移除记录</button>}</div></form>
       <p role="status">{message}</p></>;

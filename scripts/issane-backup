@@ -123,6 +123,10 @@ def create():
         target = active.resolve(strict=True)
         if target.parent != service / "releases":
             raise RuntimeError(f"Unexpected active release: {active}")
+        if service.name == "trpg-ai-gateway":
+            for item in ("story/catalog.json", "reading/articles.json", "module-clues", "auth"):
+                if not (target / "data" / item).exists():
+                    raise RuntimeError("Missing gateway runtime data: " + item)
         paths.extend([active, target])
         versions[str(active)] = str(target)
     with tempfile.TemporaryDirectory(dir=DESTINATION, prefix=".stage-") as tmp:
