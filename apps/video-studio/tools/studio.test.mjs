@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {duration,locate,tier} from '../src/timing.js'
-import {validate,reconcile,blank,digest,copyScript} from '../src/library.js'
+import {originalTrack,playbackConfig,withNewId} from '../src/score.js'
+import {createHash} from 'node:crypto'
+import {validate,reconcile,blank,digest,copyScript,settings} from '../src/library.js'
 
 const s={id:'one',name:'故事',opening:100,geo:'custom',segments:[blank(false),blank(false)],introBeats:2,outroBeats:1}
 const c={format:'kline',name:'配置',id:'kline',music:'silent',bpm:120,tiers:[],scripts:[s],header:'行情',footer:''}
@@ -35,4 +37,48 @@ test('New locks replace stale rows while preserving unrelated edits as copies',a
   assert.equal(copyScript(config.scripts[0]).lock,undefined)
   assert.notEqual(await digest(c,s),await digest({...c,bpm:110},s))
   assert.notEqual(await digest(c,s),await digest(c,{...s,name:'改稿'}))
+})
+
+
+test('K-line selects the original cue and tempo without editing shared defaults',async()=>{
+  const config={...c,music:'audrey',bpm:128}
+  for(const [id,bpm] of [['klein',105],['carter',105],['san',92],['audrey',128]]){
+    const script={...s,id}
+    const active=playbackConfig(config,script)
+    assert.equal(active.music,id)
+    assert.equal(active.bpm,bpm)
+    assert.equal(duration(active,script),11*60/bpm)
+    assert.equal(config.music,'audrey')
+    assert.equal(config.bpm,128)
+    const expected=createHash('sha256').update(JSON.stringify({settings:{...settings(config),music:id,bpm},script})).digest('hex')
+    assert.equal(await digest(config,script),expected)
+    assert.equal(playbackConfig(c,copyScript(script)).music,id)
+    assert.equal(playbackConfig(c,withNewId(script,'imported')).bpm,bpm)
+  }
+  const map={...config,format:'map',music:'tier'}
+  assert.equal(playbackConfig(map,{...s,id:'klein'}),map)
+  assert.equal(playbackConfig(config,s),config)
+})
+
+test('Manual track and tempo belong to one script, including copies, imports, resets and old locks',async()=>{
+  const original={...s,id:'klein'}
+  const tuned={...original,score:{music:'san',bpm:112}}
+  const restored=JSON.parse(JSON.stringify({...c,scripts:[tuned,{...s,id:'carter'}]}))
+  validate(restored)
+  assert.equal(playbackConfig(restored,restored.scripts[0]).bpm,112)
+  assert.equal(playbackConfig(restored,restored.scripts[1]).music,'carter')
+  assert.notEqual(await digest(c,original),await digest(c,tuned))
+  const copy=copyScript(tuned)
+  assert.equal(playbackConfig(c,copy).music,'san')
+  assert.equal(originalTrack(copy).id,'klein')
+  assert.equal(playbackConfig(c,{...copy,score:undefined}).bpm,105)
+  const locked={...original,lock:{settings:{...settings(c),music:'carter',bpm:126}}}
+  assert.equal(playbackConfig(c,locked).bpm,126)
+  assert.equal(playbackConfig(c,copyScript(locked)).music,'carter')
+  for(const score of [{music:'tier',bpm:40},{music:'silent',bpm:301},null,{music:'data:text/plain,abc',bpm:60}]){
+    assert.throws(()=>validate({...c,scripts:[{...original,score}]}))
+  }
+  assert.throws(()=>validate({...c,scripts:[{...s,scoreId:'unknown'}]}))
+  const long={...s,segments:Array(10).fill({...blank(false),beats:100}),score:{music:'klein',bpm:90}}
+  assert.throws(()=>validate({...c,scripts:[long]}),/10 分钟/)
 })

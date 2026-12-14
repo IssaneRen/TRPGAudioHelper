@@ -33,14 +33,33 @@ function Music({id,edit,graded,notify}) {
     {tracks.filter(t=>graded||t.id!=='tier').map(t=><option key={t.id} value={t.id}>{t.label}</option>)}
   </select><FileButton accept="audio/*" notify={notify} read={async f=>edit(await fileData(f,'audio'))}>选曲</FileButton></div>
 }
-export function Settings({c,edit,notify}) {
+function MusicFields({value,edit,map,notify}) {
+  return <>
+    <div>背景音乐<Music id={value.music} edit={music=>edit({music,bpm:tracks.find(t=>t.id===music)?.bpm??value.bpm})} graded={map} notify={notify}/></div>
+    <label>节奏频率 · BPM<NumberBox min={30} max={300} value={value.bpm} onChange={bpm=>edit({bpm})}/></label>
+  </>
+}
+
+export function Settings({c,edit,notify,script,playback,original,setScore}) {
   const map=c.format==='map'
   function patch(i,data){edit({tiers:c.tiers.map((t,j)=>j===i?{...t,...data}:t)})}
   return <>
     <section className="fields">
       <label>配置名称<input value={c.name} maxLength={120} onChange={e=>edit({name:e.target.value})}/></label>
-      <div>背景音乐<Music id={c.music} edit={music=>edit({music,bpm:tracks.find(t=>t.id===music)?.bpm??c.bpm})} graded={map} notify={notify}/></div>
-      <label>节奏频率 · BPM<NumberBox min={30} max={300} value={c.bpm} onChange={bpm=>edit({bpm})}/></label>
+      {map?<MusicFields value={c} edit={edit} map notify={notify}/>:<>
+        <fieldset className="fields score" disabled={!!script.lock}>
+          <div className="row"><strong>{script.lock?'锁版配乐':script.score?'本脚本自选':original?'自动匹配原配乐':'使用配置默认'}</strong>
+            <span className="grow"/>
+            {script.score&&!script.lock&&<button onClick={()=>setScore(undefined)}>{original?'恢复原配乐':'恢复配置默认'}</button>}
+          </div>
+          <MusicFields value={playback} notify={notify} edit={patch=>setScore({music:playback.music,bpm:playback.bpm,...patch})}/>
+          {!script.lock&&<small>选曲和调速只影响当前脚本。</small>}
+        </fieldset>
+        <details><summary>配置默认配乐</summary>
+          <p>新脚本和没有原配乐的脚本沿用这里的设置。</p>
+          <div className="fields"><MusicFields value={c} edit={edit} notify={notify}/></div>
+        </details>
+      </>}
       <label>顶部文案<input value={c.header} maxLength={200} onChange={e=>edit({header:e.target.value})}/></label>
       <label>底部文案<textarea value={c.footer} maxLength={400} rows="2" onChange={e=>edit({footer:e.target.value})}/></label>
     </section>

@@ -1,4 +1,5 @@
 import {duration} from './timing.js'
+import {originalTrack,playbackConfig,withNewId} from './score.js'
 
 export const endpoint = '/site-api/api/video-studio'
 export async function api(actor, body) {
@@ -32,7 +33,7 @@ export function cache(user, value) {
   })
 }
 export const fresh = ()=>crypto.randomUUID()
-export const copyScript = ({lock,...script})=>({...script,id:fresh(),name:script.name+' · 副本'})
+export const copyScript = script=>({...withNewId(script,fresh()),name:script.name+' · 副本'})
 export const blank = (map)=>({title:'新段落',text:'',source:'',value:map?0:100,beats:map?16:4,x:500,y:500,shapes:[],effect:'none'})
 export const settings = ({scripts,...rest})=>rest
 export const stamp = seconds => [Math.floor(seconds/60),Math.floor(seconds%60)].map(n=>String(n).padStart(2,'0')).join(':')
@@ -40,7 +41,7 @@ export async function sha(bytes) {
   return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')
 }
 export function digest(config,script) {
-  return sha(new TextEncoder().encode(JSON.stringify({settings:settings(config),script})))
+  return sha(new TextEncoder().encode(JSON.stringify({settings:settings(playbackConfig(config,script)),script})))
 }
 export function download(blob,name) {
   const a=document.createElement('a')
@@ -91,7 +92,9 @@ export function validate(c) {
     for(const card of ['intro','outro']){
       check(between(s[card+'Beats']??0,0,128)&&text(s[card+'Text']??'',4000),'片头和片尾')
     }
-    check(duration(c,s)<=600,'《'+s.name+'》时长，单个视频最长 10 分钟')
+    if(s.scoreId!==undefined) check(!map && typeof s.scoreId==='string' && originalTrack(s),'脚本原配乐')
+    if(s.score!==undefined) check(!map && music(s.score?.music) && between(s.score.bpm,30,300),'脚本配乐和节奏')
+    check(duration(playbackConfig(c,s),s)<=600,'《'+s.name+'》时长，单个视频最长 10 分钟')
   }
 }
 // Only server records confer a lock. Never silently overwrite a locked row with an older draft.

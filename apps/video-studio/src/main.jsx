@@ -1,9 +1,10 @@
-import React,{useState,useRef,useEffect} from 'react'
+import React,{useState,useRef,useEffect,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ArrowLeft,ArrowUpRight,Clapperboard,Save,CloudUpload,Download,Copy,LockKeyhole,Settings2,ListVideo,Plus,Film,RotateCcw,X,Cpu,FolderOpen,Trash2,GripVertical} from 'lucide-react'
-import {cache,api,validate,settings,sha,digest,download,sendFile,copyScript,blank,fresh,reconcile,stamp} from './library'
+import {cache,api,validate,sha,digest,download,sendFile,copyScript,blank,fresh,reconcile,stamp} from './library'
 import {duration,tier} from './timing'
 import {tracks} from './audio'
+import {originalTrack,playbackConfig,withNewId} from './score'
 import {Frame,Player} from './Player'
 import {FileButton,Settings,Segment} from './Controls'
 import {detect,install,render} from './renderer'
@@ -54,7 +55,8 @@ function Studio({actor,docs,local}){
   const mine=id=>drafts.docs.find(d=>d.config.id===id)
   const items=[...remote,...drafts.docs.filter(d=>!server(d.config.id))]
   const s=c?.scripts.find(s=>s.id===sid),locked=s?.lock
-  const effective=locked?.settings||c
+  const effective=useMemo(()=>playbackConfig(c,s),[c,s])
+  const trackLabel=tracks.find(t=>t.id===effective?.music)?.label??'本机音频'
   const map=c?.format==='map'
   const dirty=c!==base?.config && !!c && JSON.stringify(c)!==JSON.stringify(base.config)
   const freshRender=receipt?.config===c&&receipt?.script===s&&!!s
@@ -151,12 +153,12 @@ function Studio({actor,docs,local}){
   }
   function newScript(){addScript({id:fresh(),name:'未命名脚本',geo:'custom',opening:map?0:100,segments:[blank(map)]})}
   function cloneConfig(){
-    const config={...c,id:fresh(),name:c.name+' · 副本',scripts:c.scripts.map(({lock,...x})=>({...x,id:fresh()}))}
+    const config={...c,id:fresh(),name:c.name+' · 副本',scripts:c.scripts.map(x=>withNewId(x,fresh()))}
     set(config);select(config.scripts[0].id);setBase({revision:0,config:null});show('')
   }
   function restore(){
     const doc=primary(c.format)
-    if(confirm('用服务器默认参数替换当前配置的音乐、文案和档位？脚本保留。')){
+    if(confirm(map?'用服务器默认参数替换当前配置的音乐、文案和档位？脚本保留。':'恢复默认文案和配置音乐？每份脚本单独设置的配乐和节奏会保留。')){
       set({...doc.config,id:c.id,scripts:c.scripts})
       show('')
     }
@@ -167,7 +169,7 @@ function Studio({actor,docs,local}){
     if(data.format&&data.format!==c.format)throw Error('视频形式不匹配')
     if(!whole){
       const {lock,format,...body}=data
-      const next={...body,id:fresh()}
+      const next=withNewId(body,fresh())
       validate({...c,scripts:[next]})
       addScript(next);show('');return
     }
@@ -189,7 +191,7 @@ function Studio({actor,docs,local}){
       signal.throwIfAborted()
       const videoHash=await sha(await blob.arrayBuffer())
       signal.throwIfAborted()
-      const info={videoHash,digest:await digest(effective,s)}
+      const info={videoHash,digest:await digest(c,s)}
       if(admin&&!locked){
         try{localStorage.setItem('video-render:'+actor.id+':'+c.id+':'+s.id,JSON.stringify(info))}
         catch{/* This session can still lock the version. */}
@@ -217,7 +219,7 @@ function Studio({actor,docs,local}){
       <h1>选择视频形式</h1>
       <div className="covers">{Object.entries(formats).map(([f,title],j)=>{
         const config=primary(f).config,script=config.scripts[0]
-        const look=script.lock?.settings||config
+        const look=playbackConfig(config,script)
         return <button className="cover" key={f} onClick={()=>enter(f)}>
           <div><span>0{j+1}　/　{config.scripts.length} 份内置脚本</span><h2>{title} <ArrowUpRight/></h2>
           <p>{j?'沿着地图逐区推进，用分值切换图标、配乐和特效。':'将人生事件画成涨跌曲线，让每个转折落在节拍上。'}</p></div>
@@ -252,7 +254,7 @@ function Studio({actor,docs,local}){
         })}</div>
       </aside>
       <section className="stage">
-        <div className="row bar"><small>{formats[c.format]}　/　{effective.bpm} BPM</small><span className="grow"/>
+        <div className="row bar"><small aria-live="polite">{map?formats.map:trackLabel}　/　{effective.bpm} BPM</small><span className="grow"/>
           {locked?<strong>已锁版 · {locked.at.slice(0,10)}</strong>:<>
             {freshRender&&receipt.blob&&<button onClick={()=>download(receipt.blob,s.name+'.mp4')}><Download/>成片</button>}
             {admin&&<button title="生成当前版本后可锁版" disabled={!freshRender||!!busy} onClick={()=>publish(true)}><LockKeyhole/>锁版</button>}
@@ -270,8 +272,8 @@ function Studio({actor,docs,local}){
         {tab==='config'?<>
           <div className="row"><button onClick={()=>show('library')}><FolderOpen/>管理配置</button><button onClick={restore}><RotateCcw/>恢复默认</button></div>
           {locked&&<p>本页修改仅影响未锁版脚本。</p>}
-          {['audrey','klein','carter','san'].includes(s.id)&&<button className="match" onClick={()=>edit({music:s.id,bpm:tracks.find(t=>t.id===s.id).bpm})}>采用当前脚本原配乐和节奏</button>}
-          <Settings c={c} edit={edit} notify={notify}/>
+          <Settings c={c} edit={edit} notify={notify} script={s} playback={effective}
+            original={originalTrack(s)} setScore={score=>change({score})}/>
         </>:<Segment key={sid+'-'+i} {...{c:effective,s,i,change,patch,notify,move,insert,remove}}/>}
         </div>
       </aside>
@@ -296,7 +298,7 @@ function Studio({actor,docs,local}){
           <button onClick={restore}><RotateCcw/>恢复默认</button></div>
         </>:modal==='script'?<>
           <p>导入单份 JSON 作为新脚本，保留原件。锁版状态不会随文件导入。</p>
-          <div className="row"><button onClick={()=>sendFile({...s,format:c.format})}><Download/>导出当前脚本</button>
+          <div className="row"><button onClick={()=>sendFile({...withNewId(s,s.id),format:c.format})}><Download/>导出当前脚本</button>
           <FileButton notify={notify} read={f=>imported(f,false)}>导入脚本</FileButton></div>
         </>:<>
           <p><Cpu/> {env?.message||'正在读取本机能力…'}</p>
@@ -305,6 +307,7 @@ function Studio({actor,docs,local}){
             <button className={env?.installed?'':'primary'} disabled={!!busy||!env?.supported} onClick={()=>check(true)}>{env?.installed?'修复安装':'一键安装'}</button></div>
           {modal==='render'&&<>
             <h3>{s.name}　·　{stamp(duration(effective,s))}</h3>
+            {!map&&<p>{trackLabel}　·　{effective.bpm} BPM</p>}
             <div className="split">
               <select aria-label="画幅" value={size} disabled={!!busy} onChange={e=>resize(+e.target.value)}>{[540,720,1080].map(n=><option key={n} value={n}>{n} × {n}</option>)}</select>
               <select aria-label="帧率" value={fps} disabled={!!busy} onChange={e=>rate(+e.target.value)}>{[24,30,60].map(n=><option key={n} value={n}>{n} FPS</option>)}</select>

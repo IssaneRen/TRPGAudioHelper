@@ -41,7 +41,7 @@ export function Player({config,script,index,choose,notify,busy}) {
   },[index])
   useEffect(()=>{
     play(false)
-    const sec=start(index)+Math.min(.7,script.segments[index].beats*30/config.bpm)
+    const sec=config.format==='kline'&&index===0?0:start(index)+Math.min(.7,script.segments[index].beats*30/config.bpm)
     current.current=sec
     setTime(sec)
   },[config,script,busy])
