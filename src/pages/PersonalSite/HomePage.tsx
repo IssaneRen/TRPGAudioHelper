@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { usePublicPortfolio } from "@/features/workbench/use-public-portfolio";
 import { useSiteAccount } from "@/features/account/SiteAccount";
 import { Link } from "react-router";
-import { ArrowRight, ArrowUpRight, ChevronDown, Dices, Image as Picture, Layers3 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Dices, BookOpen, Image as Picture, Music2 } from "lucide-react";
 import { apps } from "../AppsDirectory/catalog";
 import { SiteFrame } from "./SiteFrame";
 import "./lakeside.css";
@@ -67,9 +68,6 @@ function Welcome() {
       </div>
       <div className="lake-edge">
         <a href="#discover"><ChevronDown size={19}/> 往下看</a>
-        <a className="lake-caption" href="/apps/gallery/#dawn-lake" data-insight="cover" aria-label="在画廊查看《湖上初光》">
-          <Picture size={16}/>湖上初光<ArrowUpRight size={15}/>
-        </a>
       </div>
     </div>
   </section>;
@@ -116,6 +114,7 @@ function AppShelf() {
 
 export default function HomePage() {
   const account = useSiteAccount();
+  const hasPortfolio = usePublicPortfolio();
   return <SiteFrame>
     <main id="personal-main" tabIndex={-1}>
       <Welcome />
@@ -127,16 +126,11 @@ export default function HomePage() {
             <Link to="/create" data-insight="studio">全部创作 <ArrowRight size={17}/></Link>
           </div>
           <div className="lake-works">
-            <a className="lake-feature" href="/apps/gallery/#alpine-meadow" data-insight="creation">
-              <img src="/apps/gallery/media/alpine-meadow.webp" width="1536" height="1024" loading="lazy" alt="银发旅人坐在山间花甸望向镜头"/>
-              <span>花甸余晖 <small>美学·画 <ArrowUpRight size={16}/></small></span>
-            </a>
-            <div className="lake-index">
-              <a href="/trpg/blog" data-insight="creation"><span>跑团故事与战报<small>每次开团的记录。</small></span><ArrowUpRight /></a>
-              <a href="/apps/music-listen/" data-insight="creation"><span>音乐<small>几段循环小曲。</small></span><ArrowUpRight /></a>
-              <a href="/portfolio" data-insight="creation"><span>作品集<small>公开的作品。</small></span><Layers3 /></a>
-            </div>
+            <a href="/trpg/blog" data-insight="creation"><BookOpen /><span>跑团故事与战报<small>每次开团的记录。</small></span><ArrowUpRight /></a>
+            <a href="/apps/music-listen/" data-insight="creation"><Music2 /><span>音乐<small>几段循环小曲。</small></span><ArrowUpRight /></a>
+            <a href="/apps/gallery/" data-insight="creation"><Picture /><span>美学·画<small>摄影和插画。</small></span><ArrowUpRight /></a>
           </div>
+          {hasPortfolio && <Link className="lake-articles" to="/portfolio" data-insight="creation">文章作品集 <ArrowRight size={17}/></Link>}
         </section>
         {account === null && <aside className="lake-join">
           <div><h2>注册账号</h2><p>可以保存文游进度和模组手记。</p></div>

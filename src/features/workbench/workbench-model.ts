@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Learning, Plan, Work, WorkbenchData, WorkKind } from "./workbench-client";
 
+export const visibilityLabels: Record<Work["status"], string> = { draft: "私密草稿", unlisted: "仅链接可见", published: "已公开" };
 export const workKinds: Array<[WorkKind, string]> = [["ai-comic", "AI 漫剧"], ["trpg-log", "跑团 Log"], ["ai-image", "AI 生图"], ["ai-novel", "AI 小说"], ["novel", "自写小说"], ["html", "HTML 作品"]];
 export const kindLabel = (kind: WorkKind) => workKinds.find(([id]) => id === kind)?.[1] ?? kind;
 export const planLabels = { todo: "待开始", doing: "进行中", done: "已完成" };
@@ -35,7 +36,7 @@ const title = z.string().max(200);
 const longText = z.string().max(100_000);
 const planSchema = z.object({ id, title, detail: longText, dueDate: z.string().max(40), status: z.enum(["todo", "doing", "done"]) });
 const learningSchema = z.object({ id, title, vendor: z.string().max(100), model: z.string().max(100), work: z.string().max(100), workflow: longText, notes: longText, status: z.enum(["planned", "learning", "learned"]) });
-const workSchema = z.object({ id, title, kind: z.enum(["ai-comic", "trpg-log", "ai-image", "ai-novel", "novel", "html"]), summary: z.string().max(2000), body: z.string().max(500_000), coverUrl: z.string().max(2000), status: z.enum(["draft", "published"]), updatedAt: z.string().max(50) });
+const workSchema = z.object({ id, title, kind: z.enum(["ai-comic", "trpg-log", "ai-image", "ai-novel", "novel", "html"]), summary: z.string().max(2000), body: z.string().max(500_000), coverUrl: z.string().max(2000), status: z.enum(["draft", "unlisted", "published"]), updatedAt: z.string().max(50) });
 const backupSchema = z.object({ version: z.literal(1), plans: z.array(planSchema).max(1000), learning: z.array(learningSchema).max(1000), works: z.array(workSchema).max(1000) });
 
 export function parseBackup(value: unknown): WorkbenchData {

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { apps } from "./catalog";
 import styles from "./apps.module.css";
 import { SiteFrame } from "@/pages/PersonalSite/SiteFrame";
+import { usePublicPortfolio } from "@/features/workbench/use-public-portfolio";
 import { useSiteAccount } from "@/features/account/SiteAccount";
 
 type Entry = [label: string, summary: string, path: string, access?: "login" | "member"];
@@ -41,7 +42,7 @@ const creation: Group[] = [
   ]],
   ["浏览作品", [
     ["美学·画", "浏览摄影与 AI 影像。", "/apps/gallery/"],
-    ["作品集", "阅读已经公开的作品与创作记录。", "/portfolio"],
+    ["文章作品集", "文章与创作记录。", "/portfolio"],
     ["跑团故事与战报", "回看跑团实录，阅读文章与招募帖。", "/trpg/blog"],
     ["听音乐", "收听公开曲目。", "/apps/music-listen/"],
   ]],
@@ -49,6 +50,7 @@ const creation: Group[] = [
 
 function GroupedDirectory({creative}: {creative:boolean}) {
   const account = useSiteAccount();
+  const hasPortfolio = usePublicPortfolio(creative);
   return <SiteFrame><main id="personal-main" tabIndex={-1} className="portal">
     <header className="portal-heading">
       <Link to="/apps/" className={styles.backLink}><ArrowLeft size={16} /> 全部应用</Link>
@@ -57,7 +59,7 @@ function GroupedDirectory({creative}: {creative:boolean}) {
     </header>
     <div className="portal-groups">{(creative ? creation : tools).map(([title,items]) =>
       <section key={title}><h2>{title}</h2>
-        {items.filter(item => item[3] !== "member" || account).map(([name,desc,path,access]) =>
+        {items.filter(item => (item[3] !== "member" || account) && (item[2] !== "/portfolio" || hasPortfolio)).map(([name,desc,path,access]) =>
           <a className="portal-row" key={path} data-insight={creative ? "creation" : "tool"}
             href={!account && access ? "/account?next=" + encodeURIComponent(path) : path}>
             <div><strong>{name}</strong><p>{desc}</p></div>

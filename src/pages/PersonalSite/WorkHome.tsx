@@ -2,7 +2,7 @@ import { SiteFrame } from "./SiteFrame";
 
 const groups = [
   ["日常工作", [
-    ["周报", "/weekly/"], ["工作台 · 计划与笔记", "/workbench"],
+    ["周报", "/weekly/"], ["工作文档 · 链接分享", "/workbench?section=works&filter=unlisted"], ["工作台 · 计划与笔记", "/workbench"],
     ["世界观知识库", "/workbench/knowledge"], ["智能工作台", "/agent/"],
     ["私人书库", "/apps/xinzhi-reader/"],
   ]],

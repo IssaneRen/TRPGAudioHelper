@@ -48,11 +48,19 @@ function PortfolioView({ workId }: { workId?: string }) {
     else readPortfolio().then((items) => { if (active) setList(items); }).catch(() => { if (active) setError("作品列表暂时不可用。"); });
     return () => { active = false; };
   }, [workId]);
+  useEffect(() => {
+    if (work?.status !== "unlisted") return;
+    const robots = document.createElement("meta");
+    robots.name = "robots";
+    robots.content = "noindex, nofollow";
+    document.head.append(robots);
+    return () => robots.remove();
+  }, [work]);
   const plainHtml = work?.kind === "html" ? readPlainHtml(work.body) : null;
   const framedWork = work?.kind === "html" && plainHtml === null ? work : null;
   return (
     <main className={framedWork ? "portfolio-reader portfolio-reader--frame" : "portfolio-reader"}>
-      <PortfolioBar detail={Boolean(workId)} />
+      <PortfolioBar detail={Boolean(workId)} shared={work?.status === "unlisted"} />
       {framedWork ? (
         <iframe title={framedWork.title} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={themedHtml(framedWork.body)} />
       ) : (
@@ -91,11 +99,11 @@ function PortfolioView({ workId }: { workId?: string }) {
   );
 }
 
-function PortfolioBar({ detail }: { detail: boolean }) {
+function PortfolioBar({ detail, shared }: { detail: boolean; shared: boolean }) {
   const { theme, setTheme } = useTheme();
   return (
     <header className="portfolio-reader-bar">
-      <Link className="portfolio-reader-back" to={detail ? "/portfolio" : "/"}><span aria-hidden="true">←</span> {detail ? "作品集" : "首页"}</Link>
+      {shared ? <span className="portfolio-kind">链接分享</span> : <Link className="portfolio-reader-back" to={detail ? "/portfolio" : "/"}><span aria-hidden="true">←</span> {detail ? "作品集" : "首页"}</Link>}
       <div className="portfolio-reader-theme" role="group" aria-label="阅读主题">
         {readingThemes.map(([value, label]) => (
           <button type="button" key={value} aria-pressed={theme === value} onClick={() => setTheme(value)}>{label}</button>

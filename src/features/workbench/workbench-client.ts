@@ -3,7 +3,7 @@ import { loadAiGatewayUrl } from "@/features/ai/ai-gateway-client";
 export type WorkKind = "ai-comic" | "trpg-log" | "ai-image" | "ai-novel" | "novel" | "html";
 export interface Plan { id: string; title: string; detail: string; dueDate: string; status: "todo" | "doing" | "done"; }
 export interface Learning { id: string; title: string; vendor: string; model: string; work: string; workflow: string; notes: string; status: "planned" | "learning" | "learned"; }
-export interface Work { id: string; title: string; kind: WorkKind; summary: string; body: string; coverUrl: string; status: "draft" | "published"; updatedAt: string; }
+export interface Work { id: string; title: string; kind: WorkKind; summary: string; body: string; coverUrl: string; status: "draft" | "unlisted" | "published"; updatedAt: string; }
 export interface WorkbenchData { version: 1; plans: Plan[]; learning: Learning[]; works: Work[]; }
 // 公共作品集同时展示工作台作品与知识库发布的模组、设定。列表只取卡片所需字段。
 export type PublishedWork = Omit<Work, "kind"> & { kind: WorkKind | "module" | "setting" };

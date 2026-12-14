@@ -33,6 +33,8 @@ for (const template of workflowTemplates) {
   assert.ok(work.body.length > 0);
   const value = { version: 1, plans: first.plans, learning: [first.learning], works: [work] };
   assert.deepEqual(parseBackup(JSON.parse(JSON.stringify(value))), value);
+  const shared = { ...value, works: [{ ...work, status: "unlisted" }] };
+  assert.deepEqual(parseBackup(shared), shared);
 }
 assert.throws(() => parseBackup({ version: 1, plans: [{}], learning: [], works: [] }));
 assert.throws(() => parseBackup({ version: 1, plans: [plan("same", ""), plan("same", "")], learning: [], works: [] }));

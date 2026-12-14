@@ -69,11 +69,9 @@
 .lake-edge { position:absolute; bottom:5%; left:0; right:0; justify-content:space-between; font-size:13px; }
 .lake-edge a { display:flex; align-items:center; gap:8px; min-height:44px; }
 .lake-edge a:first-child { padding-left:2%; letter-spacing:.11em; }
-.lake-caption { padding:0 17px; border-radius:28px; background:#ffffffcd; backdrop-filter:blur(12px); }
-.lake-caption:hover { background:white; }
-.lake-heading, .lake-join, .lake-feature span, .lake-index a { justify-content:space-between; gap:20px; }
+.lake-heading, .lake-join { justify-content:space-between; gap:20px; }
 .lake-heading h2,.lake-join h2 { font:600 clamp(26px,2.6vw,38px)/1.45 var(--lake-serif); letter-spacing:.02em; }
-.lake-heading a,.lake-roll :is(a,button),.lake-feature small { display:inline-flex; align-items:center; gap:8px; font-size:15px; min-height:44px; }
+.lake-heading a,.lake-roll :is(a,button),.lake-articles { display:inline-flex; align-items:center; gap:8px; font-size:15px; min-height:44px; }
 .lake-heading a:hover,.folio-links a:hover { text-decoration:underline; text-underline-offset:6px; }
 .lake-shelf { padding:72px 0; }
 .lake-icons { display:grid; grid-template-columns:repeat(6,1fr); gap:26px 12px; margin:46px 0 24px; }
@@ -86,18 +84,14 @@
 .lake-roll button:hover { background:#dce9fb; }
 .lake-roll span:empty { display:none; }
 .lake-studio { border-top:1px solid var(--personal-line); padding:62px 0; }
-.lake-works { margin-top:36px; display:grid; grid-template-columns:1.28fr 1fr; gap:7%; }
-.lake-feature img { border-radius:18px; width:100%; aspect-ratio:1.8; object-fit:cover; object-position:50% 15%; transition:filter .3s; }
-.lake-feature:hover img { filter:brightness(1.06); }
-.lake-feature span,.lake-index a { display:flex; align-items:center; font:600 21px/1.5 var(--lake-serif); }
-.lake-feature span { padding-top:8px; }
-.lake-works small { color:var(--personal-muted); font:400 15px/1.7 "PingFang SC",sans-serif; }
-.lake-index { display:grid; }
-.lake-index a { padding:18px 0; border-bottom:1px solid var(--personal-line); }
-.lake-index a:first-child { padding-top:0; }
-.lake-index small { display:block; margin-top:6px; }
-.lake-index svg { flex:none; transition:transform .2s; }
-.lake-index a:hover svg { transform:translate(3px,-3px); }
+.lake-works { margin-top:22px; display:grid; grid-template-columns:repeat(3,1fr); gap:5%; }
+.lake-works a { display:flex; align-items:center; gap:14px; padding:20px 0; border-bottom:1px solid var(--personal-line); font:600 20px/1.5 var(--lake-serif); }
+.lake-works small { display:block; margin-top:4px; color:var(--personal-muted); font:400 15px/1.7 "PingFang SC",sans-serif; }
+.lake-works svg { flex:none; }
+.lake-works svg:first-child { color:var(--personal-accent); stroke-width:1.6; }
+.lake-works svg:last-child { margin-left:auto; width:18px; transition:transform .2s; }
+.lake-works a:hover svg:last-child { transform:translate(3px,-3px); }
+.lake-articles { margin-top:16px; }
 .lake-join { flex-wrap:wrap; padding:38px 5%; border-radius:22px; background:linear-gradient(110deg,#e2edff,#fff2e5); }
 .lake-join p { margin-top:8px; }
 .folio-links { gap:26px; flex-wrap:wrap; font-size:14px; padding:36px 0; align-items:flex-start; }
@@ -113,8 +107,8 @@
   .lake-art::after { background:linear-gradient(#edf4ffb8,transparent 26%),linear-gradient(90deg,#f6faff 0%,#f6f9ffec 22%,#fff8edb8 40%,transparent 66%); }
   .lake-stars { width:128%; }
   .lake-icons img { width:72px; }
-  .lake-works { gap:5%; }
-  .lake-feature img { aspect-ratio:1.28; }
+  .lake-works { gap:3%; }
+  .lake-works a { font-size:18px; gap:8px; }
 }
 @media (max-width: 740px) {
   .lakeside { --lake-width:90%; }
@@ -135,17 +129,14 @@
   .lake-intro p { font-size:15px; }
   .lake-actions { margin-top:20px; gap:12px; }
   .lake-actions a { min-height:48px; font-size:15px; padding:0 21px; }
-  .lake-edge { inset:auto 0 auto auto; top:clamp(220px,64vw,380px); }
-  .lake-edge a:first-child { display:none; }
-  .lake-edge .lake-caption { padding:0 12px; font-size:12px; gap:5px; }
+  .lake-edge { display:none; }
   .lake-shelf { padding:38px 0; }
   .lake-heading a { font-size:14px; }
   .lake-icons { grid-template-columns:repeat(3,1fr); margin:26px 0; gap:28px 6px; }
   .lake-icons a { font-size:14px; gap:10px; }
   .lake-icons img { width:65px; }
-  .lake-works { grid-template-columns:1fr; margin-top:22px; gap:24px; }
-  .lake-feature img { aspect-ratio:1.6; }
-  .lake-index a,.lake-feature span { font-size:19px; }
+  .lake-works { grid-template-columns:1fr; margin-top:10px; gap:0; }
+  .lake-works a { gap:14px; padding:15px 0; }
   .lake-works small { font-size:14px; }
   .lake-studio { padding:38px 0; }
   .lake-join { padding:24px; }
