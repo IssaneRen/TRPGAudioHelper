@@ -1,11 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
 import * as Y from 'yjs'
 
-const tools = { move: '移动', rect: '方形', circle: '圆形', text: '文字', icon: '图标', pen: '铅笔' } as const
+const tools = { move: '选择', rect: '方形', circle: '圆形', text: '文字', icon: '图标', pen: '铅笔' } as const
 type Tool = keyof typeof tools
 type Point = [number, number]
 type Camera = { x: number; y: number; k: number }
-type Edit = { kind: 'resize' | 'move'; id: string; start: Point; pos: Point }
+type Edit = { kind: 'resize' | 'move'; id: string; start: Point; pos: Point; client: Point; cycle?: string }
 type Gesture =
   | Edit
   | { kind: 'pan'; start: Point; view: Camera }
@@ -162,6 +162,23 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
     })
     select(id)
   }
+  function hitStack(x: number, y: number) {
+    const ids = new Set<string>()
+    for (const element of document.elementsFromPoint(x, y)) {
+      const shape = element.closest('[data-shape]')
+      const id = shape?.getAttribute('data-shape')
+      if (id && shape && svg.current?.contains(shape)) ids.add(id)
+    }
+    return [...ids]
+  }
+  function locate(id: string) {
+    setTool('move')
+    select(id)
+    const pos = shapes.get(id)?.get('pos')
+    if (!validPoint(pos)) return
+    const k = Math.max(view.k, 1)
+    changeView({ k, x: 450 - pos[0] * k, y: 270 - pos[1] * k })
+  }
   function down(e: PointerEvent<SVGSVGElement>) {
     if (e.button !== 0 || pointers.current.size >= 2) return
     const screen = screenPoint(e.clientX, e.clientY)
@@ -178,14 +195,17 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
     } else {
       const start = world(screen)
       const handle = (e.target as Element).closest('[data-resize]')
-      const id =
-        handle?.getAttribute('data-resize') ||
-        (e.target as Element).closest('[data-shape]')?.getAttribute('data-shape')
-      if (!readOnly && tool === 'move' && handle && id) {
-        gesture.current = { kind: 'resize', id, start, pos: start }
-      } else if (!readOnly && tool === 'move' && id) {
+      const client: Point = [e.clientX, e.clientY]
+      const resize = handle?.getAttribute('data-resize')
+      const hits = !readOnly && tool === 'move' ? hitStack(...client) : []
+      if (resize && !readOnly && tool === 'move') {
+        gesture.current = { kind: 'resize', id: resize, start, pos: start, client }
+      } else if (hits.length) {
+        // A click cycles the stack. A drag keeps the selected object even when covered.
+        const index = hits.indexOf(selected)
+        const id = index < 0 ? hits[0] : selected
         select(id)
-        gesture.current = { kind: 'move', id, start, pos: start }
+        gesture.current = { kind: 'move', id, start, pos: start, client, cycle: hits[(index + 1) % hits.length] }
       } else if (tool === 'move') {
         select('')
         gesture.current = { kind: 'pan', start: screen, view: camera.current }
@@ -211,7 +231,8 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
       const next = world(pt)
       if (g.kind === 'pen' && g.points.length < 1500 && distance(next, g.points[g.points.length - 1]) >= 2)
         g.points.push(next)
-      if (g.kind === 'resize' || g.kind === 'move') g.pos = next
+      if (g.kind === 'resize' || g.kind === 'move')
+        g.pos = distance([e.clientX, e.clientY], g.client) < 4 ? g.start : next
     }
     redraw()
   }
@@ -231,6 +252,8 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
       } else if (g.kind === 'pen') {
         const points = [...g.points, pos].map(([x, y]): Point => [x - g.start[0], y - g.start[1]])
         create('pen', g.start, points)
+      } else if ((g.kind === 'move' || g.kind === 'resize') && distance([e.clientX, e.clientY], g.client) < 4) {
+        if (g.cycle && shapes.has(g.cycle)) select(g.cycle)
       } else if ((g.kind === 'move' || g.kind === 'resize') && distance(pos, g.start) > 0) {
         const shape = shapes.get(g.id)
         if (shape instanceof Y.Map) {
@@ -246,6 +269,7 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
   }
   const active = gesture.current
   const edit = active?.kind === 'resize' || active?.kind === 'move' ? active : undefined
+  const shapeIds = Array.from(shapes.keys()).sort()
   const selectedShape = shapes.get(selected)
   const box =
     tool === 'move' &&
@@ -264,6 +288,19 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
             {tools[t]}
           </button>
         ))}
+        <select className="fu-locate" aria-label="定位地图对象" value={shapes.has(selected) ? selected : ''}
+          onChange={e => locate(e.target.value)}>
+          <option value="">定位对象 · {shapes.size}</option>
+          {shapeIds.map((id, i) => {
+            const shape = shapes.get(id)
+            if (!(shape instanceof Y.Map)) return null
+            const kind = shape.get('kind') as Tool
+            const value = shape.get('value')
+            return <option key={id} value={id}>
+              {i + 1}. {typeof value === 'string' ? value : tools[kind]} · {String(shape.get('pos'))}
+            </option>
+          })}
+        </select>
         <button
           disabled={!shapes.has(selected)}
           onClick={() => {
@@ -316,7 +353,7 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
         <button onClick={() => changeView(readOnly ? snapshotView(shapes) : home)}>复位视野</button>
       </div>
       <p className="fu-map-help">
-        {readOnly ? '历史地图 · 拖动平移，滚轮或双指缩放。' : '移动工具下，拖空白处平移，滚轮或双指缩放。选中方形或圆形后，拖右下角圆点调整大小。'}
+        {readOnly ? '历史地图 · 拖动平移，滚轮或双指缩放。' : '重复点选切换重叠对象，拖空白平移，滚轮或双指缩放。拖圆点调整大小。'}
       </p>
       <svg
         ref={svg}
@@ -344,9 +381,7 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
             fill={`url(#${gridId})`}
             stroke="none"
           />
-          {Array.from(shapes.keys())
-            .sort()
-            .map((id) => {
+          {shapeIds.map((id) => {
               const shape = shapes.get(id)
               if (!(shape instanceof Y.Map)) return null
               const base = shape.get('pos') as Point
@@ -361,17 +396,20 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
               return (
                 <g
                   key={id}
+                  id={gridId + '-' + id}
                   data-shape={id}
                   data-kind={String(kind)}
-                  className={selected === id ? 'selected' : ''}
+                  className={selected === id && tool === 'move' ? 'selected' : ''}
                   transform={'translate(' + pos.join(' ') + ')'}
                 >
+                  {!readOnly && tool === 'move' && kind !== 'pen' &&
+                    <circle r={handle * 1.2} opacity="0" fill="transparent" stroke="none" pointerEvents="fill" />}
                   {kind === 'rect' && (
                     <rect x={-size[0] / 2} y={-size[1] / 2} width={size[0]} height={size[1]} rx="5" />
                   )}
                   {kind === 'circle' && <circle r={size[0] / 2} />}
                   {(kind === 'text' || kind === 'icon') && (
-                    <text textAnchor="middle" dominantBaseline="central" fontSize={kind === 'icon' ? 36 : 23}>
+                    <text className="fu-label-hit" textAnchor="middle" dominantBaseline="central" fontSize={kind === 'icon' ? 36 : 23}>
                       {String(value ?? '')}
                     </text>
                   )}
@@ -384,6 +422,9 @@ export default function FuMap({ doc, expanded, readOnly = false, viewKey }: { do
                 </g>
               )
             })}
+          {selectedShape && tool === 'move' && (
+            <use href={'#' + gridId + '-' + selected} pointerEvents="none" className="fu-highlight" />
+          )}
           {active?.kind === 'pen' && <polyline className="stroke" points={line(active.points)} />}
           {box && (
             <g data-resize={selected} className="fu-resize">

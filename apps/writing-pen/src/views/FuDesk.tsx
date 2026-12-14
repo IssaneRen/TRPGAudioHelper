@@ -126,8 +126,7 @@ function Room({ user, owner, title }: { user: string; owner: string; title: stri
   return (
     <>
       <div className="fu-room-bar">
-        <span role="status">{status}</span>
-        {doc && <button className="episode-jump" onClick={()=>document.getElementById('desk-episodes')?.scrollIntoView()}>查看存档时间轴 ↓</button>}
+        <span role="status">草稿{status}</span>
         {doc && user === owner && <Members user={user} />}
       </div>
       {doc && (

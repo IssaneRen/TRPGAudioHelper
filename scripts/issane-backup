@@ -24,7 +24,7 @@ DATA = """
 UNITS = ["trpg-ai-gateway", "weekly-report", "lucius-note", "public-files"]
 RELEASES = [Path(p) for p in ("/var/www/trpg-helper", "/var/www/trpg-ai-gateway", "/opt/weekly-report")]
 ACCOUNT_DATABASE = "var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite"
-# accounts.sqlite includes shared drafts, maps, fu_archives episode snapshots, and room membership.
+# accounts.sqlite includes shared drafts, maps, fu_archives snapshots, fu_assets image BLOBs, and room membership.
 REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
             # Includes quiz papers, attempts, reviews and marks as well as story_runs (all playthroughs), legacy story_games/story_archives, and site accounts.
             ACCOUNT_DATABASE,
@@ -145,6 +145,7 @@ def create():
         (root / "issane-manifest.json").write_text(json.dumps({
             "createdUtc": stamp, "paths": list(map(str, paths)), "activeReleases": versions,
             "sqliteSnapshots": databases, "quizCounts": table_counts(root / ACCOUNT_DATABASE, ("quiz_papers", "quiz_runs", "quiz_reviews", "quiz_marks")),
+            "deskCounts": table_counts(root / ACCOUNT_DATABASE, ("fu_tables", "fu_archives", "fu_members", "fu_assets")),
             "videoCounts": table_counts(root / ACCOUNT_DATABASE, ("video_configs", "video_defaults")),
             "videoFiles": sorted(p.name for p in (root / ACCOUNT_DATABASE).parents[1].joinpath("video-presets").glob("*") if p.is_file()),
             "containers": images.splitlines(),
