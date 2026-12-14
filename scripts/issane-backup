@@ -62,11 +62,11 @@ def sqlite_snapshots(root):
     return snapshots
 
 
-def quiz_counts(account_snapshot):
+def table_counts(account_snapshot, names):
     with closing(sqlite3.connect(account_snapshot.as_uri() + "?mode=ro", uri=True)) as db:
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         return {name: db.execute("SELECT COUNT(*) FROM " + name).fetchone()[0]
-                for name in ("quiz_papers", "quiz_runs", "quiz_reviews", "quiz_marks") if name in tables}
+                for name in names if name in tables}
 
 
 def publish_backup(archive, checksum):
@@ -140,7 +140,9 @@ def create():
             raise RuntimeError("Release switched during backup. Retry after deployment.")
         (root / "issane-manifest.json").write_text(json.dumps({
             "createdUtc": stamp, "paths": list(map(str, paths)), "activeReleases": versions,
-            "sqliteSnapshots": databases, "quizCounts": quiz_counts(root / ACCOUNT_DATABASE),
+            "sqliteSnapshots": databases, "quizCounts": table_counts(root / ACCOUNT_DATABASE, ("quiz_papers", "quiz_runs", "quiz_reviews", "quiz_marks")),
+            "videoCounts": table_counts(root / ACCOUNT_DATABASE, ("video_configs", "video_defaults")),
+            "videoFiles": sorted(p.name for p in (root / ACCOUNT_DATABASE).parents[1].joinpath("video-presets").glob("*") if p.is_file()),
             "containers": images.splitlines(),
             "mode": "live file copy with per-database SQLite snapshots"
         }, indent=2) + "\n")

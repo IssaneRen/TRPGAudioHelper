@@ -1,4 +1,5 @@
 import { SiteFrame } from "@/pages/PersonalSite/SiteFrame";
+import { useSiteAccount } from "@/features/account/SiteAccount";
 import styles from "./apps.module.css";
 
 const apps = [
@@ -52,6 +53,13 @@ const apps = [
     icon: "/apps/music-listen/note.png",
   },
   {
+    id: "video-studio",
+    name: "视频·创作",
+    summary: "编排人生 K 线图和地图几何冲刺，在本机生成视频。",
+    href: "/apps/video-studio/",
+    icon: "/apps/video-studio/icon.svg",
+  },
+  {
     id: "aesthetics",
     name: "美学·画",
     summary: "浏览摄影与 AIGC 作品。",
@@ -61,6 +69,7 @@ const apps = [
 ] as const;
 
 export default function AppsDirectory() {
+  const account = useSiteAccount();
   return (
     <SiteFrame><main id="personal-main" tabIndex={-1} className={styles.directory}>
         <div className={styles.intro}>
@@ -69,7 +78,7 @@ export default function AppsDirectory() {
 
         <section aria-label="所有应用">
           <ul className={styles.appList} role="list">
-            {apps.map((app) => (
+            {apps.filter(app => app.id !== "video-studio" || account).map((app) => (
               <li key={app.id}>
                 <a className={styles.appRow} href={app.href} aria-labelledby={`${app.id}-name ${app.id}-open`} aria-describedby={`${app.id}-summary`}>
                   {app.icon ? <img className={styles.appIcon} src={app.icon} width={74} height={74} alt="" />

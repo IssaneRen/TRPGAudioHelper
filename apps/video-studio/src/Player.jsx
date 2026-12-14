@@ -1,0 +1,108 @@
+import React, {useState,useEffect,useRef} from 'react'
+import {Play,Pause,Volume2,VolumeX,Maximize2,SkipBack,SkipForward} from 'lucide-react'
+import {draw,prepare} from './visual'
+import {duration,locate,tier} from './timing'
+import {soundtrack} from './audio'
+import {stamp} from './library'
+
+export function Frame({config,script,seconds}) {
+  const ref=useRef()
+  useEffect(()=>{
+    let active=true
+    prepare(config,script).then(()=>{
+      if(active) draw(ref.current.getContext('2d'),config,script,seconds)
+    }).catch(()=>{})
+    return ()=>{active=false}
+  },[config,script,seconds])
+  return <canvas aria-label="视频画面" ref={ref} width="900" height="900"/>
+}
+export function Player({config,script,index,choose,notify,busy}) {
+  const [playing,play]=useState(false), [mute,toggle]=useState(false)
+  const [loading,wait]=useState(false), [time,setTime]=useState(0)
+  const total=duration(config,script)
+  const ref=useRef(), audio=useRef(), current=useRef(0), playingIndex=useRef()
+  const start=i=>script.segments.slice(0,i).reduce((n,e)=>n+e.beats,script.introBeats||0)*60/config.bpm
+  function seek(sec){
+    play(false)
+    current.current=sec
+    setTime(sec)
+    const i=locate(config,script,sec).index
+    playingIndex.current=i
+    choose(i)
+  }
+  useEffect(()=>{
+    if(playingIndex.current!==index){
+      const sec=start(index)+Math.min(1.2,script.segments[index].beats*24/config.bpm)
+      current.current=sec
+      setTime(sec)
+      play(false)
+    }
+    playingIndex.current=index
+  },[index])
+  useEffect(()=>{
+    play(false)
+    const sec=start(index)+Math.min(.7,script.segments[index].beats*30/config.bpm)
+    current.current=sec
+    setTime(sec)
+  },[config,script,busy])
+  useEffect(()=>()=>{audio.current?.close()},[])
+  useEffect(()=>{
+    if(!playing) return
+    let raf,source,canceled=false
+    const ctx=audio.current
+    async function run(){
+      const offset=current.current>=total-.01?0:current.current
+      if(!mute){
+        wait(true)
+        const buffer=await soundtrack(config,script)
+        if(canceled) return
+        source=ctx.createBufferSource()
+        source.buffer=buffer
+        source.connect(ctx.destination)
+        source.start(0,offset)
+      }
+      if(canceled) return
+      wait(false)
+      const clock=()=>mute?performance.now()/1000:ctx.currentTime
+      const zero=clock()-offset
+      function step(){
+        const t=Math.min(total,clock()-zero)
+        current.current=t
+        setTime(t)
+        const i=locate(config,script,t).index
+        if(i!==playingIndex.current){playingIndex.current=i; choose(i)}
+        if(t<total) raf=requestAnimationFrame(step)
+        else play(false)
+      }
+      step()
+    }
+    run().catch(err=>{if(!canceled){play(false);notify(err.message)}})
+    return ()=>{canceled=true;source?.stop();cancelAnimationFrame(raf);wait(false)}
+  },[playing,config,script,mute])
+  function togglePlay(){
+    if(!mute && !playing){
+      audio.current??=new AudioContext()
+      audio.current.resume()
+    }
+    play(!playing)
+  }
+  return <div className="player" ref={ref}>
+    <div className="view"><Frame config={config} script={script} seconds={time}/></div>
+    <div className="transport row">
+      <button title="上一段" disabled={!index} onClick={()=>seek(start(index-1))}><SkipBack/></button>
+      <button className="play" title={playing?'暂停':'播放'} onClick={togglePlay}>{playing?<Pause/>:<Play/>}</button>
+      <button title="下一段" disabled={index+1===script.segments.length} onClick={()=>seek(start(index+1))}><SkipForward/></button>
+      <span className="time">{loading?'准备配乐…':stamp(time)+' / '+stamp(total)}</span>
+      <span className="grow"/>
+      <button title="回到开头" onClick={()=>seek(0)}>从头</button>
+      <button title="切换静音" onClick={()=>toggle(!mute)}>{mute?<VolumeX/>:<Volume2/>}</button>
+      <button title="全屏" onClick={()=>document.fullscreenElement?document.exitFullscreen():ref.current.requestFullscreen()}><Maximize2/></button>
+    </div>
+    <div className="strip">
+      {!!script.introBeats&&<i style={{flex:script.introBeats,background:"#bec6bb"}}/>}
+      {script.segments.map((s,i)=><i key={i} style={{flex:s.beats,background:config.format==='map'?tier(config,s.value).color:s.value>=(script.segments[i-1]?.value??script.opening)?'#fb8172':'#5fd4bb'}}/>)}
+      {!!script.outroBeats&&<i style={{flex:script.outroBeats,background:"#bec6bb"}}/>}
+      <input aria-label="播放进度" type="range" min="0" max={total} step=".001" value={Math.min(time,total)} onChange={e=>seek(+e.target.value)}/>
+    </div>
+  </div>
+}

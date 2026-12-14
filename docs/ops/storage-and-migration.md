@@ -63,3 +63,9 @@ Gateway 在 `shared/analytics/audit.sqlite` 保存访问事件、AI 请求及模
 ### 血染·多邻国
 
 每个附件整理为一个试卷 JSON，由管理员在试卷册导入。试卷正文、未交草稿、已交答卷和逐题批注都在 `shared/workbench/accounts/accounts.sqlite`，表为 `quiz_papers`、`quiz_runs`、`quiz_reviews`、`quiz_marks`，随账号库一起备份和恢复。备份清单的 `quizCounts` 记录快照中各表的行数，供恢复后核对。试卷正文只通过登录接口读取。
+
+## 视频·创作
+
+- 登录可读的初始配置、故事和压缩音轨在 `/var/www/trpg-ai-gateway/shared/workbench/video-presets/`，含 `defaults.json` 和 8 个 MP3。文件通过登录网关提供。部署代码时保留此目录，勿复制到主站或公开 Git。
+- 仅 KP 可更新的配置、内含脚本和锁版快照保存在 `shared/workbench/accounts/accounts.sqlite` 的 `video_configs`，每种形式的默认配置在 `video_defaults`。快照记录锁版账号、时间、参数和内容及成片摘要。新机器要同时恢复账号库和完整初始素材目录。备份清单的 `videoCounts` 与 `videoFiles` 可用于核对。
+- 每个账号的本地草稿、导入文件、生成记录、编码组件和下载的 MP4 不进入服务器备份。清除站点数据或换电脑前请在「管理视频配置」导出 JSON，自行保留成片。

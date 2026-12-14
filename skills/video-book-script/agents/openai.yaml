@@ -1,0 +1,6 @@
+interface:
+  display_name: "逐本制作视频脚本"
+  short_description: "从指定的一本书整理可核验的行情或地图视频脚本，供手动导入"
+  default_prompt: "使用 $video-book-script 为这本书整理一份视频脚本。"
+policy:
+  allow_implicit_invocation: false

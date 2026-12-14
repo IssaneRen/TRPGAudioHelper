@@ -1,0 +1,123 @@
+import React,{useEffect,useState,useRef} from 'react'
+import {ArrowUp,ArrowDown,Trash2,Plus,Upload,Copy,MapPin,Pentagon,Undo2} from 'lucide-react'
+import {tracks} from './audio'
+import {drawMap,prepare} from './visual'
+import {effects,fileData} from './library'
+import {tier} from './timing'
+
+export function FileButton({children,accept='application/json,.json',read,notify}) {
+  const input=useRef()
+  return <><button onClick={()=>input.current.click()}><Upload/>{children}</button>
+    <input hidden ref={input} type="file" accept={accept} onChange={async e=>{
+      const file=e.target.files[0]
+      e.target.value=''
+      if(file) try {await read(file)} catch(err){notify(err.message)}
+    }}/></>
+}
+function NumberBox({value,onChange,min=-1e15,max=1e15,...rest}) {
+  const [raw,set]=useState(String(value))
+  useEffect(()=>{if(Number(raw)!==value||raw==='')set(String(value))},[value])
+  return <input type="number" step="any" min={min} max={max} value={raw}
+    onChange={e=>{const v=e.target.value;set(v);if(v!==''&&+v>=min&&+v<=max)onChange(+v)}}
+    onBlur={()=>set(String(value))} {...rest}/>
+}
+function Fx({value,edit,map=false}){
+  return <select aria-label="特效" value={value} onChange={e=>edit(e.target.value)}>
+    {Object.entries(effects).map(([k,v])=><option key={k} value={k}>{map&&k==='none'?'跟随档位':v}</option>)}
+  </select>
+}
+function Music({id,edit,graded,notify}) {
+  const custom=id.startsWith('data:')
+  return <div className="row music"><select aria-label="配乐" value={custom?'custom':id} onChange={e=>edit(e.target.value)}>
+    {custom&&<option value="custom">本机音频</option>}
+    {tracks.filter(t=>graded||t.id!=='tier').map(t=><option key={t.id} value={t.id}>{t.label}</option>)}
+  </select><FileButton accept="audio/*" notify={notify} read={async f=>edit(await fileData(f,'audio'))}>选曲</FileButton></div>
+}
+export function Settings({c,edit,notify}) {
+  const map=c.format==='map'
+  function patch(i,data){edit({tiers:c.tiers.map((t,j)=>j===i?{...t,...data}:t)})}
+  return <>
+    <section className="fields">
+      <label>配置名称<input value={c.name} maxLength={120} onChange={e=>edit({name:e.target.value})}/></label>
+      <div>背景音乐<Music id={c.music} edit={music=>edit({music,bpm:tracks.find(t=>t.id===music)?.bpm??c.bpm})} graded={map} notify={notify}/></div>
+      <label>节奏频率 · BPM<NumberBox min={30} max={300} value={c.bpm} onChange={bpm=>edit({bpm})}/></label>
+      <label>顶部文案<input value={c.header} maxLength={200} onChange={e=>edit({header:e.target.value})}/></label>
+      <label>底部文案<textarea value={c.footer} maxLength={400} rows="2" onChange={e=>edit({footer:e.target.value})}/></label>
+    </section>
+    {map&&<><div className="row"><h3>分值档位</h3><button onClick={()=>edit({tiers:[{...c.tiers[0],min:Math.max(...c.tiers.map(t=>t.min))+1},...c.tiers]})}><Plus/>加一档</button></div>
+      <p>按分值下限匹配，低于全部下限时取最低档。选择「跟随分值档位」启用分段配乐。</p>
+      {c.tiers.map((t,i)=><div className="band" style={{borderColor:t.color}} key={i}>
+        <div className="row">
+          <label>下限<NumberBox value={t.min} onChange={min=>patch(i,{min})}/></label>
+          <label>图标<input value={t.icon} maxLength={40} onChange={e=>patch(i,{icon:e.target.value})}/></label>
+          <label className="wide">名称<input value={t.label} maxLength={80} onChange={e=>patch(i,{label:e.target.value})}/></label>
+          <button title="删除档位" disabled={c.tiers.length===1} onClick={()=>edit({tiers:c.tiers.filter((_,j)=>i!==j)})}><Trash2/></button>
+        </div>
+        <div className="row"><input aria-label="分区颜色" type="color" value={t.color} onChange={e=>patch(i,{color:e.target.value})}/>
+          <Fx value={t.effect} edit={effect=>patch(i,{effect})}/></div>
+        <Music id={t.music} edit={music=>patch(i,{music})} notify={notify}/>
+      </div>)}</>}
+  </>
+}
+function MapEditor({c,s,i,change,patch,notify}){
+  const ref=useRef()
+  const [polygon,mode]=useState(false)
+  const segment=s.segments[i], points=segment.polygon||[]
+  useEffect(()=>{
+    let active=true
+    prepare(c,s).then(()=>{if(active)drawMap(ref.current.getContext('2d'),c,s,i)}).catch(e=>notify(e.message))
+    return ()=>{active=false}
+  },[c,s,i])
+  function point(e){
+    const rect=ref.current.getBoundingClientRect()
+    const x=Math.round((e.clientX-rect.left)*1000/rect.width),y=Math.round((e.clientY-rect.top)*1000/rect.height)
+    if(polygon) patch({polygon:[...points,[x,y]],shapes:[]})
+    else patch({x,y})
+  }
+  return <div className="geo">
+    <div className="row"><select aria-label="底图" value={s.geo} onChange={e=>change({geo:e.target.value,background:undefined})}>
+      <option value="1921">新英格兰</option><option value="1925">世界地图</option><option value="custom">自绘地图</option>
+    </select><FileButton accept="image/png,image/jpeg,image/webp" notify={notify} read={async file=>change({background:await fileData(file,'image'),geo:'custom'})}>底图</FileButton></div>
+    <canvas aria-label="点击设置地图坐标" ref={ref} width="900" height="900" onClick={point}/>
+    <div className="row">
+      <button className={!polygon?'active':''} onClick={()=>mode(false)}><MapPin/>定位</button>
+      <button className={polygon?'active':''} onClick={()=>mode(true)}><Pentagon/>描边 {points.length}</button>
+      <button disabled={!points.length} onClick={()=>patch({polygon:points.slice(0,-1)})} title="撤销描点"><Undo2/></button>
+      <button title="清空分区" onClick={()=>patch({polygon:[],shapes:[]})}><Trash2/></button>
+    </div>
+    <p>{polygon?'依次点击边界，满三点自动闭合。':'点击地图移动本段地标。'}　{segment.x} / {segment.y}</p>
+  </div>
+}
+export function Segment({c,s,i,change,patch,notify,move,insert,remove}) {
+  const e=s.segments[i],map=c.format==='map', prev=s.segments[i-1]?.value??s.opening
+  return <fieldset disabled={!!s.lock} className="fields">
+    <label>脚本名称<input value={s.name} maxLength={160} onChange={e=>change({name:e.target.value})}/></label>
+    {!map&&<label>起始开盘值<NumberBox min={0} value={s.opening} onChange={opening=>change({opening})}/></label>}
+    <details>
+      <summary>片头与片尾</summary>
+      {['intro','outro'].map((key,j)=><div className="fields" key={key}>
+        <label>{j?'片尾':'片头'}拍数 · 0 关闭<NumberBox min={0} max={128} value={s[key+'Beats']||0} onChange={n=>change({[key+'Beats']:n})}/></label>
+        <label>{j?'片尾':'片头'}文案<textarea rows="3" value={s[key+'Text']||''} maxLength={4000} onChange={e=>change({[key+'Text']:e.target.value})}/></label>
+      </div>)}
+    </details>
+    <div className="row tools"><strong>第 {i+1} 段</strong><span className="grow"/>
+      <button disabled={!i} title="上移" onClick={()=>move(i,i-1)}><ArrowUp/></button>
+      <button disabled={i+1===s.segments.length} title="下移" onClick={()=>move(i,i+1)}><ArrowDown/></button>
+      <button title="复制段落" onClick={()=>insert({...e})}><Copy/></button>
+      <button title="删除段落" disabled={s.segments.length===1} onClick={remove}><Trash2/></button>
+    </div>
+    <label>{map?'地区':'事件'}标题<input value={e.title} maxLength={200} onChange={ev=>patch({title:ev.target.value})}/></label>
+    <div className="split">
+      <label>{map?'分值':'收盘值'}<NumberBox value={e.value} onChange={value=>patch({value})}/></label>
+      <label>持续拍数<NumberBox min={.125} max={128} value={e.beats} onChange={beats=>patch({beats})}/></label>
+    </div>
+    <div className="split">
+      {map?<label>匹配档位<strong>{tier(c,e.value).icon} {tier(c,e.value).label}</strong></label>:
+      <label>涨跌幅 %<NumberBox disabled={!prev} value={prev?Number(((e.value/prev-1)*100).toFixed(4)):0} onChange={n=>patch({value:+(prev*(1+n/100)).toFixed(6)})}/></label>}
+      <label>入场特效<Fx map={map} value={e.effect} edit={effect=>patch({effect})}/></label>
+    </div>
+    <label>故事正文<textarea rows={map?6:4} maxLength={8000} value={e.text} onChange={ev=>patch({text:ev.target.value})}/></label>
+    <label>原文出处与备注<textarea rows="3" maxLength={4000} value={e.source} onChange={ev=>patch({source:ev.target.value})}/></label>
+    {map&&<MapEditor {...{c,s,i,change,patch,notify}}/>}
+  </fieldset>
+}

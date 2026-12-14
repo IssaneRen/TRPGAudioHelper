@@ -1,0 +1,23 @@
+{
+  "name": "issane-video-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/renderer/bundle.mjs && vite",
+    "build": "node src/renderer/bundle.mjs && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@mediabunny/aac-encoder": "^1.66.7",
+    "lucide-react": "^1.91.0",
+    "mediabunny": "^1.66.7",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "esbuild": "^0.28.2",
+    "vite": "^8.4.2"
+  }
+}
