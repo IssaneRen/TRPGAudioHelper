@@ -45,7 +45,7 @@ export function readSession(doc: Y.Doc) {
 }
 
 // Two clients may have inserted the same fields in a different order.
-export function fingerprint(snapshot: ReturnType<typeof readSession>) {
+export function fingerprint(snapshot: unknown) {
   return JSON.stringify(snapshot, (_, v) =>
     v && typeof v === 'object' && !Array.isArray(v)
       ? Object.fromEntries(

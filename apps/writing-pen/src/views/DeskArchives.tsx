@@ -13,6 +13,8 @@ import {
   type Entry,
   type System,
 } from '../lib/desk-session'
+import DeskAssets from './DeskAssets'
+import StageChanges from './StageChanges'
 import FuMap from './FuMap'
 import './desk-archives.css'
 
@@ -133,38 +135,38 @@ function ArchiveNotes({ doc }: { doc: Y.Doc }) {
 }
 
 function ArchiveDetail({ item, previous }: { item: HistoryItem; previous: HistoryItem | null }) {
-  const content = readSession(item.doc)
-  const previousContent = previous && readSession(previous.doc)
-  const newMarks = Object.keys(content.map).filter(
-    (id) => !Object.hasOwn(previousContent?.map || {}, id),
-  ).length
+  const content = useMemo(() => readSession(item.doc), [item])
+  const prior = useMemo(() => previous && readSession(previous.doc), [previous])
   return (
     <article className="episode-detail" aria-label="只读存档">
+      <small>阶段 {item.entry.episode} · {sessionDate(item.entry.createdAt)} · 只读快照</small>
       <h3>{item.entry.name}</h3>
-      <small>
-        第{item.entry.episode}次团 · {sessionDate(item.entry.createdAt)} · 只读
-      </small>
+      <div className="stage-review">
+        {previous ? '相比阶段 ' + previous.entry.episode : '首次存档'}
+        <StageChanges now={content} before={prior || undefined} />
+      </div>
+      <div className="stage-snapshot">
+        <section>
+          <h4>设定正文</h4>
+          {item.doc.getText('notes').toString().trim() ? <ArchiveNotes doc={item.doc} /> : <p>暂无正文</p>}
+        </section>
+        <section>
+          <h4>地图 · {Object.keys(content.map).length} 个标记</h4>
+          {Object.keys(content.map).length ? <FuMap doc={item.doc} expanded={false} readOnly /> : <p>暂无标记</p>}
+        </section>
+      </div>
       <h4>剧情概要</h4>
       <p>{content.summary || '未填写'}</p>
       <h4>新探索的地点</h4>
       <p>{content.places || '未填写'}</p>
-      {newMarks > 0 && <small>本次新增 {newMarks} 个地图标记</small>}
       <h4>PC 与关键 NPC 的变化</h4>
-      <CharacterChanges now={content.actors} before={previousContent?.actors || {}} />
-      <details>
-        <summary>查看当时的地图（{Object.keys(content.map).length} 个标记）</summary>
-        <FuMap doc={item.doc} expanded={false} readOnly />
-      </details>
-      <details>
-        <summary>查看当时的设定正文</summary>
-        <ArchiveNotes doc={item.doc} />
-      </details>
+      <CharacterChanges now={content.actors} before={prior?.actors || {}} />
     </article>
   )
 }
 
 export default function DeskArchives({ doc, owner, user, title, revision, children, fullscreen }: Props) {
-  const [panel, setPanel] = useState<'work' | 'session'>('work')
+  const [panel, setPanel] = useState<'work' | 'session' | 'history' | 'assets'>('work')
   const path = tables + '/' + encodeURIComponent(owner) + '/archives'
   const [tick, redraw] = useState(0)
   useEffect(() => {
@@ -189,7 +191,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const latest = entries?.[0]
-  const historical = entries?.find((e) => e.episode === selected)
+  const historical = panel === 'history' ? entries?.find(e => e.episode === selected) || latest : undefined
   const loadSequence = useRef(0)
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
@@ -225,7 +227,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
   const [detailError, setDetailError] = useState('')
   useEffect(() => {
     const controller = new AbortController()
-    const need = [latest, historical, entries?.find((e) => e.episode === (selected || 0) - 1)].filter(
+    const need = [latest, historical, entries?.find((e) => e.episode === (historical?.episode || 0) - 1)].filter(
       (e): e is Entry => !!e,
     )
     const unique = [...new Map(need.map((e) => [e.episode, e])).values()]
@@ -260,7 +262,8 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
 
   const last =
     latest && loaded[latest.episode]?.entry.version === latest.version ? loaded[latest.episode] : null
-  const lastKey = useMemo(() => (last ? fingerprint(readSession(last.doc)) : null), [last])
+  const base = useMemo(() => last ? readSession(last.doc) : undefined, [last])
+  const lastKey = useMemo(() => base && fingerprint(base), [base])
   const hasContent = !!(
     content.summary.trim() ||
     content.places.trim() ||
@@ -287,6 +290,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
       })
       ++loadSequence.current
       setEntries(list)
+      setSelected(null)
       setNotice((action.mode === 'create' ? '已另存为「' : '已更新「') + list[0].name + '」')
       setAction(null)
     } catch (e) {
@@ -308,13 +312,72 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
   }
   return (
     <>
-      <section className="desk-current" aria-label="当前草稿">
-        <div className="desk-current-head" hidden={fullscreen}>
-          <h2>当前草稿</h2>
-          <div className="desk-switch" role="group" aria-label="草稿编辑内容">
-            <button aria-pressed={panel === 'work'} onClick={() => setPanel('work')}>正文与地图</button>
-            <button aria-pressed={panel === 'session'} onClick={() => setPanel('session')}>剧情与角色</button>
+      <nav className="desk-tabs" aria-label="共写桌内容" hidden={fullscreen}>
+        <button aria-pressed={panel === 'work'} onClick={() => setPanel('work')}>正文与地图</button>
+        <button aria-pressed={panel === 'session'} onClick={() => setPanel('session')}>剧情与角色</button>
+        <button aria-pressed={panel === 'history'} onClick={() => setPanel('history')}>阶段时间轴{entries ? ' · ' + entries.length : ''}</button>
+        <button aria-pressed={panel === 'assets'} onClick={() => setPanel('assets')}>素材库</button>
+      </nav>
+      <DeskAssets owner={owner} user={user} visible={panel === 'assets'} />
+      <div hidden={fullscreen || panel === 'assets'}>
+        {loadError && <p role="alert">{loadError}</p>}
+        {detailError && (
+          <p role="alert">
+            {detailError} <button onClick={() => setRetry((n) => n + 1)}>重试</button>
+          </p>
+        )}
+      </div>
+      <section className="desk-current" aria-label="当前草稿" hidden={panel === 'history' || panel === 'assets'}>
+        <div className="desk-episodes episode-commit" hidden={fullscreen}>
+          <div className="desk-current-head">
+            <div>
+              <strong>当前草稿</strong>
+              <span className="episode-status">
+                {!entries ? '正在读取时间轴…' : latest && !last ? '正在比对…' :
+                  changed ? '有未存档的修改' : latest ? '与阶段 ' + latest.episode + ' 一致' : '还没有存档'}
+              </span>
+              {changed && (!latest || last) && <StageChanges now={content} before={base} />}
+              {latest && <button className="stage-base" onClick={() => { setSelected(null); setPanel('history') }}>
+                最新存档　#{latest.episode}　{latest.name} ↗
+              </button>}
+            </div>
+            {!action && <div className="episode-actions">
+              {latest && <button disabled={!canSave} onClick={() => openAction('update')}>修订最新阶段</button>}
+              <button className="stage-save" disabled={!canSave} onClick={() => openAction('create')}>
+                存为新阶段
+              </button>
+            </div>}
           </div>
+          {action && (
+            <form
+              className="episode-naming"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void save()
+              }}
+            >
+              <label>
+                阶段名称
+                <input
+                  autoFocus
+                  maxLength={160}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="例如 团前准备 · 港口初稿，或 第一次团 · 抵达灯塔"
+                />
+              </label>
+              <small>{action.mode === 'create'
+                ? '保存正文、地图、剧情和角色。留空默认使用「' + title + '」、时间和集数。'
+                : '将覆盖最新阶段的快照，旧内容将无法回看。若要保留，请改用「存为新阶段」。'}</small>
+              <div className="episode-actions">
+                <button disabled={!canSave}>{action.mode === 'create' ? '确认存档' : '确认覆盖'}</button>
+                <button type="button" disabled={busy} onClick={() => setAction(null)}>
+                  取消
+                </button>
+              </div>
+            </form>
+          )}
+          {notice && <p role="status">{notice}</p>}
         </div>
         <div hidden={panel !== 'work'}>{children}</div>
         <div className="desk-episodes episode-draft" hidden={panel !== 'session' || fullscreen}>
@@ -364,91 +427,33 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
             />
           ))}
         </div>
-        <div className="desk-episodes episode-commit" hidden={fullscreen}>
-          <p className="episode-status">
-            {!entries
-              ? '正在读取时间轴…'
-              : !latest
-                ? '尚未创建存档'
-                : !last
-                  ? '正在比对最新存档…'
-                  : changed
-                    ? '草稿与最新一次存档有变化'
-                    : '草稿与最新一次存档一致'}
-            {changed && revision === null ? ' · 正在同步草稿…' : ''}
-          </p>
-          <div className="episode-actions">
-            <button disabled={!canSave || !latest || !!action} onClick={() => openAction('update')}>
-              {latest ? '更新到最新一次存档（' + latest.name + '）中' : '更新到最新一次存档'}
-            </button>
-            <button disabled={!canSave || !!action} onClick={() => openAction('create')}>
-              另存为新的存档
-            </button>
-          </div>
-          {action && (
-            <form
-              className="episode-naming"
-              onSubmit={(e) => {
-                e.preventDefault()
-                void save()
-              }}
-            >
-              <label>
-                存档名（可自定义）
-                <input
-                  autoFocus
-                  maxLength={160}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={title + ' · 创建时间 · 第' + ((latest?.episode || 0) + 1) + '集'}
-                />
-              </label>
-              {action.mode === 'create' && <small>留空会使用笔记名称、创建时间和集数。</small>}
-              <div className="episode-actions">
-                <button disabled={!canSave}>{action.mode === 'create' ? '创建存档' : '确认更新'}</button>
-                <button type="button" disabled={busy} onClick={() => setAction(null)}>
-                  取消
+      </section>
+      {panel === 'history' && <section className="desk-episodes episode-history" aria-label="阶段时间轴">
+        {!entries ? <p>正在读取时间轴…</p> : !entries.length ?
+          <p>团前准备或跑团结束后，在草稿中点击「存为新阶段」，就能回看当时的正文、地图、剧情和角色。</p> :
+          <>
+            <ol>
+              <li>
+                <button onClick={() => setPanel('work')}>
+                  <strong>返回当前草稿 →</strong>
+                  <small>{!last ? '比对中…' : changed ? '有未存档的修改' : '已存档'}</small>
                 </button>
-              </div>
-            </form>
-          )}
-          {notice && <p role="status">{notice}</p>}
-        </div>
-      </section>
-      <section className="desk-episodes episode-history" id="desk-episodes" aria-label="存档时间轴" hidden={fullscreen}>
-        <h2>存档时间轴 <small>只读</small></h2>
-        {loadError && <p role="alert">{loadError}</p>}
-        {detailError && (
-          <p role="alert">
-            {detailError} <button onClick={() => setRetry((n) => n + 1)}>重试</button>
-          </p>
-        )}
-        {entries && !entries.length && (
-          <p>还没有存档。在上方将当前草稿另存为第 1 集后，就能在这里回看。</p>
-        )}
-        <ol>
-          {[...(entries || [])].reverse().map((e) => (
-            <li key={e.episode}>
-              <button
-                aria-expanded={selected === e.episode}
-                onClick={() => setSelected(selected === e.episode ? null : e.episode)}
-              >
-                <small>
-                  第{e.episode}次团 · {sessionDate(e.createdAt)}
-                </small>
-                <strong>{e.name}</strong>
-              </button>
-              {selected === e.episode &&
-                (loaded[e.episode]?.entry.version === e.version &&
-                (e.episode === 1 || loaded[e.episode - 1]) ? (
-                  <ArchiveDetail key={e.version} item={loaded[e.episode]} previous={loaded[e.episode - 1] || null} />
-                ) : (
-                  <p>正在读取这一集…</p>
-                ))}
-            </li>
-          ))}
-        </ol>
-      </section>
+              </li>
+              {entries.map(e => (
+                <li key={e.episode}>
+                  <button aria-pressed={historical === e} onClick={() => setSelected(e.episode)}>
+                    <small>#{e.episode}{latest === e ? ' · 最新' : ''}　{sessionDate(e.createdAt).split(' ')[0]}</small>
+                    <strong>{e.name}</strong>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            {historical && loaded[historical.episode]?.entry.version === historical.version &&
+              (historical.episode === 1 || loaded[historical.episode - 1]) ? (
+                <ArchiveDetail key={historical.episode + '-' + historical.version} item={loaded[historical.episode]} previous={loaded[historical.episode - 1] || null} />
+              ) : !detailError && <p>正在读取阶段快照…</p>}
+          </>}
+      </section>}
     </>
   )
 }

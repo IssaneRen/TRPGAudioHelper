@@ -12,7 +12,7 @@
   font:
     600 clamp(28px, 4vw, 44px)/1.2 Georgia,
     serif;
-  margin: 22px 0 12px;
+  margin: 16px 0 8px;
 }
 .fu-page h2 {
   font-size: 17px;
@@ -46,7 +46,7 @@
   display: flex;
   gap: 20px;
   align-items: baseline;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   flex-wrap: wrap;
 }
 .fu-members summary {
@@ -144,7 +144,8 @@
 .fu-map .stroke-hit {
   fill: none;
   stroke: transparent;
-  stroke-width: 15;
+  stroke-width: 18;
+  vector-effect: non-scaling-stroke;
 }
 @media (max-width: 780px) {
   .fu-work {
@@ -191,3 +192,11 @@ body:has(.fu-work[data-focus]) { overflow: hidden; }
 .fu-work[data-focus=notes] .ql-container { flex: 1; height: auto; }
 .fu-work[data-focus=notes] .ql-editor { min-height: 100%; height: auto; padding: 10px 4px; }
 .fu-work[data-focus=notes] .fu-tools, .fu-work[data-focus=notes] .editor-foot { flex: none; }
+
+.fu-tools .fu-locate { margin: 0; max-width: min(100%, 16em); padding: 3px 6px; }
+.fu-map .fu-label-hit { pointer-events: bounding-box; }
+.fu-map [data-shape] > :is(rect, circle) { vector-effect: non-scaling-stroke; }
+.fu-map .fu-highlight { opacity: .65; pointer-events: none; }
+.fu-map .selected > :is(rect, circle) { stroke-width: 3; fill: var(--accent-soft); }
+.fu-map [data-shape]:hover { stroke: var(--accent); }
+.fu-map [data-shape]:hover :is(text,.stroke) { opacity: .72; }
