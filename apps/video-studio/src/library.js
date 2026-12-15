@@ -1,3 +1,4 @@
+import {validSticker} from './visual/stickers.js'
 import {duration} from './timing.js'
 import {originalTrack,playbackConfig,withNewId} from './score.js'
 
@@ -85,6 +86,7 @@ export function validate(c) {
     check(Array.isArray(s.segments)&&between(s.segments.length,1,500),'段落数量（1–500）')
     for(const [i,e] of s.segments.entries()){
       const label='《'+s.name+'》第 '+(i+1)+' 段'
+      if(e.sticker!==undefined) check(!map && validSticker(e.sticker),label+'的表情图、动效、拍数或短句')
       check(text(e.title,200,true)&&text(e.text,8000)&&text(e.source,4000)&&between(e.beats,.125,128)&&between(e.value,-1e15,1e15)&&Object.hasOwn(effects,e.effect),label+'的标题、文案、数值及拍数')
       check(between(e.x,0,1000)&&between(e.y,0,1000)&&Array.isArray(e.shapes)&&e.shapes.length<=150&&e.shapes.every(v=>text(v,100))&&
        (e.polygon===undefined||Array.isArray(e.polygon)&&e.polygon.length<=2048&&e.polygon.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>between(n,0,1000)))),label+'的坐标')
@@ -94,6 +96,7 @@ export function validate(c) {
     }
     if(s.scoreId!==undefined) check(!map && typeof s.scoreId==='string' && originalTrack(s),'脚本原配乐')
     if(s.score!==undefined) check(!map && music(s.score?.music) && between(s.score.bpm,30,300),'脚本配乐和节奏')
+    if(s.score?.skipBeats!==undefined) check(between(s.score.skipBeats,0,1e15),'配乐跳过拍数')
     check(duration(playbackConfig(c,s),s)<=600,'《'+s.name+'》时长，单个视频最长 10 分钟')
   }
 }

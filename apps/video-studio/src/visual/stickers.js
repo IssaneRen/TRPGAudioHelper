@@ -1,0 +1,73 @@
+import { clamp, ease, sans } from './paint.js'
+import { drawReaction } from './reactions.js'
+
+export const stickers = {flock:'围观',cards:'打牌',bell:'敲钟',peek:'探头'}
+export const motions = {pop:'弹出',bounce:'跳动',swing:'摇摆'}
+export const isPicture = src => typeof src === 'string' && src.length <= 8388660 &&
+  /^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(src)
+export function validSticker(s) {
+  return s && (s.id==='image' ? isPicture(s.src) : typeof s.id==='string' && Object.hasOwn(stickers,s.id)) &&
+    typeof s.motion==='string' && Object.hasOwn(motions,s.motion) &&
+    Number.isFinite(s.beats) && s.beats>=.125 && s.beats<=128 &&
+    (s.caption===undefined || typeof s.caption==='string' && s.caption.length<=12)
+}
+
+// Cache by immutable objects. Decoding a still frame also keeps animated WebP deterministic.
+const ready = new WeakMap(), bitmaps = new WeakMap()
+export function prepareStickers(script) {
+  if (!ready.has(script)) {
+    const images = script.segments.map(e=>e.sticker).filter(s=>s?.id==='image')
+    ready.set(script,Promise.all(images.map(async s=>{
+      if (!isPicture(s.src)) throw Error('表情图片格式无效')
+      if (!bitmaps.has(s)) {
+        const img = new Image()
+        img.src = s.src
+        await img.decode()
+        bitmaps.set(s,await createImageBitmap(img))
+      }
+    })))
+  }
+  return ready.get(script)
+}
+
+export function stickerWindow(segment) {
+  return Math.min(segment.beats,segment.sticker?.beats??0)
+}
+
+export function drawSticker(ctx,segment,scene,bpm) {
+  const s=segment.sticker
+  if (!s || scene.card) return
+  const t=scene.elapsed*bpm/60/stickerWindow(segment)
+  if (!(t>=0 && t<1)) return
+  const enter=clamp(t/.2), exit=ease((t-.81)/.19)
+  const pulse=Math.sin(Math.PI*t*4)
+  const scale=(.58+.42*ease(enter)+.14*Math.sin(enter*Math.PI))*(1-.15*exit)
+  const angle=s.motion==='swing' ? .21*pulse : -.065+.15*(1-enter)
+  const lift=s.motion==='bounce'?Math.abs(pulse)*26:0
+  ctx.save()
+  ctx.globalAlpha*=ease(enter)*(1-exit)
+  // Stay to the left of the live candle and above the story panel.
+  ctx.translate(204,505+36*(1-ease(enter))+20*exit-lift)
+  ctx.rotate(angle)
+  ctx.scale(scale,scale)
+  ctx.translate(-128,s.caption?-148:-128)
+  if (s.id==='image') {
+    const img=bitmaps.get(s)
+    if (img) {
+      const k=242/Math.max(img.width,img.height)
+      ctx.drawImage(img,128-img.width*k/2,128-img.height*k/2,img.width*k,img.height*k)
+    }
+  } else drawReaction(ctx,s.id,t)
+  if (s.caption) {
+    ctx.font='900 43px '+sans
+    ctx.textAlign='center'
+    ctx.textBaseline='middle'
+    ctx.lineJoin='round'
+    ctx.strokeStyle='#15132c'
+    ctx.lineWidth=13
+    ctx.strokeText(s.caption,128,263,285)
+    ctx.fillStyle='#ffe36a'
+    ctx.fillText(s.caption,128,263,285)
+  }
+  ctx.restore()
+}

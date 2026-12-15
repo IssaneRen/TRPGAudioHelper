@@ -1,11 +1,13 @@
 import { duration, locate, tier } from './timing.js'
 import { box, clamp, text, paragraph, ease, serif, mono } from './visual/paint.js'
+import { drawSticker, prepareStickers } from './visual/stickers.js'
 import { kline } from './visual/kline.js'
 import { mapFilm, prepareMap } from './visual/map.js'
 export { drawMap } from './visual/map.js'
 
 export async function prepare(config, script) {
   if (config.format === 'map') await prepareMap(script)
+  else await prepareStickers(script)
 }
 
 function impact(ctx, effect, scene) {
@@ -75,6 +77,7 @@ export function draw(ctx, config, script, timeSeconds) {
     if (map) mapFilm(ctx, config, script, scene)
     else kline(ctx, config, script, scene)
     impact(ctx, effect, scene)
+    if (!map) drawSticker(ctx,segment,scene,config.bpm)
   } finally {
     ctx.restore()
   }

@@ -248,7 +248,7 @@ function Studio({actor,docs,local}){
             onDragStart={()=>drag.current=j} onDragEnd={()=>drag.current=null} onDragOver={e=>e.preventDefault()}
             onDrop={()=>move(drag.current,j)} onClick={()=>{index(j);panel('script')}}>
             <GripVertical/><small>{String(j+1).padStart(2,'0')}</small>
-            <div><b>{e.title||'未命名'}</b><small>{e.beats} 拍　·　{(e.beats*60/effective.bpm).toFixed(1)} 秒</small></div>
+            <div><b>{e.title||'未命名'}</b><small>{e.beats} 拍　·　{(e.beats*60/effective.bpm).toFixed(1)} 秒{e.sticker&&<em>贴纸</em>}</small></div>
             <span style={{color:map?tier(effective,e.value).color:rise>=0?'#fa887c':'#55c9b4'}}>{map?tier(effective,e.value).icon:rise>=0?'▲':'▼'}</span>
           </button>
         })}</div>

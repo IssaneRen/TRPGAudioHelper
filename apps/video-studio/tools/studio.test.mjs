@@ -1,12 +1,40 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {duration,locate,tier} from '../src/timing.js'
+import {soundtrack} from '../src/audio.js'
 import {originalTrack,playbackConfig,withNewId} from '../src/score.js'
 import {createHash} from 'node:crypto'
 import {validate,reconcile,blank,digest,copyScript,settings} from '../src/library.js'
 
 const s={id:'one',name:'故事',opening:100,geo:'custom',segments:[blank(false),blank(false)],introBeats:2,outroBeats:1}
 const c={format:'kline',name:'配置',id:'kline',music:'silent',bpm:120,tiers:[],scripts:[s],header:'行情',footer:''}
+test('Short K-line intro trims only its soundtrack, using source beats even after retiming',async t=>{
+  const starts=[]
+  const old=globalThis.OfflineAudioContext
+  t.after(()=>{if(old) globalThis.OfflineAudioContext=old; else delete globalThis.OfflineAudioContext})
+  t.mock.method(globalThis,'fetch',async()=>new Response('track'))
+  globalThis.OfflineAudioContext=class {
+    decodeAudioData(){return {duration:226.28}}
+    createBufferSource(){return {playbackRate:{},connect(){return this},start(time,offset){starts.push([time,offset,this.playbackRate.value])},stop(){}}}
+    createGain(){return {gain:{setValueAtTime(){},linearRampToValueAtTime(){}},connect(){}}}
+    startRendering(){}
+  }
+  const score={music:'klein',bpm:105,skipBeats:12}
+  const script={...s,scoreId:'klein',score,introBeats:1.98525}
+  const active=playbackConfig(c,script)
+  await soundtrack(active,script)
+  const first=locate(active,script,1.14).start
+  assert.ok(Math.abs(first+starts[0][1]-(.563+13*60/105))<1e-9)
+  const locked={...script,lock:{settings:active}}
+  const copy=copyScript(locked)
+  assert.equal(copy.score.skipBeats,12)
+  copy.score.bpm=120
+  await soundtrack(playbackConfig(c,copy),copy)
+  await soundtrack(active,{...s,id:'klein',introBeats:13.98525})
+  assert.deepEqual(starts,[[0,12*60/105,1],[0,12*60/105,120/105],[0,0,1]])
+  assert.throws(()=>validate({...c,scripts:[{...script,score:{...score,skipBeats:-1}}]}))
+  await assert.rejects(soundtrack(active,{...script,score:{...score,skipBeats:500}}),/起点/)
+})
 test('Beat boundaries include title and credits',()=>{
   validate(c)
   assert.equal(duration(c,s),5.5)
@@ -81,4 +109,28 @@ test('Manual track and tempo belong to one script, including copies, imports, re
   assert.throws(()=>validate({...c,scripts:[{...s,scoreId:'unknown'}]}))
   const long={...s,segments:Array(10).fill({...blank(false),beats:100}),score:{music:'klein',bpm:90}}
   assert.throws(()=>validate({...c,scripts:[long]}),/10 分钟/)
+})
+
+test('Event stickers keep timing, effects, locks and JSON export independent',async()=>{
+  const {stickerWindow,drawSticker}=await import('../src/visual/stickers.js')
+  const sticker={id:'bell',motion:'swing',beats:2,caption:'当！'}
+  const event={...s.segments[0],beats:4,effect:'shake',sticker}
+  const example={...s,segments:[event,{...event,sticker:undefined,value:250}]}
+  const checkSticker=st=>validate({...c,scripts:[{...example,segments:[{...event,sticker:st}]}]})
+  const json=JSON.parse(JSON.stringify(example))
+  validate({...c,scripts:[json]})
+  assert.deepEqual(json.segments[0].sticker, sticker)
+  assert.equal(json.segments[0].effect,'shake')
+  assert.equal(stickerWindow(json.segments[0]),2)
+  assert.equal(stickerWindow({...event,beats:1}),1)
+  assert.equal(stickerWindow(json.segments[1]),0)
+  const copy=copyScript({...example,lock:{settings:settings(c)}})
+  assert(!copy.lock)
+  assert.deepEqual(copy.segments[0].sticker,sticker)
+  assert.equal(duration(c,example),duration(c,copy))
+  for(const card of ['intro','outro']) drawSticker(null,event,{card,elapsed:.3},120)
+  drawSticker(null,event,{elapsed:1},120)
+  for(const id of ['peek','cards','flock','bell']) checkSticker({...sticker,id})
+  for(const bad of [null,{id:'toString'},{id:'image',src:'https://example.org/photo.png'},{motion:'random'},{beats:0},{beats:NaN},{caption:'x'.repeat(13)}])
+    assert.throws(()=>checkSticker(bad===null?bad:{...sticker,...bad}),/表情/)
 })

@@ -104,7 +104,12 @@ export async function soundtrack(config, script) {
     const clip = ctx.createBufferSource()
     clip.buffer = clips.get(id)
     clip.loop = true
-    clip.playbackRate.value = config.bpm / (byId.get(id)?.bpm ?? config.bpm)
+    const sourceBpm = byId.get(id)?.bpm ?? config.bpm
+    clip.playbackRate.value = config.bpm / sourceBpm
+    // 从原音轨剪去前奏，按原速换算。预览和导出都从同一个采样位置开始。
+    const skip = config.format === 'kline' && script.score?.music === id ? script.score.skipBeats ?? 0 : 0
+    const offset = skip * 60 / sourceBpm
+    if (!Number.isFinite(skip) || offset < 0 || offset >= clip.buffer.duration) throw Error('配乐起点超出音轨长度')
     const fade = ctx.createGain()
     const ramp = Math.min((until - start) / 3, graded ? 0.018 : 0.12)
     fade.gain.setValueAtTime(0, start)
@@ -112,7 +117,7 @@ export async function soundtrack(config, script) {
     fade.gain.setValueAtTime(0.9, until - ramp)
     fade.gain.linearRampToValueAtTime(0, until)
     clip.connect(fade).connect(ctx.destination)
-    clip.start(start)
+    clip.start(start, offset)
     clip.stop(until)
   }
   return ctx.startRendering()
