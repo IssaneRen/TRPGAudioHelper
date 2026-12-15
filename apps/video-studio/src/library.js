@@ -1,3 +1,4 @@
+import {validAuction} from './visual/auction.js'
 import {isPicture,validSticker} from './visual/stickers.js'
 import {duration} from './timing.js'
 import {originalTrack,playbackConfig,withNewId} from './score.js'
@@ -84,6 +85,7 @@ export function validate(c) {
     check(text(s.id,80,true)&&/^[\w-]+$/.test(s.id)&&text(s.name,160,true)&&between(s.opening,0,1e15)&&['1921','1925','custom'].includes(s.geo),'脚本名称、开盘值或地图')
     if(s.cover!==undefined) check(!map && isPicture(s.cover),'K 线封面图片')
     check(!s.background||text(s.background,8388608)&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(s.background),'地图图片')
+    if(s.introAuction!==undefined) check(!map && validAuction(s.introAuction),'片头集合竞价')
     check(Array.isArray(s.segments)&&between(s.segments.length,1,500),'段落数量（1–500）')
     for(const [i,e] of s.segments.entries()){
       const label='《'+s.name+'》第 '+(i+1)+' 段'

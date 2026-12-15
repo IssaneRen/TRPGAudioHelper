@@ -163,3 +163,30 @@ test('A single cover fills four export formats with centered black bars and no c
   assert.deepEqual(Object.keys(files),['cover-16x9.png','cover-9x16.png','cover-4x3.png','cover-3x4.png'])
   assert.deepEqual(Object.values(files).map(data=>data[0]),[0,1,2,3])
 })
+
+test('Opt-in auction uses nearest frames on the music grid and never retimes candle one',async()=>{
+  const {auctionState}=await import('../src/visual/auction.js')
+  const introAuction={biddingBeats:8,holdBeats:4,sticker:'peek'}
+  const script={...s,introBeats:13.98525,introAuction}
+  validate({...c,scripts:[script]})
+  const at=n=>auctionState(script,n/30,105)
+  assert(at(33).sinceBid<0 && at(34).sinceBid===0)
+  assert(at(170).sinceOpen<0 && at(171).sinceOpen===0)
+  assert.notEqual(at(34).quote,at(35).quote)
+  assert.equal(at(171).quote,script.opening)
+  assert.equal(at(171).progress,1)
+  assert.equal(at(239).quote,script.opening)
+  assert.equal(locate({...c,bpm:105},script,239/30).card,'intro')
+  assert.equal(locate({...c,bpm:105},script,240/30).index,0)
+  for(const fps of [24,30,60]){
+    for(const bpm of [90,105,120]){
+      const stamp=Math.round((script.introBeats-4)*60/bpm*fps)
+      assert(auctionState(script,(stamp-1)/fps,bpm,fps).sinceOpen<0)
+      assert.equal(auctionState(script,stamp/fps,bpm,fps).quote,script.opening)
+    }
+  }
+  assert.equal(auctionState({...script,introBeats:2},0,105).quote,script.opening)
+  for(const invalid of [null,{}, {...introAuction,sticker:'unknown'}, {...introAuction,holdBeats:0}]){
+    assert.throws(()=>validate({...c,scripts:[{...script,introAuction:invalid}]}),/集合竞价/)
+  }
+})

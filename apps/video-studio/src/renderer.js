@@ -98,7 +98,7 @@ export async function render(config, script, { size = 1080, fps = 30, signal, on
   if (!ctx) throw new Error('无法创建画布，请降低分辨率再试')
   const blob = await encode({
     canvas, audio, fps, signal,
-    paint: seconds => draw(ctx, config, script, seconds),
+    paint: seconds => draw(ctx, config, script, seconds, fps),
     progress: fraction => onProgress?.(0.06 + 0.92 * fraction),
   })
   onProgress?.(1)
