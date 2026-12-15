@@ -1,6 +1,7 @@
 import { duration, locate, tier } from './timing.js'
 import { box, clamp, text, paragraph, ease, serif, mono } from './visual/paint.js'
 import { drawSticker, prepareStickers } from './visual/stickers.js'
+import { drawAuction } from './visual/auction.js'
 import { kline } from './visual/kline.js'
 import { mapFilm, prepareMap } from './visual/map.js'
 export { drawMap } from './visual/map.js'
@@ -29,7 +30,7 @@ function impact(ctx, effect, scene) {
   }
 }
 
-export function draw(ctx, config, script, timeSeconds) {
+export function draw(ctx, config, script, timeSeconds, fps=30) {
   const d = duration(config, script)
   const time = clamp(timeSeconds, 0, d)
   const scene = locate(config, script, time)
@@ -46,6 +47,10 @@ export function draw(ctx, config, script, timeSeconds) {
     ctx.globalAlpha = 1
     ctx.globalCompositeOperation = 'source-over'
     ctx.clearRect(0, 0, 1000, 1000)
+    if (!map && scene.card==='intro' && script.introAuction) {
+      drawAuction(ctx,config,script,scene,fps)
+      return
+    }
     if (effect === 'shake' && scene.elapsed < .4) {
       const hit = 1 - scene.elapsed / .4
       ctx.translate(500, 500)
