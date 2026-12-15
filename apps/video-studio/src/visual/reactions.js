@@ -1,6 +1,6 @@
 // Vector stickers, in a shared 256 × 256 local coordinate system.
 // All motion is a function of the segment clock so seeking reproduces each frame.
-const ink = '#10122a', paper = '#fffdf3', gold = '#ffbf34', coral = '#ff6377'
+const ink = '#080709', paper = '#fff', gold = '#ffc34b', coral = '#d63549'
 const paths = new Map()
 
 export function drawReaction(ctx, id, t = 0) {
@@ -45,52 +45,40 @@ export function drawReaction(ctx, id, t = 0) {
       shape('M0 -21 Q3 -4 16 0 Q3 4 0 21 Q-3 4 -16 0 Q-3 -4 0 -21Z', gold, ink, 3.5, true)
     })
   }
-  function eyes(mood) {
-    for (const side of pair) {
-      place(side * 31,-10,1,0,()=>{
-        ctx.scale(side,1)
-        oval(17,22,14,7,'#fb8198')
-        shape('M10 24l3 -5 M19 24l3 -5',null,'#ffc0b8',2)
-        if (mood==='bell' || (mood==='peek' && side===1)) {
-          shape(mood==='bell'?'M13 -11 L-11 1 L12 7':'M15 -7 Q3 -11 -13 4 L10 5',null,paper,7)
-        } else if (mood==='cards') {
-          shape('M-19 -5 L19 -5 C18 23 -19 23 -19 -5Z',paper,null)
-          oval(-5,1,8,10,ink)
-          shape('M-21 -6 H21',null,ink,5)
-          shape('M-15 -15 L8 -18',null,'#878ab7',4)
-        } else {
-          oval(0,0,21,24,paper,ink,3)
-          oval(-3,0,14,18,ink)
-          oval(-7,-8,6,6,'white')
-          oval(2,6,3,3,'#86dafa')
-          if (mood==='peek') shape('M-11 -28 Q0 -37 12 -31',null,paper,4)
-        }
-      })
-    }
-    if (mood==='bell' || mood==='peek') {
-      shape('M-19 10 Q-2 4 20 7 Q9 34 -4 28 Q-12 25 -19 10Z','#ae2847',ink,3)
-      shape('M-10 20 Q-3 14 9 19 Q-2 33 -10 20Z','#ff96a1',null)
-    }
-    shape('M-19 10 Q-3 -13 19 8 Q5 15 -19 10Z',gold,ink,3)
-    shape('M-7 5 L-2 3',null,paper,2.5)
-  }
+  // The four existing poses share one soft hat and a monocle on the bird's right.
+  // Draw the white cut line first so no white seams cross the brim or tail.
   function crow(mood) {
-    for (const side of pair) {
-      place(32*side,72,1,-side*.17,()=>{
-        shape('M-10 -3 Q-22 15 -16 18 Q-12 21 -5 14 Q-5 25 1 24 Q6 24 8 15 Q15 20 18 16 Q22 11 9 -4Z',gold,ink,4,true)
-      })
+    const hat='M-78 -16 C-78 -41 -58 -53 -63 -70 Q-67 -79 -75 -63 Q-82 -48 -101 -58 Q-89 -59 -86 -72 C-78 -112 -34 -105 5 -85 Q24 -77 38 -68 C74 -77 93 -58 86 -38 Q79 -16 47 -1 L-55 25 C-80 30 -97 14 -78 -16Z'
+    const body='M-68 26 C-68 -9 -29 -42 8 -44 C44 -49 73 -18 77 22 C82 55 57 65 15 65 C-31 67 -69 60 -68 26Z'
+    const tail='M-43 42 L-90 55 L-72 70 L-19 61Z'
+    const feet='M-18 61 L-19 83 M32 61 L33 81'
+    const shade=ctx.createLinearGradient(0,-45,0,66)
+    shade.addColorStop(0,'#484244')
+    shade.addColorStop(1,'#211e20')
+    for(const p of [feet,tail,hat,body]) shape(p,null,paper,13)
+    shape(feet,null,ink,6)
+    shape(tail,'#282426',ink,4)
+    shape(hat,ink,ink,3)
+    shape('M-77 -14 Q-44 -62 24 -74 L36 -68 Q-35 -54 -78 -3Z','#605e60',null)
+    shape(body,shade,ink,4)
+    const white='#fff'
+    // Leave the eyes hollow. Only the monocle has a hanging arm.
+    shape('M-37 1 L-46 3 L-47 26',null,white,5)
+    oval(-20,0,17.5,17.8,null,white,5.5)
+    if (mood==='peek' || mood==='bell') {
+      shape('M49 -13 L28 -1 L47 9',null,white,6)
+      if(mood==='bell') shape('M-27 -8 L-14 0 L-27 8',null,white,4)
+    } else {
+      oval(41,-4,16,17,null,white,5.5)
     }
-    shape('M-27 -69 Q-47 -100 -12 -81 Q-5 -102 5 -78 Q60 -81 74 -32 C91 28 81 74 6 76 Q-90 81 -80 3 Q-78 -49 -27 -69Z','#242644',ink,5,true)
-    shape('M-72 -7 Q-64 -58 -18 -63 Q18 -74 50 -52 Q23 -60 11 -49 Q-12 -37 -31 -45 Q-50 -43 -72 -7Z','#434976',null)
-    shape('M-52 -37 Q-47 -44 -41 -46 M-31 -50 L-27 -51',null,'#8087bf',5)
-    shape('M-69 27 Q-45 53 -18 40 Q-2 47 23 40 Q59 46 72 16 Q74 68 7 69 Q-59 73 -69 27Z','#171830',null)
-    shape('M-15 49 L-7 54 L0 49 M6 53 L13 57 L20 51',null,'#535a8b',4)
-    eyes(mood)
+    if (mood==='cards') {
+      shape('M-42 -17 L-5 -10 M23 -12 L57 -23',null,white,6)
+    }
+    shape('M-4 21 Q10 7 27 17 L16 31 Q6 24 -4 21Z',null,white,4.5)
   }
   function wing(x,y,angle) {
     place(x,y,1,angle,()=>{
-      shape('M-17 19 Q-30 -5 -11 -35 Q4 -55 8 -30 Q23 -36 17 -9 Q31 -11 18 16 Q0 33 -17 19Z','#383d68',ink,5,true)
-      shape('M-12 -12 L-7 -24',null,'#7079b0',4)
+      shape('M-16 12 Q-22 -8 -13 -33 C-7 -51 9 -44 16 -16 Q24 6 10 18 Q-7 27 -16 12Z','#302c2e',ink,4,true)
     })
   }
   function cards() {
@@ -102,12 +90,12 @@ export function drawReaction(ctx, id, t = 0) {
         if (n===1) shape('M0 25 C-36 -3 -9 -10 0 3 C9 -10 36 -3 0 25Z',coral,null)
       })
     }
-    wing(57,187,.83)
-    wing(192,182,-.62)
-    for (let n=0;n<3;n++) oval(182+n*24,34-7*Math.sin(t*Math.PI*3-n),7,7,ink,paper,4)
+    wing(58,196,.83)
+    wing(185,192,-.62)
+    for (let n=0;n<3;n++) oval(178+n*24,25-7*Math.sin(t*Math.PI*3-n),7,7,ink,paper,4)
   }
   function bell() {
-    place(181,165,1,-.3+.26*wave,()=>{
+    place(188,181,.89,-.3+.26*wave,()=>{
       oval(0,-41,9,12,gold,ink,4,true)
       oval(4*wave,36,12,12,'#fe8545',ink,4,true)
       shape('M-43 17 C-20 3 -42 -37 0 -37 C42 -37 20 3 43 17 Q53 30 39 31 H-39 Q-53 30 -43 17Z',gold,ink,5,true)
@@ -115,31 +103,31 @@ export function drawReaction(ctx, id, t = 0) {
       shape('M-42 18 H42',null,ink,4)
       shape('M-19 -4 Q-18 -22 -8 -23 M-22 7 L-22 6',null,paper,6)
     })
-    shape('M216 100 Q228 103 231 113 M219 84 Q238 89 244 105',null,gold,5,true)
+    shape('M215 116 Q227 119 230 129 M218 100 Q237 105 240 121',null,gold,5,true)
   }
 
   ctx.save()
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
   if (id==='flock') {
-    place(69,103-3*wave,.65,-.19,()=>crow(id))
-    place(187,103+3*wave,.65,.19,()=>crow(id))
-    place(127,164,.78,.08*wave,()=>crow(id))
-    sparkle(129,32,.78)
+    place(70,85-3*wave,.56,-.14,()=>crow(id))
+    place(188,84+3*wave,.56,.18,()=>crow(id))
+    place(129,170,.74,.08*wave,()=>crow(id))
+    sparkle(117,23,.56)
   } else if (id==='cards') {
-    place(115,132,1.03,-.05,()=>crow(id))
+    place(111,114,.97,-.05,()=>crow(id))
     cards()
   } else if (id==='bell') {
-    place(108,134,1,-.14,()=>crow(id))
-    wing(43,148,-.55+.13*wave)
+    place(113,137,.93,-.14,()=>crow(id))
+    wing(48,168,-.62+.13*wave)
     bell()
-    sparkle(177,43,1.03)
+    sparkle(184,40,.83)
   } else if (id==='peek') {
-    place(118,132,1.05,-.18+.07*wave,()=>crow(id))
-    wing(200,125,.44+.18*wave)
-    sparkle(203,47,1.14)
-    sparkle(43,60,.75)
-    sparkle(218,184,.62)
+    place(118,135,.97,-.14+.07*wave,()=>crow(id))
+    wing(196,145,.44+.18*wave)
+    sparkle(210,47,.95)
+    sparkle(28,30,.6)
+    sparkle(224,187,.62)
   }
   ctx.restore()
 }
