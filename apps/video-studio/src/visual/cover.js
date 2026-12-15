@@ -53,7 +53,7 @@ export function drawCover(ctx,script,name) {
   ctx.translate(span/2+110,0)
   lettering(name,116,-184,span-8,yellow,yellow)
   ctx.translate(span/2+110,0)
-  lettering('的一生',73,-180,217,ivory,ivory)
+  lettering('的故事',73,-180,217,ivory,ivory)
   ctx.restore()
   ctx.translate(-222,0)
   lettering('画成',230,14,462,ivory,ivory)
