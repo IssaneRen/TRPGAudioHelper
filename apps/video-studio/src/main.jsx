@@ -290,9 +290,9 @@ function Studio({actor,docs,local}){
     </main>}
     {modal&&<div className="shade" onMouseDown={e=>{if(!busy&&e.target===e.currentTarget)show('')}}>
       <section className="dialog" role="dialog" aria-modal="true">
-        <div className="row"><h2>{{cover:'小红书封面',library:'管理视频配置',script:'脚本文件',env:'本机渲染环境',render:'生成视频'}[modal]}</h2><span className="grow"/>
+        <div className="row"><h2>{{cover:'封面导出',library:'管理视频配置',script:'脚本文件',env:'本机渲染环境',render:'生成视频'}[modal]}</h2><span className="grow"/>
           <button disabled={!!busy} title="关闭" onClick={()=>show('')}><X/></button></div>
-        {modal==='cover'?<CoverPanel script={s} notify={notify}/>:modal==='library'?<>
+        {modal==='cover'?<CoverPanel script={s} change={change} notify={notify}/>:modal==='library'?<>
           <p>每份配置包含独立的参数和多份脚本。星号表示有未保存的修改。</p>
           {items.filter(d=>d.config.format===c.format).map(d=>{
             const local=mine(d.config.id),r=server(d.config.id)

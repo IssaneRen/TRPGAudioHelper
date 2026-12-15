@@ -68,5 +68,5 @@ Gateway 在 `shared/analytics/audit.sqlite` 保存访问事件、AI 请求及模
 
 - 登录可读的初始配置、故事和压缩音轨在 `/var/www/trpg-ai-gateway/shared/workbench/video-presets/`，含 `defaults.json` 和 8 个 MP3。文件通过登录网关提供。部署代码时保留此目录，勿复制到主站或公开 Git。
 - 仅 KP 可更新的配置、内含脚本和锁版快照保存在 `shared/workbench/accounts/accounts.sqlite` 的 `video_configs`，每种形式的默认配置在 `video_defaults`。快照记录锁版账号、时间、参数和内容及成片摘要。新机器要同时恢复账号库和完整初始素材目录。备份清单的 `videoCounts` 与 `videoFiles` 可用于核对。
-- K 线脚本的封面和自选贴纸以内嵌图片保存在原有配置 JSON 中，内置贴纸按编号引用，随工作室静态资源恢复。迁移时需保留支持对应编号的前端版本。下载到本机的 PNG 封面不纳入服务器备份。
+- K 线脚本的封面和自选贴纸以内嵌图片保存在原有配置 JSON 中，内置贴纸按编号引用，随工作室静态资源恢复。迁移时需保留支持对应编号的前端版本。每个脚本仅保存一张封面原图。四种尺寸的 PNG 和 ZIP 由浏览器导出，不纳入服务器备份。
 - 每个账号的本地草稿、导入文件、生成记录、编码组件和下载的 MP4 不进入服务器备份。清除站点数据或换电脑前请在「管理视频配置」导出 JSON，自行保留成片。

@@ -123,4 +123,8 @@ details .fields{margin-top:12px}
 .rows em{font:11px sans-serif;color:var(--lime);margin-left:8px}
 .strip .has-sticker{position:relative;opacity:1}
 .strip .has-sticker::after{content:'';position:absolute;top:-5px;left:50%;transform:translateX(-50%);width:5px;height:5px;background:#ffdd70;border-radius:50%}
-.poster-preview{display:block;max-width:100%;width:auto;height:min(54dvh,112vw,580px);aspect-ratio:3/4;object-fit:contain;justify-self:center;border-radius:8px;background:#0d111c}
+.poster-set{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px}
+.poster-set button{flex-direction:column;justify-content:space-between;background:#111a16;border-color:var(--line);padding:8px;white-space:normal}
+.poster-set canvas{display:block;width:100%;height:min(25dvh,47vw,240px);object-fit:contain;outline:1px solid transparent}
+.poster-set span{display:flex;align-items:baseline;justify-content:center;gap:3px 7px;flex-wrap:wrap;font-size:14px}
+.poster-set small{font-size:11px;white-space:nowrap}

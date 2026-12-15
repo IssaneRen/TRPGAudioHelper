@@ -1,41 +1,83 @@
-import React,{useRef,useLayoutEffect,useState} from 'react'
-import {Download} from 'lucide-react'
-import {download} from './library'
+import React,{useRef,useEffect,useState} from 'react'
+import {Download,ImagePlus} from 'lucide-react'
+import {download,fileData} from './library'
 import {drawCover} from './visual/cover'
-import {isPicture} from './visual/stickers'
+import {coverSizes,paintCover,coverFile,packCovers} from './visual/coverSizes'
 
-export function CoverPanel({script,notify}) {
-  const ref=useRef()
-  const hasCover=isPicture(script.cover)
-  const [art,select]=useState(hasCover)
+async function decode(src) {
+  const image=new Image()
+  image.src=src
+  await image.decode()
+  return image
+}
+const png=canvas=>new Promise((resolve,reject)=>{
+  canvas.toBlob(blob=>blob?resolve(blob):reject(Error('封面导出失败')),'image/png')
+})
+
+export function CoverPanel({script,change,notify}) {
+  const canvases=useRef([]),input=useRef()
+  const [ready,setReady]=useState(false),[busy,setBusy]=useState(false)
   const initial=script.name.split(/\s+·\s+/).at(-1).trim()
   const [name,set]=useState(initial)
-  useLayoutEffect(()=>{
-    if(!art) drawCover(ref.current.getContext('2d'),script,name.trim()||initial)
-  },[art,script,name])
-  async function save(){
-    try {
-      const canvas=art?document.createElement('canvas'):ref.current
-      if(art) {
-        const img=ref.current
-        await img.decode()
-        canvas.width=img.naturalWidth
-        canvas.height=img.naturalHeight
-        canvas.getContext('2d').drawImage(img,0,0)
+  useEffect(()=>{
+    let active=true
+    setReady(false)
+    async function prepare() {
+      let source
+      if(script.cover) source=await decode(script.cover)
+      else {
+        source=document.createElement('canvas')
+        source.width=1080
+        source.height=1440
+        drawCover(source.getContext('2d'),script,name.trim()||initial)
       }
-      canvas.toBlob(blob=>blob?download(blob,script.name+(art?' · 插画':' · 实际走势')+'.png'):notify('封面生成失败'))
-    } catch {notify('无法读取封面，请切换到实际走势')}
+      if(!active)return
+      coverSizes.forEach((size,i)=>paintCover(canvases.current[i],source,size))
+      setReady(true)
+    }
+    prepare().catch(()=>{if(active)notify('封面读取失败，请检查原图')})
+    return ()=>{active=false}
+  },[script,name,initial])
+  async function replace(file) {
+    if(!file)return
+    setBusy(true)
+    try {
+      const cover=await fileData(file,'image')
+      await decode(cover)
+      if(input.current)change({cover})
+    } catch(error){notify(error.message||'原图读取失败')}
+    finally {setBusy(false)}
+  }
+  async function save(index) {
+    setBusy(true)
+    try {
+      if(index!==undefined){
+        download(await png(canvases.current[index]),script.name+'-'+coverFile(coverSizes[index]))
+      } else {
+        const images=[]
+        for(const canvas of canvases.current)images.push(new Uint8Array(await (await png(canvas)).arrayBuffer()))
+        download(new Blob([packCovers(images)],{type:'application/zip'}),script.name+'-四种封面.zip')
+      }
+    } catch {notify('导出失败，请重新打开封面再试')}
+    finally {setBusy(false)}
   }
   return <>
-    {hasCover&&<div className="row tabs">
-      <button className={art?'active':''} onClick={()=>select(true)}>综艺插画</button>
-      <button className={!art?'active':''} onClick={()=>select(false)}>实际走势</button>
-    </div>}
-    {art?<img className="poster-preview" ref={ref} src={script.cover} alt="综艺插画封面"/>:<>
-      <label>封面主角<input value={name} onChange={e=>set(e.target.value)} maxLength={24}/></label>
-      <canvas className="poster-preview" ref={ref} width={1080} height={1440} aria-label="实际走势封面"/>
-    </>}
-    <p>{art?'插画中的曲线为示意。':'按开盘价和每段收盘价绘制，横轴为事件顺序。'}封面单独下载，视频片头不变。</p>
-    <button className="primary" onClick={save}><Download/>下载 PNG 封面</button>
+    <div className="row wrap">
+      <p className="grow">原图等比居中，空白处补黑。点图下载 PNG。</p>
+      {!script.lock&&<>
+        <input hidden type="file" accept="image/png,image/jpeg,image/webp" ref={input}
+          onChange={e=>{replace(e.target.files[0]);e.target.value=''}}/>
+        <button disabled={busy} onClick={()=>input.current.click()}><ImagePlus/>{script.cover?'更换原图':'选择原图'}</button>
+      </>}
+    </div>
+    {!script.cover&&<label>封面主角<input value={name} onChange={e=>set(e.target.value)} maxLength={24}/></label>}
+    <div className="poster-set">
+      {coverSizes.map(({ratio,width,height},i)=>
+        <button key={ratio} disabled={!ready||busy} onClick={()=>save(i)} aria-label={'下载 '+ratio+' PNG 封面'}>
+          <canvas ref={el=>{canvases.current[i]=el}} width={width} height={height}/>
+          <span>{ratio} <small>{width} × {height}</small></span>
+        </button>)}
+    </div>
+    <button className="primary" disabled={!ready||busy} onClick={()=>save()}><Download/>{busy?'处理中…':'打包下载 4 张封面 · ZIP'}</button>
   </>
 }

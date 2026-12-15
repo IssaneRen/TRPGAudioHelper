@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@mediabunny/aac-encoder": "^1.66.7",
+    "fflate": "0.8.2",
     "lucide-react": "^1.91.0",
     "mediabunny": "^1.66.7",
     "react": "^19.3.1",

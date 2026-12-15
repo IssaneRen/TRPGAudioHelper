@@ -138,3 +138,28 @@ test('Event stickers keep timing, effects, locks and JSON export independent',as
   assert.deepEqual(coverPoints(example).map(p=>p[1]),[1285,1285,839])
   assert(coverPoints({...s,segments:[{value:100}]}).flat().every(Number.isFinite))
 })
+
+test('A single cover fills four export formats with centered black bars and no crop',async()=>{
+  const {coverSizes,fitCover,paintCover,packCovers}=await import('../src/visual/coverSizes.js')
+  const {unzipSync}=await import('fflate')
+  assert.deepEqual(coverSizes.map(size=>fitCover(1086,1448,size)),[
+    [555,0,810,1080],[0,240,1080,1440],[315,0,810,1080],[0,0,1080,1440]
+  ])
+  for(const [w,h] of [[1086,1448],[1920,1080],[1200,1200],[723,1021]]){
+    for(const size of coverSizes){
+      const calls=[]
+      const ctx={fillRect(...args){calls.push([this.fillStyle,...args])},drawImage(...args){calls.push(args)}}
+      const source={width:w,height:h},canvas={getContext:()=>ctx}
+      paintCover(canvas,source,size)
+      assert.deepEqual(calls[0],['#000',0,0,size.width,size.height])
+      const [image,x,y,sw,sh]=calls[1]
+      assert.equal(image,source)
+      assert(sw===size.width||sh===size.height)
+      assert(Math.abs(size.width-sw-2*x)<=1&&Math.abs(size.height-sh-2*y)<=1)
+      assert(x>=0&&y>=0&&Math.abs(sw*h-sh*w)<=Math.max(w,h))
+    }
+  }
+  const files=unzipSync(packCovers(coverSizes.map((_,i)=>Uint8Array.of(i))))
+  assert.deepEqual(Object.keys(files),['cover-16x9.png','cover-9x16.png','cover-4x3.png','cover-3x4.png'])
+  assert.deepEqual(Object.values(files).map(data=>data[0]),[0,1,2,3])
+})

@@ -24,7 +24,7 @@ DATA = """
 UNITS = ["trpg-ai-gateway", "weekly-report", "lucius-note", "public-files"]
 RELEASES = [Path(p) for p in ("/var/www/trpg-helper", "/var/www/trpg-ai-gateway", "/opt/weekly-report")]
 ACCOUNT_DATABASE = "var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite"
-# video_configs stores embedded sticker images and covers. Built-in sticker drawings ship in the captured frontend release.
+# video_configs stores embedded sticker images and one cover source per script. PNG/ZIP exports stay on the client. Built-in sticker drawings ship in the captured frontend release.
 # accounts.sqlite includes shared drafts, maps, fu_archives snapshots, fu_assets image BLOBs, and room membership.
 REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
             # Includes quiz papers, attempts, reviews and marks as well as story_runs (all playthroughs), legacy story_games/story_archives, and site accounts.
