@@ -3,6 +3,7 @@ import {ArrowUp,ArrowDown,Trash2,Plus,Upload,Copy,MapPin,Pentagon,Undo2} from 'l
 import {tracks} from './audio'
 import {drawMap,prepare} from './visual'
 import {effects,fileData} from './library'
+import {stickers,motions} from './visual/stickers'
 import {tier} from './timing'
 
 export function FileButton({children,accept='application/json,.json',read,notify}) {
@@ -112,6 +113,52 @@ function MapEditor({c,s,i,change,patch,notify}){
     <p>{polygon?'依次点击边界，满三点自动闭合。':'点击地图移动本段地标。'}　{segment.x} / {segment.y}</p>
   </div>
 }
+function StickerField({segment,patch,notify}) {
+  const alive=useRef(false)
+  useEffect(()=>{alive.current=true;return ()=>{alive.current=false}},[])
+  const s=segment.sticker
+  const settings={motion:s?.motion??'pop',beats:s?.beats??2,caption:s?.caption??''}
+  const update=delta=>patch({sticker:{...s,...delta}})
+  async function upload(file) {
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>6*1024*1024)
+      throw Error('请选择 6 MB 以内的 PNG、JPG 或 WebP 图片')
+    const image=await createImageBitmap(file)
+    try {
+      const k=Math.min(1,512/Math.max(image.width,image.height))
+      const canvas=document.createElement('canvas')
+      canvas.width=Math.max(1,Math.round(image.width*k))
+      canvas.height=Math.max(1,Math.round(image.height*k))
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+      if (alive.current) patch({sticker:{...settings,id:'image',src:canvas.toDataURL('image/png')}})
+    } finally { image.close() }
+  }
+  return <div className="sticker-field">
+    <div className="row">
+      <label className="grow">表情贴纸
+        <select value={s?.id??''} onChange={ev=>{
+          const id=ev.target.value
+          patch({sticker:id?{...settings,id}:undefined})
+        }}>
+          <option value="">无贴纸</option>
+          {s?.id==='image'&&<option value="image">自选图片</option>}
+          {Object.entries(stickers).map(([id,name])=><option key={id} value={id}>小乌鸦 · {name}</option>)}
+        </select>
+      </label>
+      <FileButton accept="image/png,image/jpeg,image/webp" read={upload} notify={notify}>选图</FileButton>
+    </div>
+    {s&&<>
+      <div className="split">
+        <label>贴纸动效<select value={s.motion} onChange={ev=>update({motion:ev.target.value})}>
+          {Object.entries(motions).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+        </select></label>
+        <label>贴纸拍数<NumberBox min={.125} max={128} value={s.beats} onChange={beats=>update({beats})}/></label>
+      </div>
+      <label>贴纸短句<input maxLength={12} value={s.caption??''} placeholder="可留空，最多 12 字" onChange={ev=>update({caption:ev.target.value})}/></label>
+      <small>从本段第一拍出现，最多持续 {segment.beats} 拍。</small>
+    </>}
+  </div>
+}
+
 export function Segment({c,s,i,change,patch,notify,move,insert,remove}) {
   const e=s.segments[i],map=c.format==='map', prev=s.segments[i-1]?.value??s.opening
   return <fieldset disabled={!!s.lock} className="fields">
@@ -140,6 +187,7 @@ export function Segment({c,s,i,change,patch,notify,move,insert,remove}) {
       <label>涨跌幅 %<NumberBox disabled={!prev} value={prev?Number(((e.value/prev-1)*100).toFixed(4)):0} onChange={n=>patch({value:+(prev*(1+n/100)).toFixed(6)})}/></label>}
       <label>入场特效<Fx map={map} value={e.effect} edit={effect=>patch({effect})}/></label>
     </div>
+    {!map&&<StickerField segment={e} patch={patch} notify={notify}/>}
     <label>故事正文<textarea rows={map?6:4} maxLength={8000} value={e.text} onChange={ev=>patch({text:ev.target.value})}/></label>
     <label>原文出处与备注<textarea rows="3" maxLength={4000} value={e.source} onChange={ev=>patch({source:ev.target.value})}/></label>
     {map&&<MapEditor {...{c,s,i,change,patch,notify}}/>}

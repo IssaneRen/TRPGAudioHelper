@@ -1,10 +1,11 @@
 import React,{useState,useRef,useEffect,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ArrowLeft,ArrowUpRight,Clapperboard,Save,CloudUpload,Download,Copy,LockKeyhole,Settings2,ListVideo,Plus,Film,RotateCcw,X,Cpu,FolderOpen,Trash2,GripVertical} from 'lucide-react'
+import {Image as Picture,ArrowLeft,ArrowUpRight,Clapperboard,Save,CloudUpload,Download,Copy,LockKeyhole,Settings2,ListVideo,Plus,Film,RotateCcw,X,Cpu,FolderOpen,Trash2,GripVertical} from 'lucide-react'
 import {cache,api,validate,sha,digest,download,sendFile,copyScript,blank,fresh,reconcile,stamp} from './library'
 import {duration,tier} from './timing'
 import {tracks} from './audio'
 import {originalTrack,playbackConfig,withNewId} from './score'
+import {CoverPanel} from './CoverPanel'
 import {Frame,Player} from './Player'
 import {FileButton,Settings,Segment} from './Controls'
 import {detect,install,render} from './renderer'
@@ -256,13 +257,14 @@ function Studio({actor,docs,local}){
             onDragStart={()=>drag.current=j} onDragEnd={()=>drag.current=null} onDragOver={e=>e.preventDefault()}
             onDrop={()=>move(drag.current,j)} onClick={()=>{index(j);panel('script')}}>
             <GripVertical/><small>{String(j+1).padStart(2,'0')}</small>
-            <div><b>{e.title||'未命名'}</b><small>{e.beats} 拍　·　{(e.beats*60/effective.bpm).toFixed(1)} 秒</small></div>
+            <div><b>{e.title||'未命名'}</b><small>{e.beats} 拍　·　{(e.beats*60/effective.bpm).toFixed(1)} 秒{e.sticker&&<em>贴纸</em>}</small></div>
             <span style={{color:map?tier(effective,e.value).color:rise>=0?'#fa887c':'#55c9b4'}}>{map?tier(effective,e.value).icon:rise>=0?'▲':'▼'}</span>
           </button>
         })}</div>
       </aside>
       <section className="stage">
-        <div className="row bar"><small aria-live="polite">{map?formats.map:trackLabel}　/　{effective.bpm} BPM</small><span className="grow"/>
+        <div className="row bar wrap"><small aria-live="polite">{map?formats.map:trackLabel}　/　{effective.bpm} BPM</small><span className="grow"/>
+          {!map&&<button onClick={()=>show('cover')}><Picture/>封面</button>}
           {locked?<strong>已锁版 · {locked.at.slice(0,10)}</strong>:<>
             {freshRender&&receipt.blob&&<button onClick={()=>download(receipt.blob,s.name+'.mp4')}><Download/>成片</button>}
             {admin&&<button title="生成当前版本后可锁版" disabled={!freshRender||!!busy} onClick={()=>publish(true)}><LockKeyhole/>锁版</button>}
@@ -288,9 +290,9 @@ function Studio({actor,docs,local}){
     </main>}
     {modal&&<div className="shade" onMouseDown={e=>{if(!busy&&e.target===e.currentTarget)show('')}}>
       <section className="dialog" role="dialog" aria-modal="true">
-        <div className="row"><h2>{{library:'管理视频配置',script:'脚本文件',env:'本机渲染环境',render:'生成视频'}[modal]}</h2><span className="grow"/>
+        <div className="row"><h2>{{cover:'小红书封面',library:'管理视频配置',script:'脚本文件',env:'本机渲染环境',render:'生成视频'}[modal]}</h2><span className="grow"/>
           <button disabled={!!busy} title="关闭" onClick={()=>show('')}><X/></button></div>
-        {modal==='library'?<>
+        {modal==='cover'?<CoverPanel script={s} notify={notify}/>:modal==='library'?<>
           <p>每份配置包含独立的参数和多份脚本。星号表示有未保存的修改。</p>
           {items.filter(d=>d.config.format===c.format).map(d=>{
             const local=mine(d.config.id),r=server(d.config.id)

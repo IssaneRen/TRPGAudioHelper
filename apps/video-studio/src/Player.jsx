@@ -3,6 +3,7 @@ import {Play,Pause,Volume2,VolumeX,Maximize2,SkipBack,SkipForward} from 'lucide-
 import {draw,prepare} from './visual'
 import {duration,locate,tier} from './timing'
 import {soundtrack} from './audio'
+import {stickerWindow} from './visual/stickers'
 import {stamp} from './library'
 
 export function Frame({config,script,seconds}) {
@@ -22,6 +23,14 @@ export function Player({config,script,index,choose,notify,busy}) {
   const total=duration(config,script)
   const ref=useRef(), audio=useRef(), current=useRef(0), playingIndex=useRef()
   const start=i=>script.segments.slice(0,i).reduce((n,e)=>n+e.beats,script.introBeats||0)*60/config.bpm
+  // Selecting a row lands inside the animation even for a one-beat overlay.
+  function previewTime(i,reset=false) {
+    const e=script.segments[i]
+    if (reset && !i && config.format==='kline' && !e.sticker) return 0
+    const offset=e.sticker ? stickerWindow(e)*.4*60/config.bpm
+      : Math.min(reset ? .7 : 1.2,e.beats*(reset?30:24)/config.bpm)
+    return start(i)+offset
+  }
   function seek(sec){
     play(false)
     current.current=sec
@@ -32,7 +41,7 @@ export function Player({config,script,index,choose,notify,busy}) {
   }
   useEffect(()=>{
     if(playingIndex.current!==index){
-      const sec=start(index)+Math.min(1.2,script.segments[index].beats*24/config.bpm)
+      const sec=previewTime(index)
       current.current=sec
       setTime(sec)
       play(false)
@@ -41,7 +50,7 @@ export function Player({config,script,index,choose,notify,busy}) {
   },[index])
   useEffect(()=>{
     play(false)
-    const sec=config.format==='kline'&&index===0?0:start(index)+Math.min(.7,script.segments[index].beats*30/config.bpm)
+    const sec=previewTime(index,true)
     current.current=sec
     setTime(sec)
   },[config,script,busy])
@@ -100,7 +109,7 @@ export function Player({config,script,index,choose,notify,busy}) {
     </div>
     <div className="strip">
       {!!script.introBeats&&<i style={{flex:script.introBeats,background:"#bec6bb"}}/>}
-      {script.segments.map((s,i)=><i key={i} style={{flex:s.beats,background:config.format==='map'?tier(config,s.value).color:s.value>=(script.segments[i-1]?.value??script.opening)?'#fb8172':'#5fd4bb'}}/>)}
+      {script.segments.map((s,i)=><i key={i} className={s.sticker?"has-sticker":undefined} style={{flex:s.beats,background:config.format==='map'?tier(config,s.value).color:s.value>=(script.segments[i-1]?.value??script.opening)?'#fb8172':'#5fd4bb'}}/>)}
       {!!script.outroBeats&&<i style={{flex:script.outroBeats,background:"#bec6bb"}}/>}
       <input aria-label="播放进度" type="range" min="0" max={total} step=".001" value={Math.min(time,total)} onChange={e=>seek(+e.target.value)}/>
     </div>

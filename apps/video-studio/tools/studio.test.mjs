@@ -110,3 +110,31 @@ test('Manual track and tempo belong to one script, including copies, imports, re
   const long={...s,segments:Array(10).fill({...blank(false),beats:100}),score:{music:'klein',bpm:90}}
   assert.throws(()=>validate({...c,scripts:[long]}),/10 分钟/)
 })
+
+test('Event stickers keep timing, effects, locks and JSON export independent',async()=>{
+  const {stickerWindow,drawSticker}=await import('../src/visual/stickers.js')
+  const {coverPoints}=await import('../src/visual/cover.js')
+  const sticker={id:'bell',motion:'swing',beats:2,caption:'当！'}
+  const event={...s.segments[0],beats:4,effect:'shake',sticker}
+  const example={...s,segments:[event,{...event,sticker:undefined,value:250}]}
+  const checkSticker=st=>validate({...c,scripts:[{...example,segments:[{...event,sticker:st}]}]})
+  const json=JSON.parse(JSON.stringify(example))
+  validate({...c,scripts:[json]})
+  assert.deepEqual(json.segments[0].sticker, sticker)
+  assert.equal(json.segments[0].effect,'shake')
+  assert.equal(stickerWindow(json.segments[0]),2)
+  assert.equal(stickerWindow({...event,beats:1}),1)
+  assert.equal(stickerWindow(json.segments[1]),0)
+  const copy=copyScript({...example,lock:{settings:settings(c)}})
+  assert(!copy.lock)
+  assert.deepEqual(copy.segments[0].sticker,sticker)
+  assert.equal(duration(c,example),duration(c,copy))
+  for(const card of ['intro','outro']) drawSticker(null,event,{card,elapsed:.3},120)
+  drawSticker(null,event,{elapsed:1},120)
+  for(const id of ['peek','cards','flock','bell']) checkSticker({...sticker,id})
+  for(const bad of [null,{id:'toString'},{id:'image',src:'https://example.org/photo.png'},{motion:'random'},{beats:0},{beats:NaN},{caption:'x'.repeat(13)}])
+    assert.throws(()=>checkSticker(bad===null?bad:{...sticker,...bad}),/表情/)
+  assert.throws(()=>validate({...c,scripts:[{...example,cover:'file:test.png'}]}),/封面/)
+  assert.deepEqual(coverPoints(example).map(p=>p[1]),[1285,1285,839])
+  assert(coverPoints({...s,segments:[{value:100}]}).flat().every(Number.isFinite))
+})
