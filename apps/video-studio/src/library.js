@@ -140,3 +140,20 @@ export function reconcile(local,remote) {
   }
   return {...local,config:{...local.config,scripts}}
 }
+
+// A collection can span several independently versioned documents. Keep the owning
+// document with each option so a duplicate script id cannot target the wrong lock.
+export function scriptChoices(active,remote,local=[]){
+  if(!active) return []
+  const current=remote.find(d=>d.config.id===active.id)?.config
+  const key=current?.libraryId||current?.id
+  const related=active.format==='kline' && current ?
+    remote.filter(({config:r})=>r.format==='kline' && r.id!==active.id && (r.libraryId||r.id)===key):[]
+  const docs=[{config:active},...related.map(r=>{
+    const draft=local.find(d=>d.config.id===r.config.id)
+    return draft?reconcile(draft,r):r
+  })]
+  return docs.flatMap(doc=>doc.config.scripts.map(script=>({
+    doc,script,key:doc.config.id+'/'+script.id,category:categoryOf(script)
+  })))
+}

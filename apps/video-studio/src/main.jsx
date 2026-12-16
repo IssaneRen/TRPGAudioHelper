@@ -1,7 +1,7 @@
 import React,{useState,useRef,useEffect,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Image as Picture,ArrowLeft,ArrowUpRight,Clapperboard,Save,CloudUpload,Download,Copy,LockKeyhole,Settings2,ListVideo,Plus,Film,RotateCcw,X,Cpu,FolderOpen,Trash2,GripVertical} from 'lucide-react'
-import {cache,api,validate,sha,digest,download,sendFile,copyScript,blank,fresh,reconcile,stamp,categoryOf} from './library'
+import {cache,api,validate,sha,digest,download,sendFile,copyScript,blank,fresh,reconcile,stamp,categoryOf,scriptChoices} from './library'
 import {duration,tier} from './timing'
 import {tracks} from './audio'
 import {originalTrack,playbackConfig,withNewId} from './score'
@@ -69,10 +69,19 @@ function Studio({actor,docs,local}){
   const trackLabel=tracks.find(t=>t.id===effective?.music)?.label??'本机音频'
   const map=c?.format==='map'
   const group=filtered&&!map&&s?categoryOf(s):''
-  const scripts=group?c.scripts.filter(x=>categoryOf(x)===group):c?.scripts
+  const choices=useMemo(()=>scriptChoices(c,remote,drafts.docs),[c,remote,drafts.docs])
+  const visible=group?choices.filter(row=>row.category===group):choices
+  const linked=!!(c&&server(c.id)?.config.libraryId)
+  function pick(row,narrow=filtered){
+    if(!row)return
+    if(row.doc.config.id!==c.id && !open(row.doc))return
+    select(row.script.id)
+    filter(narrow)
+  }
   function chooseGroup(category){
-    filter(!!category)
-    if(category && category!==categoryOf(s)) select(c.scripts.find(x=>categoryOf(x)===category).id)
+    if(!category)return filter(false)
+    if(category===categoryOf(s))return filter(true)
+    pick(choices.find(row=>row.category===category),true)
   }
   const dirty=c!==base?.config && !!c && JSON.stringify(c)!==JSON.stringify(base.config)
   const freshRender=receipt?.config===c&&receipt?.script===s&&!!s
@@ -120,6 +129,7 @@ function Studio({actor,docs,local}){
     if(dirty&&!unsaved())return
     const d=reconcile(doc,server(doc.config.id))
     filter(false);setBase(d);set(d.config);select(d.config.scripts[0].id);show('');proof(null)
+    return true
   }
   function enter(f){
     const last=drafts.last[f]
@@ -139,9 +149,9 @@ function Studio({actor,docs,local}){
     try{
       validate(c)
       if(lock&&(!freshRender||locked))throw Error('请先生成当前版本的视频')
-      if(!confirm(lock?'将整份配置和所有脚本同步到服务器，并永久锁定当前脚本。锁版后只能复制修改。继续？':'把整份配置、所有脚本和所选素材保存到服务器，并设为该形式默认配置？所有登录用户都可读取。'))return
+      if(!confirm(lock?'将整份配置和所有脚本同步到服务器，并永久锁定当前脚本。锁版后只能复制修改。继续？':linked?'仅更新当前分组内的脚本和素材，保留默认配置。所有登录用户都可读取。继续？':'把当前配置及其中所有脚本和素材保存到服务器，并设为该形式默认配置？所有登录用户都可读取。'))return
       work('正在写入内置库')
-      const data=await api(actor,{config:c,revision:base.revision,primary:!lock,
+      const data=await api(actor,{config:c,revision:base.revision,primary:!lock&&!linked,
         lock:lock?{scriptId:s.id,digest:receipt.digest,videoHash:receipt.videoHash}:undefined})
       cloud(data.docs)
       const doc=data.docs.find(d=>d.config.id===c.id)
@@ -181,10 +191,11 @@ function Studio({actor,docs,local}){
   }
   function cloneConfig(){
     const config={...c,id:fresh(),name:c.name+' · 副本',scripts:c.scripts.map(x=>withNewId(x,fresh()))}
+    delete config.libraryId
     set(config);select(config.scripts[0].id);setBase({revision:0,config:null});show('')
   }
   function restore(){
-    const doc=primary(c.format)
+    const doc=linked?server(c.id):primary(c.format)
     if(confirm(map?'用服务器默认参数替换当前配置的音乐、文案和档位？脚本保留。':'恢复默认文案和配置音乐？每份脚本单独设置的配乐和节奏会保留。')){
       set({...doc.config,id:c.id,scripts:c.scripts})
       show('')
@@ -227,6 +238,8 @@ function Studio({actor,docs,local}){
     const ids=new Set(c.scripts.filter(r=>r.lock).map(r=>r.id))
     const scripts=data.scripts.map(({lock,...r})=>ids.has(r.id)?copyScript(r):r)
     const config={...data,id:c.id,scripts:[...c.scripts.filter(r=>r.lock),...scripts]}
+    if(linked)config.libraryId=server(c.id).config.libraryId
+    else delete config.libraryId
     validate(config)
     if(!confirm('导入将覆盖当前配置和未锁版脚本，保留已锁版原件。继续？'))return
     set(config);select(config.scripts[0].id);show('')
@@ -273,7 +286,7 @@ function Studio({actor,docs,local}){
         const config=primary(f).config,script=config.scripts[0]
         const look=playbackConfig(config,script)
         return <button className="cover" key={f} onClick={()=>enter(f)}>
-          <div><span>0{j+1}　/　{librarySummary(config)}</span><h2>{title} <ArrowUpRight/></h2>
+          <div><span>0{j+1}　/　{librarySummary({scripts:scriptChoices(config,remote).map(row=>row.script)})}</span><h2>{title} <ArrowUpRight/></h2>
           <p>{j?'沿着地图逐区推进，用分值切换图标、配乐和特效。':'将人生事件画成涨跌曲线，让每个转折落在节拍上。'}</p></div>
           <Frame config={look} script={script} seconds={duration(look,script)*.57} size={540}/>
         </button>
@@ -298,17 +311,17 @@ function Studio({actor,docs,local}){
         <div className="block">
           <div className="row"><h3>视频脚本</h3><span className="grow"/><button title="新建脚本" onClick={newScript}><Plus/>新建</button></div>
           {!map&&<select aria-label="筛选脚本分类" value={group} onChange={e=>chooseGroup(e.target.value)}>
-            <option value="">全部分类 · {c.scripts.length}</option>
-            {[...new Set(c.scripts.map(categoryOf))].map(x=><option key={x} value={x}>{x} · {c.scripts.filter(item=>categoryOf(item)===x).length}</option>)}
+            <option value="">全部分类 · {choices.length}</option>
+            {[...new Set(choices.map(row=>row.category))].map(x=><option key={x} value={x}>{x} · {choices.filter(row=>row.category===x).length}</option>)}
           </select>}
-          <select aria-label="视频脚本" value={sid} onChange={e=>select(e.target.value)}>{scripts.map(x=><option key={x.id} value={x.id}>{x.lock?'🔒 ':''}{x.name}{x.lock?' · 已发布':''}</option>)}</select>
+          <select aria-label="视频脚本" value={c.id+'/'+sid} onChange={e=>pick(visible.find(row=>row.key===e.target.value))}>{visible.map(({key,script:x})=><option key={key} value={key}>{x.lock?'🔒 ':''}{x.name}{x.lock?' · 已发布':''}</option>)}</select>
           <div className="row">
             <button onClick={()=>addScript(copyScript(s))}><Copy/>复制</button>
             <button onClick={()=>show('script')}><FolderOpen/>导入导出</button>
             <button title="删除脚本" disabled={!!locked||c.scripts.length===1} onClick={()=>{
               if(confirm('删除当前脚本？')){
                 const remaining=c.scripts.filter(x=>x!==s)
-                edit({scripts:remaining});select((scripts.find(x=>x!==s)||remaining[0]).id)
+                edit({scripts:remaining});select((remaining.find(x=>categoryOf(x)===group)||remaining[0]).id)
               }
             }}><Trash2/></button>
           </div>
@@ -360,7 +373,7 @@ function Studio({actor,docs,local}){
         <div className="row"><h2>{{cover:'封面导出',library:'管理视频配置',script:'脚本文件',env:'本机渲染环境',render:'生成视频'}[modal]}</h2><span className="grow"/>
           <button disabled={!!busy} title="关闭" onClick={()=>show('')}><X/></button></div>
         {modal==='cover'?<CoverPanel script={s} change={change} notify={notify}/>:modal==='library'?<>
-          <p>每份配置包含独立的参数和多份脚本。星号表示有未保存的修改。</p>
+          <p>剧本列表可跨分组选择。保存、更新内置和导出配置只处理当前配置。星号表示有未保存的修改。</p>
           {items.filter(d=>d.config.format===c.format).map(d=>{
             const local=mine(d.config.id),r=server(d.config.id)
             return <div className="row entry" key={d.config.id}>

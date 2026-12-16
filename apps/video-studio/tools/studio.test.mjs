@@ -215,3 +215,24 @@ test('K-line status and badges follow the playhead, while keywords stay on their
   delete segments[0].ticker
   assert.throws(check,/首段/)
 })
+
+test('Linked K-line collections share one selector without merging saves or replacing local edits',async()=>{
+  const {scriptChoices}=await import('../src/library.js')
+  const base={config:{id:'one',format:'kline',scripts:[{id:'a',name:'A',category:'小说'}]}}
+  const linked={config:{id:'two',libraryId:'one',format:'kline',scripts:[
+    {id:'a',name:'B',category:'电竞',lock:{settings:{format:'kline'}}},
+    {id:'c',name:'C',category:'电竞'}
+  ]}}
+  const docs=[base,linked,{config:{...base.config,id:'other'}},{config:{...base.config,format:'map',id:'map',libraryId:'one'}}]
+  const drafts=[{config:{...linked.config,scripts:[{id:'c',name:'C 草稿',category:'电竞'}]}}]
+  const rows=scriptChoices(base.config,docs,drafts)
+  assert.deepEqual(rows.map(r=>r.key),['one/a','two/c','two/a'])
+  assert.deepEqual(rows.map(r=>r.category),['小说','电竞','电竞'])
+  assert.equal(rows[1].script.name,'C 草稿')
+  assert.ok(rows[2].script.lock)
+  assert.equal(drafts[0].config.scripts.length,1)
+  assert.equal(base.config.scripts.length,1)
+  assert.equal(scriptChoices(linked.config,docs).length,3)
+  assert.equal(scriptChoices(docs[2].config,docs).length,1)
+  assert.equal(scriptChoices(docs[3].config,docs).length,1)
+})
