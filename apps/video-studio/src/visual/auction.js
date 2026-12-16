@@ -7,6 +7,7 @@ const price=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFracti
 
 export function validAuction(a) {
   return a && [a.biddingBeats,a.holdBeats].every(n=>Number.isFinite(n)&&n>0&&n<=128)
+    && (a.spectators===undefined || typeof a.spectators==='boolean')
     && (a.sticker===undefined || typeof a.sticker==='string' && Object.hasOwn(stickers,a.sticker))
 }
 
@@ -86,6 +87,54 @@ function hook(ctx,script,beat,sinceBid) {
   text(ctx,script.name,50,944,900,28,muted,700)
 }
 
+// Stay below the quote. The centre bird hides just before the stamp lands.
+function spectators(ctx,b,open) {
+  const bounce=Math.sin(b*Math.PI)
+  const hit=Math.exp(-Math.abs(open)*6)
+  const glance=Math.cos(b*Math.PI/2)
+  const exit=ease((open-3.3)/.7)
+  function bird(id,x,y,size,tilt) {
+    ctx.save()
+    ctx.translate(x,y)
+    ctx.rotate(tilt)
+    ctx.scale(size/256,size/256)
+    ctx.translate(-128,-128)
+    drawReaction(ctx,id,b/4)
+    ctx.restore()
+  }
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0,494,1000,307)
+  ctx.clip()
+  const left=ease(b/.55),right=ease((b-1)/.55)
+  const duck=ease((open+.22)/.28)-ease((open-.5)/.5)
+  const hop=20*Math.abs(bounce)
+  bird(open>=0?'peek':'watch',-110+left*253-126*exit-86*duck,665-hop+94*duck,244,.22+.1*glance)
+  if(right>0)bird(open>=0?'smirk':'peek',1110-right*253+126*exit+86*duck,648+hop+92*duck,241,-.26+.09*glance)
+  const peek=ease((b-3)/.65)*(1-ease((open+.62)/.52))
+  if(peek>0)bird('news',500+34*glance,948-278*peek+9*bounce,246,.08*bounce)
+  if(b>=1 && open<0) {
+    // Send a spark back and forth between the two birds on alternating beats.
+    const p=(b-1)%2/2, x=500-267*Math.cos(Math.PI*(b-1)/2)
+    const y=602-78*Math.sin(p*Math.PI)
+    ctx.translate(x,y)
+    ctx.rotate(b*Math.PI)
+    ctx.scale(1-hit,1-hit)
+    ctx.beginPath()
+    for(let i=0;i<8;i++){
+      const radius=i%2?7:23
+      ctx.lineTo(radius*Math.cos(i*Math.PI/4),radius*Math.sin(i*Math.PI/4))
+    }
+    ctx.closePath()
+    ctx.lineWidth=5
+    ctx.strokeStyle='#120d21'
+    ctx.stroke()
+    ctx.fillStyle=gold
+    ctx.fill()
+  }
+  ctx.restore()
+}
+
 export function drawAuction(ctx,config,script,scene,fps) {
   const beat=scene.elapsed*config.bpm/60
   const {sinceBid,sinceOpen,progress,quote}=auctionState(script,scene.elapsed,config.bpm,fps)
@@ -131,6 +180,7 @@ export function drawAuction(ctx,config,script,scene,fps) {
     const h=31+120*(.5+.5*Math.sin(i*8.37+sinceBid*7))*Math.abs(Math.cos(i*.87-sinceBid*2.2))+pulse*66
     box(ctx,60+i*26.3,787-h,14,h,i%3===0?green:red)
   }
+  if(script.introAuction.spectators) spectators(ctx,sinceBid,sinceOpen)
   if(open) {
     ctx.save()
     const strike=1-ease(sinceOpen/.32)
