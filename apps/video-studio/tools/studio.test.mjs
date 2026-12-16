@@ -131,6 +131,7 @@ test('Event stickers keep timing, effects, locks and JSON export independent',as
   for(const card of ['intro','outro']) drawSticker(null,event,{card,elapsed:.3},120)
   drawSticker(null,event,{elapsed:1},120)
   for(const id of ['peek','cards','flock','bell']) checkSticker({...sticker,id})
+  for(const id of ['clock','thread','watch','sleep','smirk','sun','news']) checkSticker({...sticker,id,motion:'sneak'})
   for(const bad of [null,{id:'toString'},{id:'image',src:'https://example.org/photo.png'},{motion:'random'},{beats:0},{beats:NaN},{caption:'x'.repeat(13)}])
     assert.throws(()=>checkSticker(bad===null?bad:{...sticker,...bad}),/表情/)
 })
@@ -140,6 +141,11 @@ test('Opt-in auction uses nearest frames on the music grid and never retimes can
   const introAuction={biddingBeats:8,holdBeats:4,sticker:'peek'}
   const script={...s,introBeats:13.98525,introAuction}
   validate({...c,scripts:[script]})
+  const audience={...script,introAuction:{...introAuction,spectators:true}}
+  validate({...c,scripts:[audience]})
+  for(const frame of [0,34,103,170,171,239]) {
+    assert.deepEqual(auctionState(audience,frame/30,105),auctionState(script,frame/30,105))
+  }
   const at=n=>auctionState(script,n/30,105)
   assert(at(33).sinceBid<0 && at(34).sinceBid===0)
   assert(at(170).sinceOpen<0 && at(171).sinceOpen===0)
@@ -157,7 +163,7 @@ test('Opt-in auction uses nearest frames on the music grid and never retimes can
     }
   }
   assert.equal(auctionState({...script,introBeats:2},0,105).quote,script.opening)
-  for(const invalid of [null,{}, {...introAuction,sticker:'unknown'}, {...introAuction,holdBeats:0}]){
+  for(const invalid of [null,{}, {...introAuction,spectators:1}, {...introAuction,sticker:'unknown'}, {...introAuction,holdBeats:0}]){
     assert.throws(()=>validate({...c,scripts:[{...script,introAuction:invalid}]}),/集合竞价/)
   }
 })

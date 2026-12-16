@@ -1,8 +1,8 @@
 import { clamp, ease, sans } from './paint.js'
 import { drawReaction } from './reactions.js'
 
-export const stickers = {flock:'围观',cards:'打牌',bell:'敲钟',peek:'探头'}
-export const motions = {pop:'弹出',bounce:'跳动',swing:'摇摆'}
+export const stickers = {flock:'围观',cards:'打牌',bell:'敲钟',peek:'探头',clock:'怀表',thread:'偷命运',sleep:'打盹',watch:'扶镜',smirk:'偷笑',sun:'偷白昼',news:'读报'}
+export const motions = {pop:'弹出',bounce:'跳动',swing:'摇摆',sneak:'探入呼吸'}
 export const isPicture = src => typeof src === 'string' && src.length <= 8388660 &&
   /^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(src)
 export function validSticker(s) {
@@ -41,13 +41,19 @@ export function drawSticker(ctx,segment,scene,bpm) {
   if (!(t>=0 && t<1)) return
   const enter=clamp(t/.2), exit=ease((t-.81)/.19)
   const pulse=Math.sin(Math.PI*t*4)
-  const scale=(.58+.42*ease(enter)+.14*Math.sin(enter*Math.PI))*(1-.15*exit)
+  const sneak=s.motion==='sneak'
+  const scale=sneak ? (.82+.18*ease(enter))*(1+.035*pulse) : (.58+.42*ease(enter)+.14*Math.sin(enter*Math.PI))*(1-.15*exit)
   const angle=s.motion==='swing' ? .21*pulse : -.065+.15*(1-enter)
   const lift=s.motion==='bounce'?Math.abs(pulse)*26:0
   ctx.save()
   ctx.globalAlpha*=ease(enter)*(1-exit)
   // Stay to the left of the live candle and above the story panel.
-  ctx.translate(204,505+36*(1-ease(enter))+20*exit-lift)
+  // Candle two still carries the opening title. Use its empty right margin.
+  const besideTitle=sneak && scene.index===1
+  const slide=sneak?1-ease(enter):0
+  ctx.translate((besideTitle?533:204)+(besideTitle?100:-240)*slide,505+36*(1-ease(enter))+20*exit-lift-62*slide)
+  if(besideTitle) ctx.scale(.78,.78)
+  if(sneak) ctx.filter='brightness('+ease((t-.085)/.17)+')'
   ctx.rotate(angle)
   ctx.scale(scale,scale)
   ctx.translate(-128,s.caption?-148:-128)
@@ -58,6 +64,7 @@ export function drawSticker(ctx,segment,scene,bpm) {
       ctx.drawImage(img,128-img.width*k/2,128-img.height*k/2,img.width*k,img.height*k)
     }
   } else drawReaction(ctx,s.id,t)
+  if (sneak) ctx.filter='none'
   if (s.caption) {
     ctx.font='900 43px '+sans
     ctx.textAlign='center'

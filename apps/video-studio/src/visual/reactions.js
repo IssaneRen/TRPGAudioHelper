@@ -45,7 +45,7 @@ export function drawReaction(ctx, id, t = 0) {
       shape('M0 -21 Q3 -4 16 0 Q3 4 0 21 Q-3 4 -16 0 Q-3 -4 0 -21Z', gold, ink, 3.5, true)
     })
   }
-  // The four existing poses share one soft hat and a monocle on the bird's right.
+  // All poses share one soft hat and a monocle on the bird's right.
   // Draw the white cut line first so no white seams cross the brim or tail.
   function crow(mood) {
     const hat='M-78 -16 C-78 -41 -58 -53 -63 -70 Q-67 -79 -75 -63 Q-82 -48 -101 -58 Q-89 -59 -86 -72 C-78 -112 -34 -105 5 -85 Q24 -77 38 -68 C74 -77 93 -58 86 -38 Q79 -16 47 -1 L-55 25 C-80 30 -97 14 -78 -16Z'
@@ -65,7 +65,9 @@ export function drawReaction(ctx, id, t = 0) {
     // Leave the eyes hollow. Only the monocle has a hanging arm.
     shape('M-37 1 L-46 3 L-47 26',null,white,5)
     oval(-20,0,17.5,17.8,null,white,5.5)
-    if (mood==='peek' || mood==='bell') {
+    if (mood==='sleep') {
+      shape('M-29 0 Q-21 9 -12 0 M25 -4 Q40 9 54 -5',null,white,5)
+    } else if (mood==='smirk' || mood==='peek' || mood==='bell') {
       shape('M49 -13 L28 -1 L47 9',null,white,6)
       if(mood==='bell') shape('M-27 -8 L-14 0 L-27 8',null,white,4)
     } else {
@@ -109,7 +111,67 @@ export function drawReaction(ctx, id, t = 0) {
   ctx.save()
   ctx.lineJoin = 'round'
   ctx.lineCap = 'round'
-  if (id==='flock') {
+  if (id==='watch') {
+    // The lens follows the moving glint, then the wing nudges it back.
+    place(121,143,.99,-.18+.09*wave,()=>{
+      crow('cards')
+      wing(-56,23,.75+.12*wave)
+      sparkle(-22+7*wave,-3,.64)
+    })
+    sparkle(213,41,.72)
+  } else if (id==='clock') {
+    place(110,134,.94,-.12+.07*wave,()=>crow('peek'))
+    place(187,182,.93,.19*wave,()=>{
+      oval(0,-47,10,12,null,gold,6,true)
+      oval(0,0,43,43,gold,ink,4,true)
+      oval(0,0,34,34,'#fff5cf',ink,3)
+      shape('M0 0 L-16 -8',null,ink,6)
+      place(0,0,1,t*4*Math.PI,()=>shape('M0 0 V-26',null,coral,5))
+      oval(0,0,5,5,ink)
+    })
+    wing(144,196,.57)
+    sparkle(201,56,.78)
+  } else if (id==='thread') {
+    place(110,122,.88,-.08+.07*wave,()=>crow('cards'))
+    // A golden thread loops out of the beak and returns.
+    const pull=Math.sin(Math.PI*t)
+    place(121,143,.58+.42*pull,.1*wave,()=>{
+      shape('M0 0 C50 31 41 -51 84 -24 C123 -1 64 52 22 41 C-42 26 -22 85 12 72 C48 57 27 23 -48 46',null,ink,11)
+      shape('M0 0 C50 31 41 -51 84 -24 C123 -1 64 52 22 41 C-42 26 -22 85 12 72 C48 57 27 23 -48 46',null,gold,6)
+      sparkle(88,-20,.74)
+    })
+    wing(58,191,1.07)
+  } else if (id==='sleep') {
+    place(112,154+4*wave,.95,.21,()=>crow('sleep'))
+    for (let i=0;i<2;i++) place(188+30*i,85-48*i-6*wave,.7+.22*i,-.13,()=>{
+      shape('M-13 -13 H13 L-13 13 H13',null,ink,11,true)
+      shape('M-13 -13 H13 L-13 13 H13',null,gold,5)
+    })
+  } else if (id==='smirk') {
+    place(116,135+5*wave,.99,.11+.07*wave,()=>{
+      crow(id)
+      wing(-5,45,.78+.13*wave)
+    })
+    shape('M196 49 L209 23 M210 63 L236 48',null,gold,7,true)
+  } else if (id==='sun') {
+    place(104,143,.86,-.23,()=>crow('peek'))
+    wing(166,150,.55+.18*wave)
+    place(190,74+12*wave,1,t*Math.PI,()=>{
+      for(let i=0;i<8;i++)place(0,0,1,i*Math.PI/4,()=>shape('M0 -39 V-49',null,gold,6,true))
+      oval(0,0,31,31,'#ffb129',ink,4,true)
+      oval(0,0,21,21,'#ffeb76')
+    })
+  } else if (id==='news') {
+    place(130,113-9*wave,.94,-.06,()=>crow('cards'))
+    place(128,190+10*wave,1,.04*wave,()=>{
+      shape('M-84 -47 L0 -35 L84 -47 V35 L0 48 L-84 35Z','#fff7df',ink,4,true)
+      shape('M0 -35 V46 M-70 -26 L-14 -18 M14 -18 L70 -26',null,ink,6)
+      shape('M-69 -11 L-41 -7 V22 L-69 18Z','#524852',null)
+      shape('M-34 -5 L-14 -2 M-34 8 L-14 11 M-34 20 L-14 23 M14 -3 L70 -11 M14 10 L70 2 M14 23 L70 15',null,'#64565a',4)
+      wing(-84,6,.58)
+      wing(84,6,-.58)
+    })
+  } else if (id==='flock') {
     place(70,85-3*wave,.56,-.14,()=>crow(id))
     place(188,84+3*wave,.56,.18,()=>crow(id))
     place(129,170,.74,.08*wave,()=>crow(id))
