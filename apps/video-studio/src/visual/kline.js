@@ -1,3 +1,4 @@
+import { tickerAt, drawBadges, drawKeyword } from './ticker.js'
 import { box, line, text, paragraph, ease, lerp, mono, serif, sans } from './paint.js'
 
 const red = '#ff475a', green = '#33e2ae', muted = '#98a5b7', gold = '#e9bf71', white = '#f2f4f9'
@@ -34,8 +35,18 @@ export function kline(ctx, config, script, scene) {
   text(ctx, config.header, 116, 99, 605, 21, muted)
   text(ctx, 'DAY ' + count(index + 1) + ' / ' + count(segments.length), 954, 67, 204, 24, gold, 700, mono, 'right')
 
-  text(ctx, '开盘  ' + price(opening), 44, 155, 452, 26, '#c4ccd7', 600)
-  text(ctx, '较发行价  ' + pct(opening, current), 44, 199, 449, 23, color(opening, current))
+  const ticker = tickerAt(segments, index)
+  if (ticker) {
+    const shift = segment.ticker?.status ? 16 * (1 - ease(elapsed * 5)) : 0
+    const labelX = 60 + Math.min(248, ticker.rank.length * 54)
+    text(ctx, ticker.rank, 44, 157, labelX - 60, 54, '#cddbf2', 900)
+    text(ctx, ticker.status, labelX + shift, 157, 490 - labelX, 35, white, 800, serif)
+    text(ctx, '开盘 ' + price(opening), 44, 220, 211, 20, '#c4ccd7', 600)
+    text(ctx, '较发行价 ' + pct(opening, current), 274, 220, 215, 20, color(opening, current))
+  } else {
+    text(ctx, '开盘  ' + price(opening), 44, 155, 452, 26, '#c4ccd7', 600)
+    text(ctx, '较发行价  ' + pct(opening, current), 44, 199, 449, 23, color(opening, current))
+  }
   const glow = ctx.createLinearGradient(500, 0, 956, 0)
   glow.addColorStop(0, tint + '00')
   glow.addColorStop(1, tint + '2a')
@@ -46,9 +57,10 @@ export function kline(ctx, config, script, scene) {
 
   line(ctx, 44, 251, 956, 251, '#303949', 2)
   line(ctx, 44, 251, 44 + 912 * scene.overall, 251, gold, 4)
-  text(ctx, '事件 K', 44, 283, 130, 23, white, 700)
-  text(ctx, 'MA5   ' + price(ma(index, 5)), 201, 283, 328, 21, gold, 500, mono)
-  text(ctx, 'MA20  ' + price(ma(index, 20)), 556, 283, 385, 21, '#adbbe1', 500, mono)
+  if (ticker) drawBadges(ctx, segments, scene, ticker.badges, i => color(open(i), segments[i].value))
+  else text(ctx, '事件 K', 44, 283, 130, 23, white, 700)
+  text(ctx, 'MA5   ' + price(ma(index, 5)), ticker ? 296 : 201, 283, ticker ? 289 : 328, 21, gold, 500, mono)
+  text(ctx, 'MA20  ' + price(ma(index, 20)), ticker ? 617 : 556, 283, ticker ? 336 : 385, 21, '#adbbe1', 500, mono)
 
   const first = Math.max(0, index - 13)
   function range(i) {
@@ -103,7 +115,9 @@ export function kline(ctx, config, script, scene) {
   text(ctx, price(current), 947, y(current), 158, 22, '#09121b', 750, mono, 'right')
 
   // Put the opening reveal in the chart space before a price history has formed.
-  if (index < 3) {
+  if (ticker && segment.ticker?.keyword) {
+    drawKeyword(ctx, scene, segment.ticker, index && tint !== muted ? tint : null)
+  } else if (index < 3) {
     const width = 510 - index * 72
     const left = 78 + 22 * (1 - up)
     const reveal = segment.title.split(/[-—·｜]/, 2)
