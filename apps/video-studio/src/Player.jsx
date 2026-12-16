@@ -5,19 +5,24 @@ import {duration,locate,tier} from './timing'
 import {soundtrack} from './audio'
 import {stickerWindow} from './visual/stickers'
 import {stamp} from './library'
+import {frameSize} from './visual/format'
 
-export function Frame({config,script,seconds}) {
+export function Frame({config,script,seconds,fps=30,size=1080}) {
+  const {width,height}=config.format==='map'?{width:size,height:size}:frameSize(script,size)
+  // Sample the same frame clock as MP4 export, including the last seek position.
+  const lastFrame=Math.max(0,Math.round(duration(config,script)*fps)-1)
+  const frame=Math.min(lastFrame,Math.max(0,Math.floor(seconds*fps+1e-7)))
   const ref=useRef()
   useEffect(()=>{
     let active=true
     prepare(config,script).then(()=>{
-      if(active) draw(ref.current.getContext('2d'),config,script,seconds)
+      if(active) draw(ref.current.getContext('2d'),config,script,frame/fps,fps)
     }).catch(()=>{})
     return ()=>{active=false}
-  },[config,script,seconds])
-  return <canvas aria-label="视频画面" ref={ref} width="900" height="900"/>
+  },[config,script,frame,fps,size])
+  return <canvas aria-label="视频画面" ref={ref} width={width} height={height} style={{'--ratio':width/height}}/>
 }
-export function Player({config,script,index,choose,notify,busy}) {
+export function Player({config,script,index,choose,notify,busy,size,fps}) {
   const [playing,play]=useState(false), [mute,toggle]=useState(false)
   const [loading,wait]=useState(false), [time,setTime]=useState(0)
   const total=duration(config,script)
@@ -95,8 +100,9 @@ export function Player({config,script,index,choose,notify,busy}) {
     }
     play(!playing)
   }
-  return <div className="player" ref={ref}>
-    <div className="view"><Frame config={config} script={script} seconds={time}/></div>
+  const {width,height}=config.format==='map'?{width:1,height:1}:frameSize(script,size)
+  return <div className="player" ref={ref} style={{'--player-ratio':width/height}}>
+    <div className="view"><Frame config={config} script={script} seconds={time} size={size} fps={fps}/></div>
     <div className="transport row">
       <button title="上一段" disabled={!index} onClick={()=>seek(start(index-1))}><SkipBack/></button>
       <button className="play" title={playing?'暂停':'播放'} onClick={togglePlay}>{playing?<Pause/>:<Play/>}</button>

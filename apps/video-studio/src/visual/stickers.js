@@ -51,11 +51,14 @@ export function drawSticker(ctx,segment,scene,bpm) {
   // Candle two still carries the opening title. Use its empty right margin.
   const besideTitle=sneak && scene.index===1
   const slide=sneak?1-ease(enter):0
-  ctx.translate((besideTitle?533:204)+(besideTitle?100:-240)*slide,505+36*(1-ease(enter))+20*exit-lift-62*slide)
+  const {tall,wide,extra} = scene.layout
+  const liftY = tall ? extra*.24 : wide ? 105 : 0
+  ctx.translate((besideTitle?533:204)+(besideTitle?100:-240)*slide,505+liftY+36*(1-ease(enter))+20*exit-lift-62*slide)
   if(besideTitle) ctx.scale(.78,.78)
   if(sneak) ctx.filter='brightness('+ease((t-.085)/.17)+')'
   ctx.rotate(angle)
-  ctx.scale(scale,scale)
+  const zoom = tall && !besideTitle ? 1.14 : 1
+  ctx.scale(scale*zoom,scale*zoom)
   ctx.translate(-128,s.caption?-148:-128)
   if (s.id==='image') {
     const img=bitmaps.get(s)

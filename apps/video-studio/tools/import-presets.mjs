@@ -1,4 +1,5 @@
 // 手动迁移已有工程导出的故事和配乐。只访问 story.json、出处表、台本与成品音轨。
+import { convertKlineDraft } from '../src/kline-import.js'
 import assert from 'node:assert/strict'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -21,27 +22,13 @@ function kline(id, name, dir) {
   const src = story(dir)
   const rows = table(refs(dir))
   assert.equal(rows.length, src.events.length, dir)
-  const segments = src.events.map((event, i) => {
+  return convertKlineDraft(src,{id,name,source(event,i){
     const row = rows[i]
     if (id === 'audrey') assert.equal(row[1], (i + 1) + ' · ' + event.title)
     else assert.equal(Number(row[0]), event.beat)
     const source = id === 'audrey' ? row[4] : id === 'san' ? row.slice(5, -1).join(' · ') : row[5]
-    return {
-      title: event.title,
-      text: event.desc ?? '',
-      source: source.replaceAll('<br>', '\n'),
-      value: event.close,
-      beats: (src.events[i + 1]?.beat ?? src.outroBeat) - event.beat,
-      x: 500, y: 500, shapes: [],
-      effect: event.banner ? (event.banner.tone === 'red' ? 'flash' : 'shake') : 'none',
-    }
-  })
-  const introBeats = src.events[0].beat + src.meta.firstBeat * src.meta.bpm / 60
-  return { id, name, opening: src.intro.issuePrice ?? 100, geo: 'custom', segments,
-    introBeats, outroBeats: +((src.meta.durationSec - src.meta.firstBeat) * src.meta.bpm / 60 - src.outroBeat).toFixed(6),
-    introText: src.meta.titleLines.join(' ').replace(/[{}]/g,''),
-    outroText: src.meta.outroQuote || src.meta.outroFoot || src.meta.outroTitle }
-
+    return source.replaceAll('<br>', '\n')
+  }})
 }
 
 function map(geo, name) {

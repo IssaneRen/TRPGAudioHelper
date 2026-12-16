@@ -1,16 +1,16 @@
 import { box, text, serif, ease, clamp } from './paint.js'
 
-const limits = { rank: 5, status: 7, badge: 1, keyword: 5, sub: 18 }
+const limits = { rank: 5, status: 7, badge: 1, keyword: 10, sub: 64 }
 export function validTicker(cue, first, sticker) {
   if (!cue || typeof cue !== 'object' || Array.isArray(cue) || !Object.keys(cue).length) return false
   if ((first && !(cue.rank && cue.status)) || (cue.sub && !cue.keyword) || (cue.keyword && sticker)) return false
   return Object.entries(cue).every(([key, value]) => key === 'reset' ? typeof value === 'boolean' :
-    Object.hasOwn(limits, key) && typeof value === 'string' && value.trim().length && Array.from(value).length <= limits[key])
+    Object.hasOwn(limits, key) && typeof value === 'string' && value.trim().length && (Array.from(value).length <= limits[key] || (key === 'badge' && /^\d{2}$/.test(value))))
 }
 
 // Reconstruct from the timeline so scrubbing and out-of-order exports match playback.
 export function tickerAt(segments, index) {
-  if (!segments[0].ticker) return null
+  if (!segments[0].ticker?.rank || !segments[0].ticker.status) return null
   let rank, status
   const badges = []
   for (let i = 0; i <= index; i++) {

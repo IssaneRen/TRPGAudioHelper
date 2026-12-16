@@ -1,17 +1,25 @@
 import React,{useState,useRef,useEffect,useMemo} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Image as Picture,ArrowLeft,ArrowUpRight,Clapperboard,Save,CloudUpload,Download,Copy,LockKeyhole,Settings2,ListVideo,Plus,Film,RotateCcw,X,Cpu,FolderOpen,Trash2,GripVertical} from 'lucide-react'
-import {cache,api,validate,sha,digest,download,sendFile,copyScript,blank,fresh,reconcile,stamp} from './library'
+import {cache,api,validate,sha,digest,download,sendFile,copyScript,blank,fresh,reconcile,stamp,categoryOf} from './library'
 import {duration,tier} from './timing'
 import {tracks} from './audio'
 import {originalTrack,playbackConfig,withNewId} from './score'
+import {convertKlineDraft} from './kline-import'
+import {convertMapDraft} from './map-import'
 import {CoverPanel} from './CoverPanel'
 import {Frame,Player} from './Player'
 import {FileButton,Settings,Segment} from './Controls'
 import {detect,install,render} from './renderer'
+import {frameFormats,frameAspect,frameSize} from './visual/format'
+import Theater from './Theater'
 import './style.css'
 
 const formats={kline:'人生 K 线图',map:'地图几何冲刺'}
+function librarySummary({scripts}) {
+  const locked=scripts.filter(s=>s.lock).length
+  return scripts.length+' 份脚本'+(locked?' · '+locked+' 份已锁版发布':'')
+}
 const unsaved=()=>confirm('还有未保存的修改。放弃修改并继续？')
 function App(){
   const [session,set]=useState(null), [error,fail]=useState('')
@@ -43,6 +51,7 @@ function App(){
 }
 
 function Studio({actor,docs,local}){
+  const [theater,enterTheater]=useState(false), [filtered,filter]=useState(false)
   const [remote,cloud]=useState(docs),[drafts,store]=useState(local)
   const [base,setBase]=useState(null),[c,set]=useState(null)
   const [sid,script]=useState(''),[i,index]=useState(0),[tab,panel]=useState('script')
@@ -59,6 +68,12 @@ function Studio({actor,docs,local}){
   const effective=useMemo(()=>playbackConfig(c,s),[c,s])
   const trackLabel=tracks.find(t=>t.id===effective?.music)?.label??'本机音频'
   const map=c?.format==='map'
+  const group=filtered&&!map&&s?categoryOf(s):''
+  const scripts=group?c.scripts.filter(x=>categoryOf(x)===group):c?.scripts
+  function chooseGroup(category){
+    filter(!!category)
+    if(category && category!==categoryOf(s)) select(c.scripts.find(x=>categoryOf(x)===category).id)
+  }
   const dirty=c!==base?.config && !!c && JSON.stringify(c)!==JSON.stringify(base.config)
   const freshRender=receipt?.config===c&&receipt?.script===s&&!!s
   useEffect(()=>{
@@ -104,7 +119,7 @@ function Studio({actor,docs,local}){
   function open(doc){
     if(dirty&&!unsaved())return
     const d=reconcile(doc,server(doc.config.id))
-    setBase(d);set(d.config);select(d.config.scripts[0].id);show('');proof(null)
+    filter(false);setBase(d);set(d.config);select(d.config.scripts[0].id);show('');proof(null)
   }
   function enter(f){
     const last=drafts.last[f]
@@ -160,7 +175,10 @@ function Studio({actor,docs,local}){
     edit({scripts:[...c.scripts,newScript]})
     select(newScript.id)
   }
-  function newScript(){addScript({id:fresh(),name:'未命名脚本',geo:'custom',opening:map?0:100,segments:[blank(map)]})}
+  function newScript(){
+    const options=map?{}:{aspect:'classic',category:group||'其他'}
+    addScript({id:fresh(),name:'未命名脚本',geo:'custom',opening:map?0:100,segments:[blank(map)],...options})
+  }
   function cloneConfig(){
     const config={...c,id:fresh(),name:c.name+' · 副本',scripts:c.scripts.map(x=>withNewId(x,fresh()))}
     set(config);select(config.scripts[0].id);setBase({revision:0,config:null});show('')
@@ -176,8 +194,32 @@ function Studio({actor,docs,local}){
     if(file.size>28*1024*1024)throw Error('文件超过 28 MB')
     const data=JSON.parse(await file.text())
     if(data.format&&data.format!==c.format)throw Error('视频形式不匹配')
+    if(!whole && !map && data.format==='kline' && Array.isArray(data.scripts)){
+      const scripts=data.scripts.map(item=>withNewId(item,fresh()))
+      validate({...c,scripts:[...c.scripts,...scripts]})
+      if(!scripts.length || !confirm('将追加 '+scripts.length+' 份脚本，保留现有脚本。继续？'))return
+      edit({scripts:[...c.scripts,...scripts]});select(scripts[0].id);show('');return
+    }
+    if(!map && !data.format && data.meta && data.events){
+      const next=convertKlineDraft(data)
+      validate({...c,scripts:[next]})
+      const audio=next.score.music==='silent'?'未找到对应原曲，导入后请选配乐。':'已匹配内置曲，请核对版本。'
+      if(!confirm('追加旧台本《'+next.name+'》共 '+next.segments.length+' 段，保留原配置。'+audio+'仅导入台本中的日期，独立出处表和项目专用动画需另行核对。'))return
+      addScript(next);show('');return
+    }
+    if(map && !data.format && (data.meta?.regionBeats || data.scripts?.[0]?.regions)){
+      const notes=[]
+      const draft=convertMapDraft(data,{skipUnscored:true,warn:message=>notes.push(message)})
+      const details=notes.slice(0,12).join('\n')+(notes.length>12?'\n其余 '+(notes.length-12)+' 条提示':'')
+      const summary='将旧地图台本转为独立的本机配置，保留原配置。共 '+draft.scripts.length+' 份，'+draft.bpm+' BPM。使用工作室图标和四档配乐。'
+      if(!confirm([summary,details,dirty?'当前有未保存修改，将被放弃。':'','继续导入？'].filter(Boolean).join('\n')))return
+      const config={...draft,id:fresh(),name:'地图台本 · '+draft.scripts[0].name.slice(0,90)}
+      set(config);select(config.scripts[0].id);setBase({revision:0,config:null});proof(null);show('')
+      notify('旧地图已导入，检查后可保存到此浏览器')
+      return
+    }
     if(!whole){
-      const {lock,format,...body}=data
+      const {format,...body}=data
       const next=withNewId(body,fresh())
       validate({...c,scripts:[next]})
       addScript(next);show('');return
@@ -210,6 +252,7 @@ function Studio({actor,docs,local}){
       show('');notify('视频已生成，已请求浏览器下载')
     }catch(err){alertError(err)}finally{work('');controller.current=null}
   }
+  if(theater) return <Theater onBack={()=>enterTheater(false)}/>
   const renderStatus=env?.installed&&env.supported?'本机就绪':env?.supported?'待安装':env?'检查环境':'检测中'
   return <>
     <header>
@@ -230,22 +273,43 @@ function Studio({actor,docs,local}){
         const config=primary(f).config,script=config.scripts[0]
         const look=playbackConfig(config,script)
         return <button className="cover" key={f} onClick={()=>enter(f)}>
-          <div><span>0{j+1}　/　{config.scripts.length} 份内置脚本</span><h2>{title} <ArrowUpRight/></h2>
+          <div><span>0{j+1}　/　{librarySummary(config)}</span><h2>{title} <ArrowUpRight/></h2>
           <p>{j?'沿着地图逐区推进，用分值切换图标、配乐和特效。':'将人生事件画成涨跌曲线，让每个转折落在节拍上。'}</p></div>
-          <Frame config={look} script={script} seconds={duration(look,script)*.57}/>
+          <Frame config={look} script={script} seconds={duration(look,script)*.57} size={540}/>
         </button>
-      })}</div>
-      <p>草稿保存在此浏览器。清除站点数据前，请先导出配置文件。{admin?'只有点击更新内置或锁版，内容才会同步给其他登录用户。':''}</p>
+      })}
+        <button className="cover" onClick={()=>enterTheater(true)}>
+          <div><span>03　/　本机视频</span><h2>同人小剧场 <ArrowUpRight/></h2>
+          <p>选取本机视频，用关键帧标注头像位置，导出无声视频。</p></div>
+          <svg className="theater-cover" viewBox="0 0 300 300" aria-hidden="true">
+            <path stroke="#688269" strokeDasharray="5 6" fill="none" d="M-20 220Q68 255 150 140T330 85"/>
+            {[54,150,246].map((x,i)=><g key={x} transform={`translate(${x} ${[210,140,62][i]})`} opacity={i===1?1:.5}>
+              <rect x="-39" y="-39" width="78" height="78" rx="7" stroke="#b5dfa0" fill="#152a24"/>
+              <circle r="29" fill="#cbf088"/><path stroke="#203324" strokeWidth="4" strokeLinecap="round" d="M-11 -7v5M11 -7v5M-9 9q9 9 18 0"/>
+            </g>)}
+            <path stroke="#61736c" d="M20 272H280"/>
+            {[54,150,246].map(x=><path key={x} fill="#cbf088" d={`M${x} 266l6 6-6 6-6-6z`}/>)}
+          </svg>
+        </button>
+      </div>
+      <p>K 线和地图草稿保存在此浏览器，清除站点数据前请导出配置。小剧场请另存标注 JSON。{admin?'只有点击更新内置或锁版，内容才会同步给其他登录用户。':''}</p>
     </main>:<main className="editor">
       <aside className="stories">
         <div className="block">
           <div className="row"><h3>视频脚本</h3><span className="grow"/><button title="新建脚本" onClick={newScript}><Plus/>新建</button></div>
-          <select aria-label="视频脚本" value={sid} onChange={e=>select(e.target.value)}>{c.scripts.map(x=><option key={x.id} value={x.id}>{x.lock?'🔒 ':''}{x.name}</option>)}</select>
+          {!map&&<select aria-label="筛选脚本分类" value={group} onChange={e=>chooseGroup(e.target.value)}>
+            <option value="">全部分类 · {c.scripts.length}</option>
+            {[...new Set(c.scripts.map(categoryOf))].map(x=><option key={x} value={x}>{x} · {c.scripts.filter(item=>categoryOf(item)===x).length}</option>)}
+          </select>}
+          <select aria-label="视频脚本" value={sid} onChange={e=>select(e.target.value)}>{scripts.map(x=><option key={x.id} value={x.id}>{x.lock?'🔒 ':''}{x.name}{x.lock?' · 已发布':''}</option>)}</select>
           <div className="row">
             <button onClick={()=>addScript(copyScript(s))}><Copy/>复制</button>
             <button onClick={()=>show('script')}><FolderOpen/>导入导出</button>
             <button title="删除脚本" disabled={!!locked||c.scripts.length===1} onClick={()=>{
-              if(confirm('删除当前脚本？')){const scripts=c.scripts.filter(x=>x!==s);edit({scripts});select(scripts[0].id)}
+              if(confirm('删除当前脚本？')){
+                const remaining=c.scripts.filter(x=>x!==s)
+                edit({scripts:remaining});select((scripts.find(x=>x!==s)||remaining[0]).id)
+              }
             }}><Trash2/></button>
           </div>
         </div>
@@ -264,14 +328,17 @@ function Studio({actor,docs,local}){
       </aside>
       <section className="stage">
         <div className="row bar wrap"><small aria-live="polite">{map?formats.map:trackLabel}　/　{effective.bpm} BPM</small><span className="grow"/>
+          {!map&&<select className="aspect" aria-label="画幅" disabled={!!locked} value={frameAspect(s)} onChange={e=>change({aspect:e.target.value})}>
+            {frameFormats.map(f=><option key={f.id} value={f.id}>{f.label} · {f.width} × {f.height}</option>)}
+          </select>}
           {!map&&<button onClick={()=>show('cover')}><Picture/>封面</button>}
-          {locked?<strong>已锁版 · {locked.at.slice(0,10)}</strong>:<>
+          {locked?<strong>已锁版发布 · {locked.at.slice(0,10)}</strong>:<>
             {freshRender&&receipt.blob&&<button onClick={()=>download(receipt.blob,s.name+'.mp4')}><Download/>成片</button>}
             {admin&&<button title="生成当前版本后可锁版" disabled={!freshRender||!!busy} onClick={()=>publish(true)}><LockKeyhole/>锁版</button>}
           </>}
         </div>
-        <Player config={effective} script={s} index={i} choose={index} notify={notify} busy={!!modal}/>
-        <p>{locked?'正在预览锁版时的配置。复制脚本后可使用当前参数重新编辑。':freshRender?'已生成当前版本':admin?'生成当前脚本后可锁版。锁版会同时保留当时的配置。':'本机编辑 · 视频导出到下载目录'}</p>
+        <Player config={effective} script={s} index={i} choose={index} notify={notify} busy={!!modal} size={size} fps={fps}/>
+        <p>{locked?(map?'正在预览锁版时的配置。复制脚本后可重新编辑。':'当前画幅已锁定。复制脚本后可更改画幅。'):freshRender?'已生成当前版本':admin?'生成当前脚本后可锁版。锁版会同时保留当时的配置。':'本机编辑 · 视频导出到下载目录'}</p>
       </section>
       <aside className="inspector">
         <div className="row tabs">
@@ -297,7 +364,9 @@ function Studio({actor,docs,local}){
           {items.filter(d=>d.config.format===c.format).map(d=>{
             const local=mine(d.config.id),r=server(d.config.id)
             return <div className="row entry" key={d.config.id}>
-              <div className="grow">{(local||r).config.name}{r?.primary?' · 默认':''}{local&&r&&local.revision!==r.revision&&<small> 内置已更新</small>}</div>
+              <div className="grow">{(local||r).config.name}{r?.primary?' · 默认':''}{local&&r&&local.revision!==r.revision&&<small> 内置已更新</small>}
+                <small className="library-count">{r?'内置':'本机'} · {librarySummary((r||local).config)}</small>
+              </div>
               {local&&<button onClick={()=>open(local)}>本机版</button>}
               {r&&<button onClick={()=>open(r)}>内置版</button>}
             </div>
@@ -308,6 +377,8 @@ function Studio({actor,docs,local}){
           <button onClick={restore}><RotateCcw/>恢复默认</button></div>
         </>:modal==='script'?<>
           <p>导入单份 JSON 作为新脚本，保留原件。锁版状态不会随文件导入。</p>
+          {!map&&<p>也可导入旧版 story.json，或选择 K 线配置批量追加其中的脚本。请自行核对配置级音乐与文案。</p>}
+          {map&&<p>也可选择旧版 board-data.json 或地图 story.json，将作为独立配置打开。未评分区域会在确认前列出。</p>}
           <div className="row"><button onClick={()=>sendFile({...withNewId(s,s.id),format:c.format})}><Download/>导出当前脚本</button>
           <FileButton notify={notify} read={f=>imported(f,false)}>导入脚本</FileButton></div>
         </>:<>
@@ -319,7 +390,10 @@ function Studio({actor,docs,local}){
             <h3>{s.name}　·　{stamp(duration(effective,s))}</h3>
             {!map&&<p>{trackLabel}　·　{effective.bpm} BPM</p>}
             <div className="split">
-              <select aria-label="画幅" value={size} disabled={!!busy} onChange={e=>resize(+e.target.value)}>{[540,720,1080].map(n=><option key={n} value={n}>{n} × {n}</option>)}</select>
+              <select aria-label="导出分辨率" value={size} disabled={!!busy} onChange={e=>resize(+e.target.value)}>{[540,720,1080].map(n=>{
+                const {width,height}=map?{width:n,height:n}:frameSize(s,n)
+                return <option key={n} value={n}>{width} × {height}</option>
+              })}</select>
               <select aria-label="帧率" value={fps} disabled={!!busy} onChange={e=>rate(+e.target.value)}>{[24,30,60].map(n=><option key={n} value={n}>{n} FPS</option>)}</select>
             </div>
             {tracks.find(t=>t.credit&&(effective.music===t.id||effective.music==='tier'&&effective.tiers.some(x=>x.music===t.id)))?.credit&&

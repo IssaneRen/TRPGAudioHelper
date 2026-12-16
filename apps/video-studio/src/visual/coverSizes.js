@@ -1,11 +1,12 @@
 import {zipSync} from 'fflate'
 
-// One source, four opaque PNGs. Keep the short edge at 1080 for every export.
+// One source, five opaque PNGs. Keep the short edge at 1080 for every export.
 export const coverSizes = [
   {ratio:'16:9',width:1920,height:1080},
   {ratio:'9:16',width:1080,height:1920},
   {ratio:'4:3',width:1440,height:1080},
-  {ratio:'3:4',width:1080,height:1440}
+  {ratio:'3:4',width:1080,height:1440},
+  {ratio:'1:1',width:1080,height:1080}
 ]
 
 export function fitCover(sw,sh,{width,height}) {

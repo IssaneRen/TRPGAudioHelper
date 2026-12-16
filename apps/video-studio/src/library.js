@@ -4,6 +4,7 @@ import {duration} from './timing.js'
 import {originalTrack,playbackConfig,withNewId} from './score.js'
 
 import {validTicker} from './visual/ticker.js'
+import {frameFormats} from './visual/format.js'
 export const endpoint = '/site-api/api/video-studio'
 export async function api(actor, body) {
   const r = await fetch(endpoint, {cache:'no-store', ...(body ? {
@@ -36,7 +37,22 @@ export function cache(user, value) {
   })
 }
 export const fresh = ()=>crypto.randomUUID()
-export const copyScript = script=>({...withNewId(script,fresh()),name:script.name+' · 副本'})
+export function copyScript(script) {
+  const copy={...withNewId(script,fresh()),name:script.name+' · 副本'}
+  if (script.lock?.settings.format==='kline' && !script.aspect) copy.aspect='classic'
+  return copy
+}
+
+// Classify legacy presets for display without changing the saved or locked payload.
+export const categories=['小说','电竞','人物','跑团','其他']
+export function categoryOf(script){
+  if (script.category) return script.category
+  if (/uzi|clearlove|电竞|简自豪|厂长|明凯/i.test(script.name)) return '电竞'
+  if (/诡秘之主|阿蒙|伦道夫|克莱恩|奥黛丽/.test(script.name)) return '小说'
+  if (/许家印/.test(script.name)) return '人物'
+  if (/SAN 值|跑团|模组/.test(script.name)) return '跑团'
+  return '其他'
+}
 export const blank = (map)=>({title:'新段落',text:'',source:'',value:map?0:100,beats:map?16:4,x:500,y:500,shapes:[],effect:'none'})
 export const settings = ({scripts,...rest})=>rest
 export const stamp = seconds => [Math.floor(seconds/60),Math.floor(seconds%60)].map(n=>String(n).padStart(2,'0')).join(':')
@@ -84,6 +100,8 @@ export function validate(c) {
   check(Array.isArray(c.scripts)&&between(c.scripts.length,1,100)&&new Set(c.scripts.map(s=>s.id)).size===c.scripts.length,'脚本数量或重复编号')
   for(const s of c.scripts){
     check(text(s.id,80,true)&&/^[\w-]+$/.test(s.id)&&text(s.name,160,true)&&between(s.opening,0,1e15)&&['1921','1925','custom'].includes(s.geo),'脚本名称、开盘值或地图')
+    if(s.aspect!==undefined) check(!map && frameFormats.some(f=>f.id===s.aspect),'K 线画幅')
+    if(s.category!==undefined) check(!map && text(s.category,24,true),'K 线脚本分类')
     if(s.cover!==undefined) check(!map && isPicture(s.cover),'K 线封面图片')
     check(!s.background||text(s.background,8388608)&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(s.background),'地图图片')
     if(s.introAuction!==undefined) check(!map && validAuction(s.introAuction),'片头集合竞价')

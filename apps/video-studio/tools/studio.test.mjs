@@ -140,11 +140,11 @@ test('Event stickers keep timing, effects, locks and JSON export independent',as
   assert(coverPoints({...s,segments:[{value:100}]}).flat().every(Number.isFinite))
 })
 
-test('A single cover fills four export formats with centered black bars and no crop',async()=>{
+test('A single cover fills five export formats with centered black bars and no crop',async()=>{
   const {coverSizes,fitCover,paintCover,packCovers}=await import('../src/visual/coverSizes.js')
   const {unzipSync}=await import('fflate')
   assert.deepEqual(coverSizes.map(size=>fitCover(1086,1448,size)),[
-    [555,0,810,1080],[0,240,1080,1440],[315,0,810,1080],[0,0,1080,1440]
+    [555,0,810,1080],[0,240,1080,1440],[315,0,810,1080],[0,0,1080,1440],[135,0,810,1080]
   ])
   for(const [w,h] of [[1086,1448],[1920,1080],[1200,1200],[723,1021]]){
     for(const size of coverSizes){
@@ -161,8 +161,8 @@ test('A single cover fills four export formats with centered black bars and no c
     }
   }
   const files=unzipSync(packCovers(coverSizes.map((_,i)=>Uint8Array.of(i))))
-  assert.deepEqual(Object.keys(files),['cover-16x9.png','cover-9x16.png','cover-4x3.png','cover-3x4.png'])
-  assert.deepEqual(Object.values(files).map(data=>data[0]),[0,1,2,3])
+  assert.deepEqual(Object.keys(files),['cover-16x9.png','cover-9x16.png','cover-4x3.png','cover-3x4.png','cover-1x1.png'])
+  assert.deepEqual(Object.values(files).map(data=>data[0]),[0,1,2,3,4])
 })
 
 test('Opt-in auction uses nearest frames on the music grid and never retimes candle one',async()=>{

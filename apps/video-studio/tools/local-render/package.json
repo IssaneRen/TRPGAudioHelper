@@ -1,0 +1,10 @@
+{
+  "name": "studio-local-render",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "node-web-audio-api": "2.3.0"
+  }
+}

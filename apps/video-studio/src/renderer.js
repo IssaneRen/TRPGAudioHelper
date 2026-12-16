@@ -1,6 +1,7 @@
 import { draw, prepare } from './visual.js'
 import { soundtrack } from './audio.js'
 import { duration } from './timing.js'
+import { frameSize } from './visual/format.js'
 import { url, sha256, bytes } from './renderer/build/manifest.js'
 
 const cacheName = 'issane-video-studio-encoder'
@@ -32,10 +33,10 @@ async function localPackage() {
   return checked(await caches.match(cacheKey, { cacheName }))
 }
 
-export async function detect() {
+export async function detect({silent=false}={}) {
   const unavailable = message => ({ supported: false, installed: false, message })
   if (!globalThis.isSecureContext) return unavailable('请通过 HTTPS 打开工作台')
-  if (!globalThis.VideoEncoder || !globalThis.OfflineAudioContext || !globalThis.AudioBuffer)
+  if (!globalThis.VideoEncoder || (!silent && (!globalThis.OfflineAudioContext || !globalThis.AudioBuffer)))
     return unavailable('浏览器缺少本机音视频编码支持，请使用新版 Chrome')
   let format
   for (const [codec, label] of [['avc1.42001f', 'H.264'], ['hvc1.1.6.L93.B0', 'HEVC'], ['vp09.00.31.08', 'VP9']]) {
@@ -48,7 +49,7 @@ export async function detect() {
   if (!format) return unavailable('未找到可用的视频编码器，请在 Chrome 中启用硬件加速后再试')
   try {
     const installed = Boolean(await localPackage())
-    const message = installed ? '本机就绪 · ' + format + ' / AAC'
+    const message = installed ? '本机就绪 · ' + format + (silent ? '' : ' / AAC')
       : '可使用 ' + format + ' · 请安装本地编码包（' + (bytes / 1048576).toFixed(1) + ' MB）'
     return { installed, supported: true, message }
   } catch {
@@ -56,29 +57,37 @@ export async function detect() {
   }
 }
 
-function surface(size) {
+function surface(width, height=width) {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
+  canvas.width = width
+  canvas.height = height
   return canvas
 }
 
-export async function install() {
-  const state = await detect()
+export async function install({silent=false}={}) {
+  const state = await detect({silent})
   if (!state.supported) throw new Error(state.message)
   const data = await checked(await fetch(url, { cache: 'no-store', mode: 'same-origin' }))
   if (!data) throw new Error('编码包下载或版本校验失败，请刷新页面再试')
   const { encode } = await load(data)
-  // Only install after a real two-track MP4 has been successfully encoded.
+  // Test the tracks needed by this workflow before caching the encoder.
   const canvas = surface(720)
   const sample = await encode({
     canvas, fps: 30, paint: () => canvas.getContext('2d').fillRect(0, 0, 720, 720),
-    audio: new AudioBuffer({ numberOfChannels: 2, sampleRate: 48000, length: 4800 }),
+    seconds: .1, audio: silent ? undefined : new AudioBuffer({ numberOfChannels: 2, sampleRate: 48000, length: 4800 }),
   })
   if (await sample.slice(4, 8).text() !== 'ftyp') throw new Error('本机试编码失败')
   const cache = await caches.open(cacheName)
   await cache.put(cacheKey, new Response(data))
   for (const key of await cache.keys()) if (key.url !== cacheKey) await cache.delete(key)
-  return detect()
+  return detect({silent})
+}
+
+export async function encodeLocal(options) {
+  options.signal?.throwIfAborted()
+  const data = await localPackage()
+  if (!data) throw new Error('未安装当前版本的编码包，请先检测并安装')
+  return (await load(data)).encode(options)
 }
 
 export async function render(config, script, { size = 1080, fps = 30, signal, onProgress } = {}) {
@@ -93,7 +102,8 @@ export async function render(config, script, { size = 1080, fps = 30, signal, on
   ])
   signal?.throwIfAborted()
   onProgress?.(0.06)
-  const canvas = surface(size)
+  const { width, height } = config.format === 'map' ? { width: size, height: size } : frameSize(script,size)
+  const canvas = surface(width,height)
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('无法创建画布，请降低分辨率再试')
   const blob = await encode({

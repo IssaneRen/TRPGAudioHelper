@@ -66,7 +66,7 @@ function score(ctx, config, script, index, start, end, drops) {
   }
 }
 
-export async function soundtrack(config, script) {
+export async function soundtrack(config, script, readAudio = audioBytes) {
   const length = duration(config, script)
   if (!(length > 0 && length <= 600)) throw new Error('时长须大于 0 且不超过 10 分钟')
   const ctx = new OfflineAudioContext(2, Math.round(length * 48000), 48000)
@@ -78,7 +78,7 @@ export async function soundtrack(config, script) {
   const clips = new Map()
   for (const id of new Set(ids)) {
     if (id === 'synth' || id === 'silent') continue
-    const bytes = await audioBytes(id)
+    const bytes = await readAudio(id)
     try {
       clips.set(id, await ctx.decodeAudioData(bytes))
     } catch {

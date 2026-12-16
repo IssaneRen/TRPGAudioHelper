@@ -56,7 +56,7 @@ export function CoverPanel({script,change,notify}) {
       } else {
         const images=[]
         for(const canvas of canvases.current)images.push(new Uint8Array(await (await png(canvas)).arrayBuffer()))
-        download(new Blob([packCovers(images)],{type:'application/zip'}),script.name+'-四种封面.zip')
+        download(new Blob([packCovers(images)],{type:'application/zip'}),script.name+'-封面合集.zip')
       }
     } catch {notify('导出失败，请重新打开封面再试')}
     finally {setBusy(false)}
@@ -78,6 +78,6 @@ export function CoverPanel({script,change,notify}) {
           <span>{ratio} <small>{width} × {height}</small></span>
         </button>)}
     </div>
-    <button className="primary" disabled={!ready||busy} onClick={()=>save()}><Download/>{busy?'处理中…':'打包下载 4 张封面 · ZIP'}</button>
+    <button className="primary" disabled={!ready||busy} onClick={()=>save()}><Download/>{busy?'处理中…':'打包下载 '+coverSizes.length+' 张封面 · ZIP'}</button>
   </>
 }
