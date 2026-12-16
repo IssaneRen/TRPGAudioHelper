@@ -196,3 +196,22 @@ test('Opt-in auction uses nearest frames on the music grid and never retimes can
     assert.throws(()=>validate({...c,scripts:[{...script,introAuction:invalid}]}),/集合竞价/)
   }
 })
+
+test('K-line status and badges follow the playhead, while keywords stay on their own candle',async()=>{
+  const {tickerAt}=await import('../src/visual/ticker.js')
+  assert.equal(tickerAt(s.segments,0),null)
+  const cues=[{rank:'天使之王',status:'时天使',badge:'时',keyword:'诞生'},undefined,
+    {badge:'偷'},{badge:'寄'},{badge:'换'},{badge:'夺',status:'决战'},{reset:true,badge:'门',rank:'双途径真神',status:'门与错误'}]
+  const segments=cues.map(ticker=>({...blank(false),ticker}))
+  const check=()=>validate({...c,scripts:[{...s,segments}]})
+  check()
+  assert.deepEqual(tickerAt(segments,6),{rank:'双途径真神',status:'门与错误',badges:[6]})
+  assert.deepEqual(tickerAt(segments,1),{rank:'天使之王',status:'时天使',badges:[0]})
+  assert.deepEqual(tickerAt(segments,5),{rank:'天使之王',status:'决战',badges:[2,3,4,5]})
+  for(const bad of [null,{sub:'孤立副标题'},{badge:'太长'},{reset:1},{keyword:' '}]) {
+    segments[1].ticker=bad
+    assert.throws(check,/徽章/)
+  }
+  delete segments[0].ticker
+  assert.throws(check,/首段/)
+})

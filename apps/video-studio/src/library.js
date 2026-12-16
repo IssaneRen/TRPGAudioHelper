@@ -3,6 +3,7 @@ import {isPicture,validSticker} from './visual/stickers.js'
 import {duration} from './timing.js'
 import {originalTrack,playbackConfig,withNewId} from './score.js'
 
+import {validTicker} from './visual/ticker.js'
 export const endpoint = '/site-api/api/video-studio'
 export async function api(actor, body) {
   const r = await fetch(endpoint, {cache:'no-store', ...(body ? {
@@ -89,6 +90,7 @@ export function validate(c) {
     check(Array.isArray(s.segments)&&between(s.segments.length,1,500),'段落数量（1–500）')
     for(const [i,e] of s.segments.entries()){
       const label='《'+s.name+'》第 '+(i+1)+' 段'
+      if(e.ticker!==undefined) check(!map && s.segments[0].ticker && validTicker(e.ticker,i===0,e.sticker),label+'的位格、状态、徽章或关键词（首段需位格和状态，关键词与贴纸错开）')
       if(e.sticker!==undefined) check(!map && validSticker(e.sticker),label+'的表情图、动效、拍数或短句')
       check(text(e.title,200,true)&&text(e.text,8000)&&text(e.source,4000)&&between(e.beats,.125,128)&&between(e.value,-1e15,1e15)&&Object.hasOwn(effects,e.effect),label+'的标题、文案、数值及拍数')
       check(between(e.x,0,1000)&&between(e.y,0,1000)&&Array.isArray(e.shapes)&&e.shapes.length<=150&&e.shapes.every(v=>text(v,100))&&
