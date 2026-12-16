@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {convertKlineDraft} from '../src/kline-import.js'
 import {duration,locate} from '../src/timing.js'
 import {validate,categoryOf,copyScript} from '../src/library.js'
+import {withNewId} from '../src/score.js'
 import {draw} from '../src/visual.js'
 import {frameSize,frameFormats,layoutFor} from '../src/visual/format.js'
 
@@ -42,4 +43,14 @@ test('Header, averages, effects and cards leave the canvas stack balanced in eve
       assert.equal(depth,0)
     }
   }
+})
+
+test('Restore verified portrait deliveries without mutating locks or matching titles',()=>{
+  const released={...s,aspect:undefined,lock:{settings:c,videoHash:'bedb9671d58a0d4e87d2db5bedc2617616d7eae64d22f2d4a03a738bdc9f06a6'}}
+  const before=JSON.stringify(released)
+  assert.equal(frameSize(released).height,1630)
+  assert.equal(withNewId(released,'copy').aspect,'classic')
+  assert.equal(frameSize({...released,lock:undefined}).height,1080)
+  assert.equal(frameSize({...released,aspect:'1:1'}).height,1080)
+  assert.equal(JSON.stringify(released),before)
 })

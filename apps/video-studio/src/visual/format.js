@@ -7,7 +7,14 @@ export const frameFormats = [
   {id:'16:9',label:'16:9',width:1920,height:1080},
   {id:'4:3',label:'4:3',width:1440,height:1080}
 ]
-export const frameAspect = script => script.aspect ?? '1:1'
+// Verified Remotion deliveries predate aspect metadata. Match the release, never a title,
+// and keep this out of the locked document so it still hashes to the original digest.
+const portraitDeliveries = new Set([
+  'ba20efbb6fcc9105cd75fdf4ac0228cbee82968ab76ad9d96750af2e138a42e2',
+  'bedb9671d58a0d4e87d2db5bedc2617616d7eae64d22f2d4a03a738bdc9f06a6',
+  '3a6122de6ea1881d131ed76f1950f74b7d9939204a980daa7e9e6d49cee88ab5'
+])
+export const frameAspect = script => script.aspect ?? (portraitDeliveries.has(script.lock?.videoHash)?'classic':'1:1')
 export function frameSize(script,shortEdge=1080) {
   const format=frameFormats.find(f=>f.id===frameAspect(script))
   if(!format || !Number.isFinite(shortEdge) || shortEdge<2) throw Error('画幅或分辨率无效')

@@ -1,4 +1,5 @@
 import {tracks} from './audio.js'
+import {frameAspect} from './visual/format.js'
 
 // 老版脚本只存了 id。复制和单篇导入时用 scoreId 保留原配乐的来源。
 const originals = new Map(tracks.filter(t=>['audrey','klein','carter','san'].includes(t.id)).map(t=>[t.id,t]))
@@ -19,6 +20,7 @@ export function withNewId({lock,...script}, id) {
   const result = {...script,id}
   if (original) result.scoreId = original.id
   if (lock?.settings.format === 'kline') {
+    if(!script.aspect && frameAspect({lock})==='classic') result.aspect='classic'
     const {music,bpm} = lock.settings
     result.score = {...script.score,music,bpm}
   }
