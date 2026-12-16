@@ -7,6 +7,7 @@ import {tracks} from './audio'
 import {originalTrack,playbackConfig,withNewId} from './score'
 import {convertKlineDraft} from './kline-import'
 import {convertMapDraft} from './map-import'
+import {withTimeline} from './visual/fx'
 import {CoverPanel} from './CoverPanel'
 import {Frame,Player} from './Player'
 import {FileButton,Settings,Segment} from './Controls'
@@ -168,17 +169,17 @@ function Studio({actor,docs,local}){
   function patch(data){change({segments:s.segments.map((e,j)=>i===j?{...e,...data}:e)})}
   function insert(segment){
     const segments=[...s.segments];segments.splice(i+1,0,segment)
-    change({segments});index(i+1);panel('script')
+    change(withTimeline(s,segments));index(i+1);panel('script')
   }
   function move(from,to){
     if(locked||from===to||!Number.isInteger(from))return
     const segments=[...s.segments]
     segments.splice(to,0,...segments.splice(from,1))
-    change({segments});index(to)
+    change(withTimeline(s,segments));index(to)
   }
   function remove(){
     if(!confirm('删除这一段故事？'))return
-    change({segments:s.segments.filter((_,j)=>i!==j)})
+    change(withTimeline(s,s.segments.filter((_,j)=>i!==j)))
     index(Math.min(i,s.segments.length-2))
   }
   function addScript(newScript){

@@ -1,3 +1,4 @@
+import { prepareFx, drawFx, activeFx, sceneFx } from './visual/fx.js'
 import { layoutFor } from './visual/format.js'
 import { duration, locate, tier } from './timing.js'
 import { box, clamp, text, paragraph, ease, serif, mono } from './visual/paint.js'
@@ -8,6 +9,7 @@ import { mapFilm, prepareMap } from './visual/map.js'
 export { drawMap } from './visual/map.js'
 
 export async function prepare(config, script) {
+  await prepareFx(script)
   if (config.format === 'map') await prepareMap(script)
   else await prepareStickers(script)
 }
@@ -37,15 +39,22 @@ export function draw(ctx, config, script, timeSeconds, fps=30) {
   const d = duration(config, script)
   const time = clamp(timeSeconds, 0, d)
   const scene = locate(config, script, time)
-  const segment = script.segments[scene.index]
   scene.elapsed = time - scene.start
   scene.overall = time / d
   scene.time = time
+  scene.layout = layoutFor(ctx.canvas.width, ctx.canvas.height)
+  scene.layers = activeFx(config,script,scene)
+  drawBase(ctx, config, script, scene, fps)
+  drawFx(ctx, config, script, scene)
+}
+
+function drawBase(ctx,config,script,scene,fps) {
+  const {time}=scene
+  const segment = script.segments[scene.index]
   const map = config.format === 'map'
-  const effect = map && segment.effect === 'none' ? tier(config, segment.value).effect : segment.effect
+  const effect = map && segment.effect === 'none' && !sceneFx(script,scene)?.some(f=>['mapTear','mapPulse'].includes(f.type)) ? tier(config, segment.value).effect : segment.effect
   ctx.save()
   try {
-    scene.layout = layoutFor(ctx.canvas.width, ctx.canvas.height)
     const {w,h,unit:k} = scene.layout
     ctx.setTransform(k, 0, 0, k, 0, 0)
     ctx.globalAlpha = 1
@@ -93,7 +102,7 @@ export function draw(ctx, config, script, timeSeconds, fps=30) {
     if (map) mapFilm(ctx, config, script, scene)
     else kline(ctx, config, script, scene)
     impact(ctx, effect, scene)
-    if (!map) drawSticker(ctx,segment,scene,config.bpm)
+    if (!map && !segment.fx?.some(f=>['pig','photos'].includes(f.type))) drawSticker(ctx,segment,scene,config.bpm)
   } finally {
     ctx.restore()
   }

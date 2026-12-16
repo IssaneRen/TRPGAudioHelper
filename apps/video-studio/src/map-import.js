@@ -40,6 +40,18 @@ function cite(r, sc) {
     .filter(Boolean).join('\n')
 }
 
+// 旧 1925 的冲击幅度按分数计算，撕裂则独立指定。仅在导入时展开成可复用的参数。
+function regionFx(r, i, legacyPulse, hasTears) {
+  if (Array.isArray(r.fx)) return r.fx
+  if (hasTears) {
+    const pulse = r.score <= -20 ? Math.min(1,-r.score/70) : 0
+    if (r.tear > 0) return [{type:'mapTear',strength:r.tear,pulse,seed:i*17+3,sound:true}]
+    if (pulse) return [{type:'mapPulse',strength:pulse,sound:true}]
+  } else if (legacyPulse && r.score<=-10) {
+    return [{type:'mapPulse',strength:Math.min(1,-r.score/50),sound:true}]
+  }
+}
+
 export function convertMapDraft(data, {id, geo, skipUnscored=false, warn=()=>{}}={}) {
   const board=Array.isArray(data?.scripts)
   if (!board && !(data?.meta && Array.isArray(data.regions))) throw Error('需要旧版 board-data.json 或地图 story.json')
@@ -54,6 +66,8 @@ export function convertMapDraft(data, {id, geo, skipUnscored=false, warn=()=>{}}
     const atlas=geo ?? (sc.id==='coc1925'||(!board&&sc.custom)?'1925':
       sc.id==='coc1921'||sc.map?.kind==='geo'||(!board&&sc.inset)?'1921':'custom')
     const locate=geometry(sc,atlas)
+    const legacyPulse=sc.id==='coc1921' || (!board && sc.inset)
+    const hasTears=sc.regions.some(r=>r.tear>0)
     const segments=[]
     for (const [i,r] of sc.regions.entries()) {
       if (!Number.isFinite(r.score)) {
@@ -65,7 +79,9 @@ export function convertMapDraft(data, {id, geo, skipUnscored=false, warn=()=>{}}
       const beats=!board && Number.isFinite(next)&&Number.isFinite(r.beat) ? next-r.beat : tm.regionBeats
       const source=cite(r,sc)
       if (!source) warn('待补出处 '+sc.id+' / '+r.name)
-      segments.push({title:r.name,text:lines(r.text),source,value:r.score,beats,...locate(r),effect:'none'})
+      const fx=regionFx(r,i,legacyPulse,hasTears)
+      if(fx && !r.fx && beats<=1)fx[0].hit=0
+      segments.push({...(fx ? {fx} : {}),title:r.name,text:lines(r.text),source,value:r.score,beats,...locate(r),effect:'none'})
     }
     const m=sc.map
     const background=m?.bgOn && /^data:image\/(png|jpeg|webp);base64,/.test(m.bg) && !m.bgFit ? m.bg : undefined
@@ -74,6 +90,9 @@ export function convertMapDraft(data, {id, geo, skipUnscored=false, warn=()=>{}}
     const outro=tm.outroBeats ?? round(tm.durationSec*bpm/60-offset-tm.outroBeat)
     return {id:sc.id,name:sc.title,opening:0,geo:atlas,segments,
       introBeats:round(tm.introBeats+offset),outroBeats:outro,
+      ...(sc.fxAssets ? {fxAssets:sc.fxAssets} : {}),
+      ...(sc.introFx ? {introFx:sc.introFx} : {}),
+      ...(sc.outroFx ? {outroFx:sc.outroFx} : hasTears && outro>2 ? {outroFx:[{type:'mapTear',finale:true,sound:true}]} : {}),
       introText:lines(sc.intro),outroText:lines(sc.outro?.text??sc.finalText),
       ...(background ? {background} : {})}
   })

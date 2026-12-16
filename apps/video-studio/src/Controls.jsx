@@ -4,6 +4,7 @@ import {tracks} from './audio'
 import {drawMap,prepare} from './visual'
 import {effects,fileData,categoryOf,categories} from './library'
 import {stickers,motions} from './visual/stickers'
+import {FxPanel} from './FxPanel'
 import {tier} from './timing'
 
 export function FileButton({children,accept='application/json,.json',read,notify}) {
@@ -126,6 +127,7 @@ function AuctionFields({s,change}){
         <label>撮合拍数<NumberBox min={.001} max={128} value={auction.biddingBeats} onChange={biddingBeats=>update({biddingBeats})}/></label>
         <label>开盘停留拍数<NumberBox min={.001} max={128} value={auction.holdBeats} onChange={holdBeats=>update({holdBeats})}/></label>
       </div>
+      <label className="cue-toggle"><input type="checkbox" checked={auction.chartScale==='log'} onChange={ev=>update({chartScale:ev.target.checked?'log':undefined})}/>片头对数走势</label>
       <label>片头贴纸<select value={auction.sticker??''} onChange={ev=>update({sticker:ev.target.value||undefined})}>
         <option value="">无贴纸</option>
         {Object.entries(stickers).map(([id,name])=><option key={id} value={id}>小乌鸦 · {name}</option>)}
@@ -251,6 +253,7 @@ export function Segment({c,s,i,change,patch,notify,move,insert,remove}) {
     {!map&&<TickerFields s={s} i={i} patch={patch}/>}
     {!map&&s.segments.some(item=>item.ticker)&&(!s.segments[0].ticker?.rank?.trim()||!s.segments[0].ticker?.status?.trim())&&
       <small className="cue-warning">请在第 1 段补齐位格与状态，或清除所有段落的状态设置。</small>}
+    <FxPanel {...{s,i,change,notify}}/>
     {!map&&<StickerField segment={e} patch={patch} notify={notify}/>}
     <label>故事正文<textarea rows={map?6:4} maxLength={8000} value={e.text} onChange={ev=>patch({text:ev.target.value})}/></label>
     <label>原文出处与备注<textarea rows="3" maxLength={4000} value={e.source} onChange={ev=>patch({source:ev.target.value})}/></label>

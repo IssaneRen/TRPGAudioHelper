@@ -3,6 +3,7 @@ import {Play,Pause,Volume2,VolumeX,Maximize2,SkipBack,SkipForward} from 'lucide-
 import {draw,prepare} from './visual'
 import {duration,locate,tier} from './timing'
 import {soundtrack} from './audio'
+import {mapTiming,mapTypes} from './visual/mapFx'
 import {stickerWindow} from './visual/stickers'
 import {stamp} from './library'
 import {frameSize} from './visual/format'
@@ -31,6 +32,12 @@ export function Player({config,script,index,choose,notify,busy,size,fps}) {
   // Selecting a row lands inside the animation even for a one-beat overlay.
   function previewTime(i,reset=false) {
     const e=script.segments[i]
+    const fx=e.fx?.[0]
+    if(fx){
+      const at=fx.at??0, hit=mapTypes.includes(fx.type)?mapTiming(fx).hit:0
+      const span=Math.min(e.beats-at,fx.beats??Infinity)-hit
+      if(span>0)return start(i)+(at+hit+Math.min(mapTypes.includes(fx.type) ? .35 : .8,span*.4))*60/config.bpm
+    }
     if (reset && !i && config.format==='kline' && !e.sticker) return 0
     const offset=e.sticker ? stickerWindow(e)*.4*60/config.bpm
       : Math.min(reset ? .7 : 1.2,e.beats*(reset?30:24)/config.bpm)

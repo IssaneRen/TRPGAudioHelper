@@ -1,4 +1,5 @@
 import { duration, tier } from './timing.js'
+import { mapTiming, mapTypes } from './visual/mapFx.js'
 
 const djCredit = 'Final Battle of the Dark Wizards — Kevin MacLeod (incompetech.com) · CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ · DJ 重编、剪辑及变速'
 export const tracks = [
@@ -33,14 +34,8 @@ async function audioBytes(id) {
   return response.arrayBuffer()
 }
 
-// 合成模式以故事段落为乐句。行情连续下跌时下移低音，地图按危险程度降调。
-function score(ctx, config, script, index, start, end, drops) {
-  const { value, effect } = script.segments[index]
-  const depth = config.format === 'map' ? Math.min(6, Math.max(0, -Math.floor(value / 10))) : Math.min(6, drops)
-  const base = 110 * 2 ** (([0, -2, -5, -7][index % 4] - depth * 2) / 12)
-  const step = 60 / config.bpm
-  const notes = depth > 0 ? [0, 3, 7, 6, 3, 0, -5, -9] : [0, 4, 7, 12, 14, 12, 7, 4]
-  function tone(at, length, wave, pitch, finalPitch, gain) {
+function voice(ctx,end) {
+  return function tone(at, length, wave, pitch, finalPitch, gain) {
     const until = Math.min(end, at + length)
     if (until - at < 0.004) return
     const osc = ctx.createOscillator()
@@ -55,6 +50,42 @@ function score(ctx, config, script, index, start, end, drops) {
     osc.start(at)
     osc.stop(until)
   }
+}
+
+// 音效和画面共用拍表。仅叠加主动开启的音效，底轨不切段、不重启。
+function mapSound(ctx,fx,step,start,end) {
+  const {hit,echoes,strength} = mapTiming(fx)
+  const origin = start+(fx.at ?? 0)*step
+  const until = Math.min(end,fx.beats == null ? end : origin+fx.beats*step)
+  const at = origin+hit*step
+  if (at>=until || !strength) return
+  const tone = voice(ctx,until)
+  tone(at,.33,'sine',155,39,.21*strength)
+  if (fx.type==='mapPulse') return
+  // 下潜、裂帛和短促错频。尾声延长，主冲击结束后按余震拍点重触发。
+  tone(at,1.8,'sine',86,24,.14*strength)
+  if (strength>=.55 || fx.finale) {
+    const length = fx.finale ? 1.6 : strength===1 ? 2.2 : 1.2
+    tone(at,length,'sawtooth',320,45,.046*strength)
+    tone(at,length,'triangle',890,1740,.027*strength)
+  }
+  for (const b of [hit,...echoes]) {
+    const time = origin+b*step
+    if (time>=until) break
+    const gain = strength*(b===hit ? .042 : .027)
+    tone(time,.11,'square',810,163,gain)
+    tone(time+.045,.1,'square',171,1360,gain)
+  }
+}
+
+// 合成模式以故事段落为乐句。行情连续下跌时下移低音，地图按危险程度降调。
+function score(ctx, config, script, index, start, end, drops) {
+  const { value, effect } = script.segments[index]
+  const depth = config.format === 'map' ? Math.min(6, Math.max(0, -Math.floor(value / 10))) : Math.min(6, drops)
+  const base = 110 * 2 ** (([0, -2, -5, -7][index % 4] - depth * 2) / 12)
+  const step = 60 / config.bpm
+  const notes = depth > 0 ? [0, 3, 7, 6, 3, 0, -5, -9] : [0, 4, 7, 12, 14, 12, 7, 4]
+  const tone = voice(ctx,end)
   for (let beat = 0; start + beat * step < end; beat++) {
     const at = start + beat * step
     tone(at, 0.24, 'sine', beat === 0 && effect !== 'none' ? 232 : 163, 39, 0.4)
@@ -72,8 +103,8 @@ export async function soundtrack(config, script, readAudio = audioBytes) {
   const ctx = new OfflineAudioContext(2, Math.round(length * 48000), 48000)
   const graded = config.music === 'tier'
   const cues = script.segments.map((s,index)=>({...s,index,id: graded ? tier(config,s.value)?.music : config.music}))
-  if (script.introBeats) cues.unshift({beats:script.introBeats,index:0,id:graded?'a':config.music})
-  if (script.outroBeats) cues.push({beats:script.outroBeats,index:script.segments.length-1,id:graded?'b':config.music})
+  if (script.introBeats) cues.unshift({beats:script.introBeats,fx:script.introFx,index:0,id:graded?'a':config.music})
+  if (script.outroBeats) cues.push({beats:script.outroBeats,fx:script.outroFx,index:script.segments.length-1,id:graded?'b':config.music})
   const ids = cues.map(c=>c.id)
   const clips = new Map()
   for (const id of new Set(ids)) {
@@ -94,6 +125,9 @@ export async function soundtrack(config, script, readAudio = audioBytes) {
     const end = beat * 60 / config.bpm
     drops = s.value < (script.segments[s.index - 1]?.value ?? script.opening) ? drops + 1 : 0
     if (id === 'silent') continue
+    for (const fx of s.fx ?? []) {
+      if (fx.sound && mapTypes.includes(fx.type)) mapSound(ctx,fx,60/config.bpm,start,end)
+    }
     if (id === 'synth') {
       score(ctx, config, script, s.index, start, end, drops)
       continue

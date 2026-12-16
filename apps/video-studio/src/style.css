@@ -135,3 +135,7 @@ details .fields{margin-top:12px}
 .poster-set canvas{display:block;width:100%;height:min(25dvh,47vw,240px);object-fit:contain;outline:1px solid transparent}
 .poster-set span{display:flex;align-items:baseline;justify-content:center;gap:3px 7px;flex-wrap:wrap;font-size:14px}
 .poster-set small{font-size:11px;white-space:nowrap}
+.public-fx[open]{display:grid;gap:10px;min-width:0}
+.public-fx textarea{font:13px/1.45 ui-monospace,monospace}
+.public-fx code{overflow-wrap:anywhere}
+.public-fx .split{grid-template-columns:repeat(2,minmax(0,1fr))}

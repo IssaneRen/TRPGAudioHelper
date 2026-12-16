@@ -41,7 +41,8 @@ export function kline(ctx, config, script, scene) {
     text(ctx,[script.name,team].filter(Boolean).join(' · '),137,52,570,36,white,900)
     text(ctx,detail,138,95,620,24,muted,650)
     text(ctx,count(index+1)+' / '+count(segments.length),w-46,57,177,25,gold,700,mono,'right')
-    const ticks=Math.min(12,Math.ceil(segment.beats))
+    const innerBpm=segment.fx?.some(f=>f.type==='spotlight') && Number.isFinite(segment.insertBpm) && segment.insertBpm>0 ? segment.insertBpm : config.bpm
+    const ticks=Math.min(12,Math.ceil(segment.beats*innerBpm/config.bpm))
     for(let i=0;i<ticks;i++) box(ctx,w-46-(ticks-i)*22,89,17,6,scene.progress*ticks>=i?gold:'#3f4d63')
   }else{
     box(ctx, 44, 43, 53, 53, '#cf333c')
@@ -141,9 +142,9 @@ export function kline(ctx, config, script, scene) {
   ctx.translate(0,tall ? extra*.18 : wide ? 58 : 0)
   if (ticker && segment.ticker?.keyword) {
     drawKeyword(ctx, scene, segment.ticker, index && tint !== muted ? tint : null)
-  } else if (season && !segment.sticker && typeof segment.accent==='string' && index>2) {
+  } else if (season && !segment.sticker && !scene.layers?.some(({fx:f})=>['shout','spotlight','photos','pig','digits','stamp'].includes(f.type)) && typeof segment.accent==='string' && index>2) {
     drawKeyword(ctx,scene,{keyword:segment.accent},tint)
-  } else if (index < 3 && (!segment.sticker || (!wide && !tall))) {
+  } else if (index < 3 && !scene.layers?.length && (!segment.sticker || (!wide && !tall))) {
     const width = 510 - index * 72
     const left = 78 + 22 * (1 - up)
     const reveal = segment.title.split(/[-—·｜]/, 2)

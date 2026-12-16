@@ -7,6 +7,7 @@ const price=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFracti
 
 export function validAuction(a) {
   return a && [a.biddingBeats,a.holdBeats].every(n=>Number.isFinite(n)&&n>0&&n<=128)
+    && (a.chartScale===undefined || ['log','linear'].includes(a.chartScale))
     && (a.spectators===undefined || typeof a.spectators==='boolean')
     && (a.sticker===undefined || typeof a.sticker==='string' && Object.hasOwn(stickers,a.sticker))
 }
@@ -63,7 +64,8 @@ function hook(ctx,script,beat,sinceBid,{w,h,extra}) {
     drawReaction(ctx,script.introAuction.sticker,p)
     ctx.restore()
   }
-  const values=[script.opening,...script.segments.map(e=>e.value)]
+  const prices=[script.opening,...script.segments.map(e=>e.value)]
+  const values=script.introAuction.chartScale==='log' && prices.every(n=>n>0) ? prices.map(Math.log) : prices
   const lo=Math.min(...values),span=Math.max(...values)-lo||1
   const x=i=>50+(w-100)*i/(values.length-1)
   const y=i=>y0+gridHeight-1-(gridHeight-3)*(values[i]-lo)/span
