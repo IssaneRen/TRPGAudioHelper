@@ -10,6 +10,10 @@
 
 主页在 `src/pages/PersonalSite/`，公开目录在 `src/pages/AppsDirectory/`。不要在公开导航、目录或首页增加私人工作链接。仅发布前端代码和公开资源，Wiki、文章和附件由服务器内容服务提供。
 
-社交栏读取线上 `/config/runtime.json` 的可选 `socials` 字段。平台键为 `bilibili`、`rednote` 和 `douyin`。每个平台可填写 `name` 和 `qr`，后者为 `/content-assets/social/` 下的公开图片地址，文件名用字母、数字、短横线或下划线，支持 png、jpg、webp。缺项时隐藏该平台。实际资料和图片不提交到仓库。
+总主页的应用按钮下方和跑团主页底部共用 [SocialCodes](../src/components/SocialCodes/)。本地预览使用 Git 忽略的 `public/content-assets/social/`，主站构建时会复制这个目录。生产环境由 Nginx 单独提供 [公开素材目录](ops/storage-and-migration.md)，发布时先放图片，再放 `accounts.json`。只发布代码不会更新线上素材。账号资料和图片不提交到 Git。
+
+`accounts.json` 顶层按 `douyin`、`bilibili`、`rednote` 配置。每项的 `name` 是昵称，`account` 是字符串形式的平台 ID，`qr` 使用 `/content-assets/social/` 下的 png、jpg 或 webp，文件名限字母、数字、短横线与下划线。默认使用方形码图。仅 1125 × 1680 且码心在 (562.5, 600) 的抖音分享图使用 `"format": "douyin-poster"`，页面只展示码区，原图仍可公开下载。
+
+缺少清单时兼容 `/config/runtime.json` 的 `socials`。未设置 ID 的旧配置显示昵称，跑团页保留 `profile.json` 中对应的文字联系方式。
 
 访问统计只使用预先定义的操作名称。独立应用通过 `scripts/build-apps.mjs` 引入 `scripts/app-usage.js`。新增按钮时同步更新统计面板的中文说明，不采集输入内容、文章标题或链接参数。

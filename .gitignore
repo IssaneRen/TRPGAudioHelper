@@ -55,6 +55,7 @@ trpg-ai-gateway/
 # Local content, review material and private imports
 /public/wiki/
 /public/blog/
+/public/content-assets/social/
 /reports/
 /artifacts/
 /knowledge/

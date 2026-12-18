@@ -30,7 +30,7 @@
 .lakeside .personal-account:hover { background:white; }
 .lake-hero {
   isolation:isolate; position:relative; overflow:hidden;
-  min-height:clamp(610px,96svh,940px); display:grid;
+  min-height:clamp(520px,74svh,820px); display:grid;
   background:linear-gradient(165deg,#e6efff 10%,#fff1df 51%,#d7eaff 85%);
 }
 .lake-art { position:absolute; inset:0; z-index:-2; }
@@ -66,14 +66,15 @@
 .lake-actions a:first-child,.lake-join a { background:#26578e; color:white; border-color:transparent; box-shadow:0 8px 24px -8px #27569d7d; }
 .lake-actions a:hover,.lake-join a:hover { transform:translateY(-3px); background:white; box-shadow:0 9px 26px -9px #244d8966; }
 .lake-actions a:first-child:hover,.lake-join a:hover { background:#1b4170; }
-.lake-edge { position:absolute; bottom:5%; left:0; right:0; justify-content:space-between; font-size:13px; }
+.lake-edge { position:absolute; bottom:7%; left:0; right:0; justify-content:space-between; font-size:13px; }
 .lake-edge a { display:flex; align-items:center; gap:8px; min-height:44px; }
 .lake-edge a:first-child { padding-left:2%; letter-spacing:.11em; }
 .lake-heading, .lake-join { justify-content:space-between; gap:20px; }
 .lake-heading h2,.lake-join h2 { font:600 clamp(26px,2.6vw,38px)/1.45 var(--lake-serif); letter-spacing:.02em; }
 .lake-heading a,.lake-roll :is(a,button),.lake-articles { display:inline-flex; align-items:center; gap:8px; font-size:15px; min-height:44px; }
 .lake-heading a:hover,.folio-links a:hover { text-decoration:underline; text-underline-offset:6px; }
-.lake-shelf { padding:72px 0; }
+#discover { scroll-margin-top:56px; }
+.lake-shelf { padding:48px 0 72px; }
 .lake-icons { display:grid; grid-template-columns:repeat(6,1fr); gap:26px 12px; margin:46px 0 24px; }
 .lake-icons a { display:grid; justify-items:center; gap:15px; font-size:16px; font-weight:550; }
 .lake-icons img { display:block; border-radius:23%; box-shadow:0 11px 24px -10px #1d385443; transition:transform .32s,box-shadow .32s; }
@@ -95,8 +96,6 @@
 .lake-join { flex-wrap:wrap; padding:38px 5%; border-radius:22px; background:linear-gradient(110deg,#e2edff,#fff2e5); }
 .lake-join p { margin-top:8px; }
 .folio-links { gap:26px; flex-wrap:wrap; font-size:14px; padding:36px 0; align-items:flex-start; }
-.folio-links summary { cursor:pointer; }
-.folio-links img { margin-top:12px; }
 @media (min-width: 1750px) {
   .lake-art img { object-position:center 15%; }
 }
@@ -120,7 +119,7 @@
   .lakeside .personal-header .personal-account { font-size:13px; padding:0 11px; }
   .lakeside .personal-account svg { display:none; }
   .lake-hero { min-height:0; }
-  .lake-content { display:block; padding:clamp(272px,78vw,465px) 0 38px; }
+  .lake-content { display:block; padding:clamp(272px,78vw,465px) 0 60px; }
   .lake-art img { width:100%; top:15px; height:clamp(390px,111vw,638px); object-position:78% 12%; }
   .lake-art::after { background:linear-gradient(#eaf2ff 16px,transparent 16%),linear-gradient(0deg,#f9fbff 0 39%,#f9fbffeb 46%,transparent 67%); }
   .lake-intro { padding-left:2%; }

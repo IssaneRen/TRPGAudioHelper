@@ -2,6 +2,8 @@ import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { BookOpen, Users, Shield, Star, MessageCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { SocialCodes } from "@/components/SocialCodes";
+import { useSocialAccounts } from "@/components/SocialCodes/useSocialAccounts";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router";
 import { ModulePreviewCard } from "@/features/modules/ModulePreviewCard";
@@ -72,6 +74,7 @@ let wikiIndexCache: WikiIndexPayload | null = null;
 export default function ProfileTab() {
   const [profile, setProfile] = useState<ProfileConfig | null>(profileCache);
   const [wikiIndex, setWikiIndex] = useState<WikiIndexPayload | null>(wikiIndexCache);
+  const accounts = useSocialAccounts();
   const shouldReduceMotion = useReducedMotion();
   const heroRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
@@ -357,7 +360,7 @@ export default function ProfileTab() {
           initial="hidden"
           whileInView="visible"
           viewport={{ once: true, amount: 0.3 }}
-          className="max-w-xl mx-auto text-center space-y-8"
+          className="max-w-3xl mx-auto text-center space-y-8"
         >
           <motion.h2
             variants={effectiveFadeInUp}
@@ -366,10 +369,11 @@ export default function ProfileTab() {
             一起开始冒险
           </motion.h2>
           <motion.p variants={effectiveFadeInUp} className="text-muted-foreground">
-            如果你对跑团感兴趣，或者想了解更多关于我的模组，欢迎通过以下方式联系我。
+            想加入跑团，或是聊聊模组？欢迎来找我。
           </motion.p>
+          <SocialCodes accounts={accounts} theme="trpg" />
           <motion.div variants={effectiveScaleIn} className="flex flex-wrap justify-center gap-4">
-            {profile.contacts.map((contact) => (
+            {profile.contacts.filter(contact => !accounts.some(item => item.account && item.label === contact.label)).map((contact) => (
               <Card key={contact.label} className="px-6 py-4 eldritch-card text-center">
                 <div className="text-sm text-muted-foreground">{contact.label}</div>
                 <div className="font-bold mt-1">{contact.value}</div>

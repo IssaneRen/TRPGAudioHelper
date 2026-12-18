@@ -3,32 +3,11 @@ import { usePublicPortfolio } from "@/features/workbench/use-public-portfolio";
 import { useSiteAccount } from "@/features/account/SiteAccount";
 import { Link } from "react-router";
 import { ArrowRight, ArrowUpRight, ChevronDown, Dices, BookOpen, Image as Picture, Music2 } from "lucide-react";
+import { SocialCodes } from "@/components/SocialCodes";
+import { useSocialAccounts } from "@/components/SocialCodes/useSocialAccounts";
 import { apps } from "../AppsDirectory/catalog";
 import { SiteFrame } from "./SiteFrame";
 import "./lakeside.css";
-
-const platforms = { bilibili: "哔哩哔哩", rednote: "小红书", douyin: "抖音" };
-type Social = { name: string; qr: string };
-
-function SocialLinks() {
-  const [socials, setSocials] = useState<Record<string, Social>>({});
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/config/runtime.json", { signal:controller.signal, cache:"no-cache" })
-      .then(async r => r.ok ? await r.json() : null).then(cfg => setSocials(cfg?.socials || {})).catch(() => {});
-    return () => controller.abort();
-  }, []);
-  return <div className="folio-links">
-    <a href="https://github.com/IssaneRen" target="_blank" rel="noreferrer">GitHub / IssaneRen ↗</a>
-    {Object.entries(platforms).map(([id, platform]) => {
-      const item = socials[id];
-      if (typeof item?.name !== "string" || !item.name.trim() || !/^\/content-assets\/social\/[\w-]+\.(png|webp|jpg)$/.test(item.qr)) return null;
-      return <details key={id}><summary>{platform} · {item.name}</summary>
-        <img src={item.qr} width="144" height="144" alt={platform + "二维码"} loading="lazy" />
-      </details>;
-    })}
-  </div>;
-}
 
 function Starlight() {
   return <svg className="lake-stars" viewBox="0 0 740 410" fill="none" aria-hidden="true">
@@ -89,7 +68,7 @@ function AppShelf() {
     return () => window.clearTimeout(timer);
   }, [rolling]);
 
-  return <section id="discover" className="lake-shelf" aria-labelledby="apps-heading">
+  return <section className="lake-shelf" aria-labelledby="apps-heading">
     <div className="lake-heading">
       <h2 id="apps-heading">常用应用</h2>
       <Link to="/apps/" data-insight="tools">全部应用 <ArrowRight size={17}/></Link>
@@ -115,10 +94,12 @@ function AppShelf() {
 export default function HomePage() {
   const account = useSiteAccount();
   const hasPortfolio = usePublicPortfolio();
+  const accounts = useSocialAccounts();
   return <SiteFrame>
     <main id="personal-main" tabIndex={-1}>
       <Welcome />
-      <div className="lake-wrap">
+      <div id="discover" className="lake-wrap">
+        <SocialCodes accounts={accounts} theme="lake" />
         <AppShelf />
         <section className="lake-studio" aria-labelledby="studio-heading">
           <div className="lake-heading">
@@ -136,7 +117,9 @@ export default function HomePage() {
           <div><h2>注册账号</h2><p>可以保存文游进度和模组手记。</p></div>
           <Link data-insight="register" to="/account?mode=register">去注册 <ArrowRight size={18}/></Link>
         </aside>}
-        <SocialLinks />
+        <div className="folio-links">
+          <a href="https://github.com/IssaneRen" target="_blank" rel="noreferrer">GitHub / IssaneRen ↗</a>
+        </div>
       </div>
     </main>
   </SiteFrame>;
