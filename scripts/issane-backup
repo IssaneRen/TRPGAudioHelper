@@ -150,7 +150,7 @@ def create():
             "videoCounts": table_counts(root / ACCOUNT_DATABASE, ("video_configs", "video_defaults")),
             "videoFiles": sorted(p.name for p in (root / ACCOUNT_DATABASE).parents[1].joinpath("video-presets").glob("*") if p.is_file()),
             "containers": images.splitlines(),
-            "socialFiles": sorted(p.name for p in (root / "home/ubuntu/public_files/gate/trpg-content/social").glob("*") if p.is_file()),
+            "socialFiles": sorted(p.name for p in (root / "var/www/trpg-content/social").glob("*") if p.is_file()),
             "mode": "live file copy with per-database SQLite snapshots"
         }, indent=2) + "\n")
         archive = stage / name
