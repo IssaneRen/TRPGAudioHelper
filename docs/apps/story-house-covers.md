@@ -37,3 +37,9 @@ A tiny electronics repair shop after dark. A striking adult Chinese woman in blu
 [![老葛打量楼梯转角和木桌的宽度](../../apps/story-house/public/cg/porter/thumb.webp)](../../apps/story-house/public/cg/porter/cover.webp)
 
 Early morning, worn narrow concrete stairwell in a Chinese walk-up apartment with a jade-painted lower wall and scarred railings. A big heavy honey-oak dining table standing sideways, its broad top obviously too big for the sharp turn of the stairs. A stocky older Chinese mover in faded navy t-shirt and work gloves on the landing squints up at the table, touching its edge, considering the impossible corner. A stack of taped brown cardboard book boxes and a hand trolley in the shadows. Stripes of clear warm morning sun, dusty realism, dry wit.
+
+## 这桌还是你买单吗
+
+[![小舒在饭店门口回过头，柜台上垂下一张长账单](../../apps/story-house/public/cg/provider/thumb.webp)](../../apps/story-house/public/cg/provider/cover.webp)
+
+Just after a crowded family dinner at an ordinary Chinese restaurant. Foreground camera at the cash register looking toward the open front door. A long itemised paper receipt held by a cashier curls through the light in the foreground. In focus near center a tired, lovely 29-year-old Chinese woman with shoulder-length soft hair, beige trench coat, phone in one hand, turns back toward the counter from the doorway with a searching expression. Tail lights of a waiting taxi outside through damp glass, empty red upholstered chairs, rich amber tungsten and bottle-green night.
