@@ -31,3 +31,9 @@ A raking beam of golden afternoon sunlight cuts through an old Chinese letterpre
 [![修理铺里，主播俯身听老收音机](../../apps/story-house/public/cg/stream/thumb.webp)](../../apps/story-house/public/cg/stream/cover.webp)
 
 A tiny electronics repair shop after dark. A striking adult Chinese woman in blue denim overalls with her hair up loosely is hunched close to a beat-up wooden tabletop transistor radio with an amber glowing tuning dial and ribbed brass grille. She has frozen mid-repair in wonder, listening, one hand just above the tuning knob. Small smartphone on tripod pointing at the radio, back of phone toward camera. Copper wire coils, old shelves, sodium desk lamp and neon cyan rainy street seen through window. The radio and her intense face form the focus.
+
+## 六楼，楼梯拐不过去
+
+[![老葛打量楼梯转角和木桌的宽度](../../apps/story-house/public/cg/porter/thumb.webp)](../../apps/story-house/public/cg/porter/cover.webp)
+
+Early morning, worn narrow concrete stairwell in a Chinese walk-up apartment with a jade-painted lower wall and scarred railings. A big heavy honey-oak dining table standing sideways, its broad top obviously too big for the sharp turn of the stairs. A stocky older Chinese mover in faded navy t-shirt and work gloves on the landing squints up at the table, touching its edge, considering the impossible corner. A stack of taped brown cardboard book boxes and a hand trolley in the shadows. Stripes of clear warm morning sun, dusty realism, dry wit.
