@@ -14,7 +14,7 @@ import {
   type System,
 } from '../lib/desk-session'
 import DeskAtlas from './DeskAtlas'
-import { placeLabel, storyPoints, type Pin } from '../lib/atlas'
+import { placeLabel, scaleLabel, storyPoints, type Pin } from '../lib/atlas'
 import DeskAssets from './DeskAssets'
 import StageChanges from './StageChanges'
 import FuMap from './FuMap'
@@ -147,8 +147,9 @@ function ArchiveDetail({ item, previous, owner, user }: { item: HistoryItem; pre
   const prior = useMemo(() => previous && readSession(previous.doc), [previous])
   return (
     <article className="episode-detail" aria-label="只读存档">
-      <small>阶段 {item.entry.episode} · {sessionDate(item.entry.createdAt)} · 只读快照</small>
+      <small>阶段 {item.entry.episode} · 修订版本 {item.entry.version} · {sessionDate(item.entry.createdAt)} · 只读快照</small>
       <h3>{item.entry.name}</h3>
+      {content.atlas.scale && <p>地图范围　东西 × 南北　{scaleLabel(content.atlas.scale)}</p>}
       <div className="stage-review">
         {previous ? '相比阶段 ' + previous.entry.episode : '首次存档'}
         <StageChanges now={content} before={prior || undefined} />

@@ -4,11 +4,37 @@ export type Layer = { name: string; asset: string }
 export type Region = { name: string; kind: string; desc: string; color: string; path: string }
 export type Point = { x: number; y: number }
 export type Pin = Point & { name: string }
+export type MapScale = { widthKm: number; heightKm: number }
 export type Atlas = {
+  scale?: MapScale
   layers: Record<string, Layer>
   regions: Record<string, Region>
   notes: Record<string, string>
   pins: Record<string, Pin>
+}
+
+export function mapScale(widthKm: number, imageWidth: number, imageHeight: number): MapScale | undefined {
+  if (![widthKm, imageWidth, imageHeight].every(n => Number.isFinite(n) && n > 0)) return
+  const height = widthKm * imageHeight / imageWidth
+  const heightKm = height >= 100 ? Math.round(height) : Number(height.toFixed(2))
+  if (Number.isFinite(heightKm) && heightKm > 0) return { widthKm, heightKm }
+}
+
+export function scaleLabel(scale: MapScale) {
+  return scale.widthKm + ' × ' + scale.heightKm + ' 公里'
+}
+
+// The atlas is a flat drawing. Longitude and latitude are labels, not spherical angles.
+export function distanceKm(scale: MapScale, a: Point, b: Point) {
+  return Math.hypot((a.x - b.x) * scale.widthKm, (a.y - b.y) * scale.heightKm)
+}
+
+export function scaleBar(scale: MapScale, canvasWidth: number) {
+  const kmPerPixel = scale.widthKm / canvasWidth
+  const target = kmPerPixel * 128
+  const unit = 10 ** Math.floor(Math.log10(target))
+  const km = unit * (target >= 5 * unit ? 5 : target >= 2 * unit ? 2 : 1)
+  return { pixels: km / kmPerPixel, km }
 }
 
 // The full image extent is shared across layers. North is up, east is right.
@@ -57,7 +83,9 @@ export function appendPlace(doc: Y.Doc, pin: Pin) {
 }
 
 export function readAtlas(doc: Y.Doc): Atlas {
+  const scale = doc.getMap<MapScale>('sessionConfig').get('atlasScale')
   return {
+    ...(scale && [scale.widthKm, scale.heightKm].every(n => Number.isFinite(n) && n > 0) ? { scale } : {}),
     layers: doc.getMap('atlasLayers').toJSON(),
     regions: doc.getMap('atlasRegions').toJSON(),
     notes: doc.getMap('atlasNotes').toJSON(),
@@ -93,6 +121,9 @@ export function regionLabel(atlas: Atlas, id: string) {
 
 export function atlasDiff(now: Atlas, before?: Atlas) {
   const lines: string[] = []
+  const from = before?.scale && scaleLabel(before.scale)
+  const to = now.scale && scaleLabel(now.scale)
+  if (from !== to) lines.push('地图比例尺　' + (from || '未设定') + ' → ' + (to || '未设定'))
   for (const [key, label] of [['layers', '图层'], ['regions', '区域'], ['pins', '地标']] as const) {
     const a = before?.[key] || {}, b = now[key]
     for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {

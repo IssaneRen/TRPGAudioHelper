@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as Y from 'yjs'
+import { distanceKm, mapScale, scaleBar } from '../src/lib/atlas.ts'
 import { appendPlace, atlasDiff, coordinates, mapPoint, parseRegions, placeLabel, readAtlas, storyPoints } from '../src/lib/atlas.ts'
 
 test('only reads the JSON and compatible region polygons', () => {
@@ -68,4 +69,35 @@ test('identically named territories retain their distinct descriptions', () => {
   atlas.regions = { mainland: { name: 'A', kind: '本土' }, coast: { name: 'A', kind: '东岸' } }
   atlas.notes.coast = 'B'
   assert.deepEqual(atlasDiff(atlas), ['新增区域　A · 本土', '新增区域　A · 东岸', 'A · 东岸　— → B'])
+})
+
+test('the four aligned base maps share one flat distance scale', () => {
+  const scale = mapScale(1080, 2644, 1940)
+  assert.deepEqual(scale, { widthKm: 1080, heightKm: 792 })
+  assert.deepEqual(mapScale(1080, 1744, 1279), scale)
+  assert.equal(mapScale(1080, 0, 0), undefined)
+  assert.equal(mapScale(-1, 100, 100), undefined)
+  assert.equal(distanceKm(scale, mapPoint(-180, 90), mapPoint(180, 90)), 1080)
+  assert.equal(distanceKm(scale, mapPoint(0, 90), mapPoint(0, -90)), 792)
+  assert.equal(distanceKm(scale, {x: 0, y: 0}, {x: 3 / 1080, y: 4 / 792}), 5)
+  for (const width of [320, 933, 1866, 3732]) {
+    const {km, pixels} = scaleBar(scale, width)
+    assert.ok(pixels <= 128 && pixels >= 50)
+    assert.ok(Math.abs(km - pixels * 1080 / width) < 1e-9)
+  }
+})
+
+test('scale revisions are scoped to each snapshot and leave existing coordinates untouched', () => {
+  const doc = new Y.Doc()
+  const empty = readAtlas(doc)
+  assert.equal(empty.scale, undefined)
+  const pin = {name: 'A', x: .2, y: .3}
+  doc.getMap('atlasPins').set('a', pin)
+  doc.getMap('sessionConfig').set('atlasScale', mapScale(1080, 1322, 970))
+  const archive = new Y.Doc()
+  Y.applyUpdate(archive, Y.encodeStateAsUpdate(doc))
+  doc.getMap('sessionConfig').set('atlasScale', mapScale(2160, 1080, 792))
+  assert.deepEqual(atlasDiff(readAtlas(doc), readAtlas(archive)), ['地图比例尺　1080 × 792 公里 → 2160 × 1584 公里'])
+  assert.deepEqual(readAtlas(doc).pins.a, pin)
+  assert.equal(readAtlas(archive).scale.widthKm, 1080)
 })

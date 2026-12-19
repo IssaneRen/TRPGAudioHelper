@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import * as Y from 'yjs'
 import { api, tables } from '../lib/fu-sync'
 import { changeText } from '../lib/desk-session'
-import { appendPlace, coordinates, degrees, mapPoint, parseRegions, placeLabel, regionLabel, storyPoints, type Atlas, type Layer, type Pin, type Point } from '../lib/atlas'
+import {
+  appendPlace, coordinates, degrees, distanceKm, mapPoint, mapScale, parseRegions, placeLabel,
+  regionLabel, scaleBar, scaleLabel, storyPoints, type Atlas, type Layer, type MapScale, type Pin, type Point,
+} from '../lib/atlas'
 import './desk-atlas.css'
 
 function MapImage({ path, user, layer }: { path: string; user: string; layer: Layer }) {
@@ -29,6 +32,41 @@ function MapImage({ path, user, layer }: { path: string; user: string; layer: La
   }, [path, user, layer.asset])
   return failed ? <span role="alert">无法读取「{layer.name}」</span> :
     src ? <img draggable={false} alt={layer.name} src={src} onError={() => setFailed(true)} /> : <span>读图中…</span>
+}
+
+function lengthLabel(km: number) {
+  return km < 1 ? Math.round(km * 1000) + ' 米' : Number(km.toFixed(1)) + ' 公里'
+}
+
+function ScaleBar({ scale, pixels, route }: { scale: MapScale; pixels: number; route: Point[] | null }) {
+  const bar = scaleBar(scale, pixels)
+  return <div className="atlas-ruler">
+    <span><i style={{ width: bar.pixels }} />{lengthLabel(bar.km)}</span>
+    {route && <output>{route.length === 2 ? '直线约 ' + lengthLabel(distanceKm(scale, route[0], route[1])) :
+      route.length ? '点击终点' : '点击起点'}</output>}
+  </div>
+}
+
+function ScaleSettings({ scale, apply }: { scale?: MapScale; apply?: (km: number) => void }) {
+  const [span, setSpan] = useState('5')
+  if (!scale && !apply) return null
+  const km = Number(span)
+  return <details className="atlas-scale">
+    <summary>{scale ? '比例尺 · ' + scaleLabel(scale) : '设置比例尺'}</summary>
+    {scale && <>
+      <strong>城图换算</strong>
+      <label>城图宽度（公里）<input type="number" min="0.1" step="0.1" value={span} onChange={e => setSpan(e.target.value)} /></label>
+      {km > 0 && Number.isFinite(km) && <small>横向画 50 格，每格 {Number((km * 20).toFixed(2))} 米。对应世界地图上约 {Number((km / scale.widthKm * 360).toFixed(3))}° 经度。</small>}
+    </>}
+    {apply && <form key={scale?.widthKm} onSubmit={e => {
+      e.preventDefault()
+      apply(Number(new FormData(e.currentTarget).get('width')))
+    }}>
+      <label>全图东西宽度（公里）<input type="number" name="width" min="1" step="1" defaultValue={scale?.widthKm ?? 1080} required /></label>
+      <small>南北按图幅等比计算。所有图层共用，坐标不变。</small>
+      <button>{scale ? '调整比例尺' : '应用比例尺'}</button>
+    </form>}
+  </details>
 }
 
 function Graticule() {
@@ -73,6 +111,8 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   const [diff, setDiff] = useState(false)
   const [region, select] = useState('')
   const [placing, setPlacing] = useState(false)
+  const [route, measure] = useState<Point[] | null>(null)
+  const [pixels, setPixels] = useState(0)
   const [grid, setGrid] = useState(false)
   const [point, setPoint] = useState<Point | undefined>(focus)
   const [name, setName] = useState(focus?.name || '')
@@ -93,6 +133,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   const ids = Object.keys(atlas.layers).sort()
   const key = ids.includes(choice) ? choice : ids[0]
   const primary = atlas.layers[key]
+  const scale = atlas.scale
   const options = [
     ...ids.filter(id => id !== key).map(id => ({ id, layer: atlas.layers[id], prefix: '' })),
     ...Object.entries(before?.layers || {}).filter(([id, layer]) => atlas.layers[id]?.asset !== layer.asset)
@@ -107,6 +148,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
     (atlas.notes[id] || '') !== (before.notes[id] || '')).map(([id]) => id)
 
   function locate(p: Point, label = '') {
+    measure(null)
     setPoint({ x: p.x, y: p.y })
     setName(label)
     setPlacing(false)
@@ -117,6 +159,22 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   useEffect(() => {
     if (focus) locate(focus, focus.name)
   }, [focus])
+  useEffect(() => {
+    if (!canvas.current || !primary) return
+    const observer = new ResizeObserver(([entry]) => setPixels(entry.contentRect.width))
+    observer.observe(canvas.current)
+    return () => observer.disconnect()
+  }, [primary?.asset])
+  function setScale(km: number) {
+    if (!doc) return
+    const img = canvas.current?.querySelector<HTMLImageElement>('.atlas-base img')
+    const next = scale ? mapScale(km, scale.widthKm, scale.heightKm) :
+      mapScale(km, img?.naturalWidth || 0, img?.naturalHeight || 0)
+    if (!next) return setError('请确认底图加载完成并输入有效的宽度。')
+    setError('')
+    if (scale && (km === scale.widthKm || !window.confirm('全图改为 ' + scaleLabel(next) + '？现有地点之间的距离将等比变化。'))) return
+    doc.getMap('sessionConfig').set('atlasScale', next)
+  }
   useEffect(() => {
     const el = canvas.current
     const scroll = el?.parentElement
@@ -130,9 +188,16 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
     observer.observe(el)
     return () => observer.disconnect()
   }, [point])
+  function measureTo(p: Point) {
+    measure(current => current?.length === 1 ? [current[0], p] : [p])
+  }
   function pick(e: MouseEvent<HTMLDivElement>) {
     const p = cursorPoint(e)
     if (!p) return
+    if (route && scale) {
+      measureTo(p)
+      return
+    }
     const id = (e.target as Element).getAttribute('data-region') || ''
     select(id)
     center.current = false
@@ -231,7 +296,10 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
         <label><input type="checkbox" checked={grid} onChange={e => setGrid(e.target.checked)} />经纬网</label>
         <label><input type="checkbox" checked={showPins} onChange={e => setShowPins(e.target.checked)} />地标 {pins.length}</label>
         {before && <button aria-pressed={diff} onClick={() => { setDiff(!diff); setShowPins(true) }}>标出阶段变化</button>}
-        {doc && <button aria-pressed={placing} onClick={() => setPlacing(!placing)}>{placing ? '取消放置' : '＋ 地标'}</button>}
+        {scale && <button aria-pressed={!!route} onClick={() => { setPlacing(false); measure(route ? null : []) }}>
+          {route ? '退出测距' : '测距'}
+        </button>}
+        {doc && <button aria-pressed={placing} onClick={() => { measure(null); setPlacing(!placing) }}>{placing ? '取消放置' : '＋ 地标'}</button>}
         <button aria-label="缩小世界地图" disabled={zoom === 1} onClick={() => setZoom(zoom - .5)}>−</button>
         <button title="复位" onClick={() => setZoom(1)}>{zoom * 100}%</button>
         <button aria-label="放大世界地图" disabled={zoom >= 4} onClick={() => setZoom(zoom + .5)}>＋</button>
@@ -244,8 +312,8 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
       {other && <small>{mode === 'split' ? '左图为 ' + primary.name + '，右图为 ' + other.prefix + other.layer.name :
         mode === 'diff' ? '黑色表示相同，亮色表示不同。不同画风、压缩和分辨率也会产生差异。' : '向右拖动可加深对照图层。'}</small>}
       <div className="atlas-layout">
-        <div className="atlas-scroll">
-          <div ref={canvas} className="atlas-canvas" style={{ width: zoom * 100 + '%' }} onClick={pick}
+        <div className="atlas-sheet">
+          <div className="atlas-scroll"><div ref={canvas} className="atlas-canvas" style={{ width: zoom * 100 + '%' }} onClick={pick}
             onMouseMove={e => {
               if (point || !cursor.current) return
               const p = cursorPoint(e)
@@ -274,10 +342,22 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
             {[...story, ...removedStory].map((pin, index) => <button key={index} className="atlas-story-marker" title={placeLabel(pin)}
               data-change={index >= story.length ? '−' : diff && !oldLabels.has(placeLabel(pin)) ? '＋' : ''}
               aria-label={placeLabel(pin)} style={{ left: pin.x * 100 + '%', top: pin.y * 100 + '%' }}
-              onClick={e => { if (!placing) { e.stopPropagation(); locate(pin, pin.name) } }}>{index >= story.length ? '−' : index + 1}</button>)}
-          </div>
+              onClick={e => {
+                if (placing) return
+                e.stopPropagation()
+                if (route) measureTo(pin)
+                else locate(pin, pin.name)
+              }}>{index >= story.length ? '−' : index + 1}</button>)}
+            {route && <svg className="atlas-distance" aria-label="测距线">
+              {route.length === 2 && <line x1={route[0].x * 100 + '%'} y1={route[0].y * 100 + '%'}
+                x2={route[1].x * 100 + '%'} y2={route[1].y * 100 + '%'} />}
+              {route.map((p, i) => <circle key={i} cx={p.x * 100 + '%'} cy={p.y * 100 + '%'} r="5" />)}
+            </svg>}
+          </div></div>
+          {scale && pixels > 0 && <ScaleBar scale={scale} pixels={pixels} route={route} />}
         </div>
         <aside>
+          <ScaleSettings scale={scale} apply={doc ? setScale : undefined} />
           <div className="atlas-position">
             <strong>经纬度</strong>
             {point ? <>
