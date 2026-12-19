@@ -73,3 +73,9 @@ Televised dating show in a modern coastal villa at blue hour. A fully clothed Ch
 [![食堂的糖醋排骨和林乔手里的两张票](../../apps/story-house/public/cg/campus/thumb.webp)](../../apps/story-house/public/cg/campus/cover.webp)
 
 Chinese university cafeteria, warm spring afternoon sunlight through plane tree leaves. A 21-year-old adult Chinese university student named Lin Qiao with flyaway dark hair in a loose ponytail wearing a cream knit cardigan over a sky-blue shirt, sitting opposite viewer. She looks down with an ambivalent, hopeful expression as she slips one of two pale blue paper train tickets back into a worn tan wallet. A stainless cafeteria tray of sweet-and-sour ribs between two sets of chopsticks, other adult students soft in distance, faded mint green and peach light, nostalgic first love.
+
+## 末班车没有第七站
+
+[![打票机吐出车票，过道尽头立着一位乘客](../../apps/story-house/public/cg/train/thumb.webp)](../../apps/story-house/public/cg/train/cover.webp)
+
+Last city bus crossing a long river bridge late at night. Looking down the narrow aisle from the ticket seller's seat, haunting rows of empty blue vinyl seats, silhouettes of a few adult passengers and one solitary mysterious adult woman standing further down the aisle facing away in a pale yellow raincoat. Foreground an old fare machine has just ejected a single freshly printed paper bus ticket, no readable letters. Cold milky fluorescent tube light overhead, repeating orange bridge lamps and black water through rain-striped windows. Perfectly ordinary reality with a disquieting extra presence, no supernatural effects.
