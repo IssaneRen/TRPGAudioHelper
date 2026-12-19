@@ -67,3 +67,9 @@ Inside a Japanese-style Chinese convenience store in the middle of a nocturnal m
 [![预告片放完，镜头前有人悄悄回头](../../apps/story-house/public/cg/dating-show/thumb.webp)](../../apps/story-house/public/cg/dating-show/cover.webp)
 
 Televised dating show in a modern coastal villa at blue hour. A fully clothed Chinese guest, an adult woman aged 27 in a periwinkle knit top, sits on a couch, looking over her shoulder towards the viewer with an uneasy knowing smile. Silhouettes of a few other adult guests laughing and facing a bright monitor showing two softly blurred figures. A professional television camera on tripod with a glaring red tally light in the near left foreground, a yellow travel suitcase by the doorway. Dusky lavender window light, warm blush lamps. Tension between off-camera truth and public romance.
+
+## 大二那年，下一站
+
+[![食堂的糖醋排骨和林乔手里的两张票](../../apps/story-house/public/cg/campus/thumb.webp)](../../apps/story-house/public/cg/campus/cover.webp)
+
+Chinese university cafeteria, warm spring afternoon sunlight through plane tree leaves. A 21-year-old adult Chinese university student named Lin Qiao with flyaway dark hair in a loose ponytail wearing a cream knit cardigan over a sky-blue shirt, sitting opposite viewer. She looks down with an ambivalent, hopeful expression as she slips one of two pale blue paper train tickets back into a worn tan wallet. A stainless cafeteria tray of sweet-and-sour ribs between two sets of chopsticks, other adult students soft in distance, faded mint green and peach light, nostalgic first love.
