@@ -61,3 +61,9 @@ In the wings of a tiny live music club before the last encore. The black bob-hai
 [![店门口湿透的司机，柜台上冒着热气的关东煮](../../apps/story-house/public/cg/nightshop/thumb.webp)](../../apps/story-house/public/cg/nightshop/cover.webp)
 
 Inside a Japanese-style Chinese convenience store in the middle of a nocturnal monsoon, from behind the counter. Great plume of steam from stainless-steel divided hot broth pan containing only two bamboo skewers of oden in the foreground. A drenched adult Chinese bus driver in a short blue uniform shirt stands at the glass door shaking off his umbrella, a city bus headlights gleaming through streaks of windblown rain just outside. One little red LED from the humming refrigerator, cool turquoise fluorescent atmosphere, the delicious golden broth is the only warmth, intimate and comforting.
+
+## 剪掉的那十秒
+
+[![预告片放完，镜头前有人悄悄回头](../../apps/story-house/public/cg/dating-show/thumb.webp)](../../apps/story-house/public/cg/dating-show/cover.webp)
+
+Televised dating show in a modern coastal villa at blue hour. A fully clothed Chinese guest, an adult woman aged 27 in a periwinkle knit top, sits on a couch, looking over her shoulder towards the viewer with an uneasy knowing smile. Silhouettes of a few other adult guests laughing and facing a bright monitor showing two softly blurred figures. A professional television camera on tripod with a glaring red tally light in the near left foreground, a yellow travel suitcase by the doorway. Dusky lavender window light, warm blush lamps. Tension between off-camera truth and public romance.
