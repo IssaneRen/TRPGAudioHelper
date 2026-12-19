@@ -13,3 +13,9 @@ Use case: illustration-story. Create ONE landscape 16:9 full-bleed cinematic key
 [![护士停在空病房门口，手电照亮靠墙的床垫](../../apps/story-house/public/cg/room-bell/thumb.webp)](../../apps/story-house/public/cg/room-bell/cover.webp)
 
 Late at night at an old rehabilitation hospital. From the viewpoint of someone outside a half-open door, a young adult Chinese night nurse in pale jade scrubs seen three quarters from behind has just stopped and turned to listen. A beam from her hand torch catches a vacant bed frame with a bare mattress propped vertically against the wall in the darkened room. A single small glowing crimson call light above the door, greenish fluorescent lights reflected on the empty hallway floor, a lone cloth slipper, deep Prussian blue shadows. Suspenseful, no monsters or violence.
+
+## 照片里多出一扇门
+
+[![两道门里探出同一张上妆的面孔](../../apps/story-house/public/cg/mirror-print/thumb.webp)](../../apps/story-house/public/cg/mirror-print/cover.webp)
+
+An eerie archival photograph coming to life. In a 1930s southern Chinese opera house backstage, two almost identical old dark timber doorways in one continuous wall, a single adult Chinese opera performer in painted dan makeup, elaborate jeweled headpiece with pearl tassels, embroidered vermilion and gold robe, peers through one doorway and their eerily identical twin reflection peers around the second. Both look inwards toward each other, in the central half of image. Dim fading sepia photographic silver, dusty black corners, tiny cherry red and smoky turquoise hand-tint, luminous patch of light. Do not show a visible mirror frame, no lettering.

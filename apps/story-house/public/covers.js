@@ -1,6 +1,7 @@
 // Only published artwork has a public path. Other stories use the abstract backdrop.
 const covers={
   'room-bell':['护士停在空病房门口，手电照亮靠墙的床垫','52% 40%'],
+  'mirror-print':['两道门里探出同一张上妆的面孔','50% 38%'],
 };
 
 export function artwork(id){
