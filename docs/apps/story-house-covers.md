@@ -7,3 +7,9 @@
 ```text
 Use case: illustration-story. Create ONE landscape 16:9 full-bleed cinematic keyframe for an original Chinese interactive novel. High end, emotionally precise hand-painted 2D anime feature background art and naturalistic illustrated people, delicate brush texture, atmospheric perspective, luminous practical light, cinematic color grading, believable anatomy. Frame a real moment of tension, no posed cast or eye contact with the viewer. Contemporary China. Designed to crop beautifully to a square or vertical panel: focal face or crucial object in the middle third, important action and subject above the lower third, restful shadows at the bottom where the app overlays text. Avoid readable writing; paper marks and distant signage softly defocused. No lettering, no logo, no poster typography, no interface, no text boxes, no watermark, no montage, no split panels.
 ```
+
+## 空床的呼叫铃
+
+[![护士停在空病房门口，手电照亮靠墙的床垫](../../apps/story-house/public/cg/room-bell/thumb.webp)](../../apps/story-house/public/cg/room-bell/cover.webp)
+
+Late at night at an old rehabilitation hospital. From the viewpoint of someone outside a half-open door, a young adult Chinese night nurse in pale jade scrubs seen three quarters from behind has just stopped and turned to listen. A beam from her hand torch catches a vacant bed frame with a bare mattress propped vertically against the wall in the darkened room. A single small glowing crimson call light above the door, greenish fluorescent lights reflected on the empty hallway floor, a lone cloth slipper, deep Prussian blue shadows. Suspenseful, no monsters or violence.
