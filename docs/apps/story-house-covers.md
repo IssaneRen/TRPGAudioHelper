@@ -19,3 +19,9 @@ Late at night at an old rehabilitation hospital. From the viewpoint of someone o
 [![两道门里探出同一张上妆的面孔](../../apps/story-house/public/cg/mirror-print/thumb.webp)](../../apps/story-house/public/cg/mirror-print/cover.webp)
 
 An eerie archival photograph coming to life. In a 1930s southern Chinese opera house backstage, two almost identical old dark timber doorways in one continuous wall, a single adult Chinese opera performer in painted dan makeup, elaborate jeweled headpiece with pearl tassels, embroidered vermilion and gold robe, peers through one doorway and their eerily identical twin reflection peers around the second. Both look inwards toward each other, in the central half of image. Dim fading sepia photographic silver, dusty black corners, tiny cherry red and smoky turquoise hand-tint, luminous patch of light. Do not show a visible mirror frame, no lettering.
+
+## 第十四行是谁改的
+
+[![两册旧诗集并排摊在放大镜下](../../apps/story-house/public/cg/fourteenth-line/thumb.webp)](../../apps/story-house/public/cg/fourteenth-line/cover.webp)
+
+A raking beam of golden afternoon sunlight cuts through an old Chinese letterpress print shop. A contemplative Chinese woman aged 52 with grey streaked black hair leans in close, concentrating on the old printed page under a brass-rimmed magnifying glass. TWO worn identical slim clothbound poetry books lie open side-by-side on a dark table, soft fine vertical marks of ink, no legible characters, a shallow case of metal movable type, a blackened old letterpress fading out of focus behind. Warm ivory, ochre, teal patina. Cinematic close view, key tension in her eyes and the lens.

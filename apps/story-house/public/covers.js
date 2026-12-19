@@ -2,6 +2,7 @@
 const covers={
   'room-bell':['护士停在空病房门口，手电照亮靠墙的床垫','52% 40%'],
   'mirror-print':['两道门里探出同一张上妆的面孔','50% 38%'],
+  'fourteenth-line':['两册旧诗集并排摊在放大镜下','56% 40%'],
 };
 
 export function artwork(id){
