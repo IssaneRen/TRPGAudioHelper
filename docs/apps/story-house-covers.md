@@ -25,3 +25,9 @@ An eerie archival photograph coming to life. In a 1930s southern Chinese opera h
 [![两册旧诗集并排摊在放大镜下](../../apps/story-house/public/cg/fourteenth-line/thumb.webp)](../../apps/story-house/public/cg/fourteenth-line/cover.webp)
 
 A raking beam of golden afternoon sunlight cuts through an old Chinese letterpress print shop. A contemplative Chinese woman aged 52 with grey streaked black hair leans in close, concentrating on the old printed page under a brass-rimmed magnifying glass. TWO worn identical slim clothbound poetry books lie open side-by-side on a dark table, soft fine vertical marks of ink, no legible characters, a shallow case of metal movable type, a blackened old letterpress fading out of focus behind. Warm ivory, ochre, teal patina. Cinematic close view, key tension in her eyes and the lens.
+
+## 今晚，七个人在线
+
+[![修理铺里，主播俯身听老收音机](../../apps/story-house/public/cg/stream/thumb.webp)](../../apps/story-house/public/cg/stream/cover.webp)
+
+A tiny electronics repair shop after dark. A striking adult Chinese woman in blue denim overalls with her hair up loosely is hunched close to a beat-up wooden tabletop transistor radio with an amber glowing tuning dial and ribbed brass grille. She has frozen mid-repair in wonder, listening, one hand just above the tuning knob. Small smartphone on tripod pointing at the radio, back of phone toward camera. Copper wire coils, old shelves, sodium desk lamp and neon cyan rainy street seen through window. The radio and her intense face form the focus.
