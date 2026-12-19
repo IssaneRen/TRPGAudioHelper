@@ -7,7 +7,14 @@
   background: var(--panel);
   overflow-wrap: anywhere;
 }
-.desk-atlas:fullscreen {
+html:has(.desk-atlas[data-expanded]) { overflow: hidden; }
+.fu-page:has(.desk-atlas[data-expanded]) { visibility: hidden; }
+.desk-atlas[data-expanded] {
+  visibility: visible;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -16,12 +23,11 @@
   border: 0;
   border-radius: 0;
 }
-.desk-atlas:fullscreen .atlas-layout { flex: 1 0 180px; grid-template-rows: minmax(0, 1fr); }
-.desk-atlas:fullscreen .atlas-sheet { align-self: stretch; container-type: size; }
-.desk-atlas:fullscreen .atlas-scroll { height: 100%; max-height: none; --atlas-fit-height: 100cqh; }
-.desk-atlas:fullscreen aside { overflow: auto; padding-bottom: 10px; }
-.desk-atlas:fullscreen aside > * { flex-shrink: 0; }
-.desk-atlas:fullscreen .atlas-enter, .desk-atlas:not(:fullscreen) .atlas-leave { display: none; }
+.desk-atlas[data-expanded] .atlas-layout { flex: 1 0 180px; grid-template-rows: minmax(0, 1fr); }
+.desk-atlas[data-expanded] .atlas-sheet { align-self: stretch; container-type: size; }
+.desk-atlas[data-expanded] .atlas-scroll { height: 100%; max-height: none; --atlas-fit-height: 100cqh; }
+.desk-atlas[data-expanded] aside { overflow: auto; padding-bottom: 10px; }
+.desk-atlas[data-expanded] aside > * { flex-shrink: 0; }
 .atlas-bar, .atlas-index { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .atlas-bar { padding-bottom: 10px; }
 .atlas-bar strong { margin-right: 10px; font: 600 19px Georgia, serif; }
@@ -105,7 +111,7 @@
 .desk-atlas textarea { width: 100%; resize: vertical; padding: 7px; border-radius: 5px; border: 1px solid var(--border); background: var(--panel-2); }
 @container (max-width: 710px) {
   .atlas-layout { grid-template-columns: minmax(0,1fr); }
-  .desk-atlas:fullscreen .atlas-layout { grid-template-rows: minmax(160px, 1fr) minmax(80px, 23%); }
+  .desk-atlas[data-expanded] .atlas-layout { grid-template-rows: minmax(160px, 1fr) minmax(80px, 23%); }
 }
 .desk-atlas button.atlas-pin[data-change='＋'] { --pin-color: #00644b; }
 .desk-atlas button.atlas-pin[data-change='−'] { --pin-color: #a02121; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import * as Y from 'yjs'
 import { api, tables } from '../lib/fu-sync'
 import { changeText } from '../lib/desk-session'
@@ -133,10 +133,34 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   const removedStory = oldStory.filter(pin => !labels.has(placeLabel(pin)))
   const [assets, setAssets] = useState<{ id: string; name: string }[]>([])
   const [error, setError] = useState('')
-  const frame = useRef<HTMLDivElement>(null)
+  const [expanded, setExpanded] = useState(false)
+  const expandButton = useRef<HTMLButtonElement>(null)
+  const returnY = useRef<number | null>(null)
   const ids = Object.keys(atlas.layers).sort()
   const key = ids.includes(choice) ? choice : ids[0]
   const primary = atlas.layers[key]
+  useLayoutEffect(() => {
+    if (!expanded) {
+      if (returnY.current !== null) {
+        expandButton.current?.focus({ preventScroll: true })
+        window.scrollTo(0, returnY.current)
+        returnY.current = null
+      }
+      return
+    }
+    if (!primary) {
+      setExpanded(false)
+      return
+    }
+    function escape(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !event.isComposing && !event.defaultPrevented) {
+        event.preventDefault()
+        setExpanded(false)
+      }
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [expanded, !!primary])
   const scale = atlas.scale
   const options = [
     ...ids.filter(id => id !== key).map(id => ({ id, layer: atlas.layers[id], prefix: '' })),
@@ -300,7 +324,8 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
     setCompare('')
   }
 
-  return <section ref={frame} className="desk-atlas" aria-label="世界地图">
+  return <section className="desk-atlas" aria-label="世界地图" data-expanded={expanded || undefined}
+    role={expanded ? 'dialog' : undefined} aria-modal={expanded || undefined}>
     <div className="atlas-bar">
       <strong>世界地图</strong>
       {ids.map(id => <button key={id} aria-pressed={id === key} onClick={() => {
@@ -357,9 +382,10 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
         <button aria-label="缩小世界地图" disabled={zoom === 1} onClick={() => setZoom(zoom - .5)}>−</button>
         <button title="复位" onClick={() => setZoom(1)}>{zoom * 100}%</button>
         <button aria-label="放大世界地图" disabled={zoom >= 4} onClick={() => setZoom(zoom + .5)}>＋</button>
-        {document.fullscreenEnabled && <button onClick={() => document.fullscreenElement ? document.exitFullscreen() : frame.current?.requestFullscreen()}>
-          <span className="atlas-enter">全屏读图</span><span className="atlas-leave">退出全屏</span>
-        </button>}
+        <button ref={expandButton} aria-expanded={expanded} onClick={() => {
+          if (!expanded) returnY.current = window.scrollY
+          setExpanded(!expanded)
+        }}>{expanded ? '退出网页全屏' : '网页全屏'}</button>
       </div>
       {diff && before && <small>对比{doc ? '最新存档' : '上一阶段'} · 绿色＋新增、红色−移除，数字为剧情地点，橙色边界为笔记变更区域。</small>}
       {other && <small>{mode === 'split' ? '左图为 ' + primary.name + '，右图为 ' + other.prefix + other.layer.name :
