@@ -14,6 +14,7 @@ import {
   type System,
 } from '../lib/desk-session'
 import DeskAtlas from './DeskAtlas'
+import { placeLabel, storyPoints, type Pin } from '../lib/atlas'
 import DeskAssets from './DeskAssets'
 import StageChanges from './StageChanges'
 import FuMap from './FuMap'
@@ -135,8 +136,14 @@ function ArchiveNotes({ doc }: { doc: Y.Doc }) {
   return <div className="episode-readonly" ref={ref} />
 }
 
+function PlaceLinks({ places, locate }: { places: string; locate: (pin: Pin) => void }) {
+  return storyPoints(places).map((pin, index) =>
+    <button key={index} title={placeLabel(pin)} onClick={() => locate(pin)}>定位 {index + 1} · {pin.name}</button>)
+}
+
 function ArchiveDetail({ item, previous, owner, user }: { item: HistoryItem; previous: HistoryItem | null; owner: string; user: string }) {
   const content = useMemo(() => readSession(item.doc), [item])
+  const [focus, setFocus] = useState<Pin>()
   const prior = useMemo(() => previous && readSession(previous.doc), [previous])
   return (
     <article className="episode-detail" aria-label="只读存档">
@@ -147,7 +154,7 @@ function ArchiveDetail({ item, previous, owner, user }: { item: HistoryItem; pre
         <StageChanges now={content} before={prior || undefined} />
       </div>
       {Object.keys(content.atlas.layers).length > 0 &&
-        <DeskAtlas atlas={content.atlas} before={prior?.atlas} owner={owner} user={user} />}
+        <DeskAtlas atlas={content.atlas} before={prior?.atlas} owner={owner} user={user} places={content.places} previousPlaces={prior?.places} focus={focus} />}
       <div className="stage-snapshot">
         <section>
           <h4>设定正文</h4>
@@ -162,6 +169,9 @@ function ArchiveDetail({ item, previous, owner, user }: { item: HistoryItem; pre
       <p>{content.summary || '未填写'}</p>
       <h4>新探索的地点</h4>
       <p>{content.places || '未填写'}</p>
+      {!!Object.keys(content.atlas.layers).length && <div className="episode-actions">
+        <PlaceLinks places={content.places} locate={setFocus} />
+      </div>}
       <h4>PC 与关键 NPC 的变化</h4>
       <CharacterChanges now={content.actors} before={prior?.actors || {}} />
     </article>
@@ -169,6 +179,11 @@ function ArchiveDetail({ item, previous, owner, user }: { item: HistoryItem; pre
 }
 
 export default function DeskArchives({ doc, owner, user, title, revision, children, fullscreen }: Props) {
+  const [focus, setFocus] = useState<Pin>()
+  function openAtlas(pin?: Pin) {
+    setFocus(pin)
+    setPanel('atlas')
+  }
   const [panel, setPanel] = useState<'work' | 'session' | 'history' | 'assets' | 'atlas'>(
     new URLSearchParams(location.search).get('view') === 'atlas' ? 'atlas' : 'work',
   )
@@ -320,7 +335,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
     <>
       <nav className="desk-tabs" aria-label="共写桌内容" hidden={fullscreen}>
         <button aria-pressed={panel === 'work'} onClick={() => setPanel('work')}>正文与地图</button>
-        <button aria-pressed={panel === 'atlas'} onClick={() => setPanel('atlas')}>世界地图</button>
+        <button aria-pressed={panel === 'atlas'} onClick={() => openAtlas()}>世界地图</button>
         <button aria-pressed={panel === 'session'} onClick={() => setPanel('session')}>剧情与角色</button>
         <button aria-pressed={panel === 'history'} onClick={() => setPanel('history')}>阶段时间轴{entries ? ' · ' + entries.length : ''}</button>
         <button aria-pressed={panel === 'assets'} onClick={() => setPanel('assets')}>素材库</button>
@@ -386,7 +401,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
           )}
           {notice && <p role="status">{notice}</p>}
         </div>
-        {panel === 'atlas' && <DeskAtlas doc={doc} atlas={content.atlas} before={base?.atlas} owner={owner} user={user} />}
+        {panel === 'atlas' && <DeskAtlas doc={doc} atlas={content.atlas} before={base?.atlas} owner={owner} user={user} places={content.places} previousPlaces={base?.places} focus={focus} />}
         <div hidden={panel !== 'work'}>{children}</div>
         <div className="desk-episodes episode-draft" hidden={panel !== 'session' || fullscreen}>
           <label>
@@ -406,6 +421,10 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
               onChange={(e) => changeText(doc.getText('sessionPlaces'), e.target.value)}
             />
           </label>
+          {!!Object.keys(content.atlas.layers).length && <div className="episode-actions">
+            <button onClick={() => openAtlas()}>从地图选点</button>
+            <PlaceLinks places={content.places} locate={openAtlas} />
+          </div>}
           <h4>PC 与关键 NPC</h4>
           <div className="episode-actions">
             <label>

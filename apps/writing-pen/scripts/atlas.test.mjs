@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as Y from 'yjs'
-import { atlasDiff, parseRegions, readAtlas } from '../src/lib/atlas.ts'
+import { appendPlace, atlasDiff, coordinates, mapPoint, parseRegions, placeLabel, readAtlas, storyPoints } from '../src/lib/atlas.ts'
 
 test('only reads the JSON and compatible region polygons', () => {
   const html = '<svg viewBox="26 60 1322 970"><path class="region" data-id="isle" d="M10 20 L40 50 L30 40 Z"/></svg>' +
@@ -25,7 +25,42 @@ test('old stages, notes, pins, and layer changes survive round trips', () => {
   doc.getMap('atlasNotes').get('isle').insert(1, '2')
   doc.getMap('atlasPins').delete('pin')
   doc.getMap('atlasLayers').set('terrain', { name: 'A', asset: 'b' })
-  assert.deepEqual(atlasDiff(readAtlas(doc), saved), ['修改图层　A', '移除地标　B', 'isle　C → C2'])
+  assert.deepEqual(atlasDiff(readAtlas(doc), saved), ['修改图层　A', '移除地标　B（108.00°W，36.00°N）', 'isle　C → C2'])
+})
+
+test('full map extent, equator and signed directions are stable', () => {
+  assert.deepEqual(mapPoint(-180, 90), {x: 0, y: 0})
+  assert.deepEqual(mapPoint(180, -90), {x: 1, y: 1})
+  assert.equal(coordinates({x: .5, y: .5}), '0.00°，0.00°')
+  assert.equal(coordinates({x: .75, y: .75}), '90.00°E，45.00°S')
+  for (const [lon, lat] of [[181, 0], [0, -91], [NaN, 0], [0, Infinity]]) assert.equal(mapPoint(lon, lat), undefined)
+  for (const lon of [-180, -12.34, 0, 67.89, 180]) for (const lat of [-90, -5.12, 0, 23.45, 90]) {
+    const pin = { name: '岛', ...mapPoint(lon, lat) }
+    assert.deepEqual(storyPoints(placeLabel(pin)), [pin])
+  }
+})
+
+test('story locations survive snapshots, edits and revisits independently of permanent pins', () => {
+  const doc = new Y.Doc()
+  const places = doc.getText('sessionPlaces')
+  places.insert(0, '已有记录')
+  const a = { name: '北门', ...mapPoint(-120, 30) }
+  const b = { name: '北门', ...mapPoint(15, -45) }
+  appendPlace(doc, a)
+  places.insert(places.length, ' 发现脚印')
+  appendPlace(doc, a)
+  appendPlace(doc, b)
+  assert.equal(places.toString(), '已有记录\n北门（120.00°W，30.00°N） 发现脚印\n北门（15.00°E，45.00°S）')
+  const archive = new Y.Doc()
+  Y.applyUpdate(archive, Y.encodeStateAsUpdate(doc))
+  places.delete(0, places.length)
+  assert.deepEqual(storyPoints(places.toString()), [])
+  assert.deepEqual(storyPoints(archive.getText('sessionPlaces').toString()), [a, b])
+  assert.deepEqual(readAtlas(archive).pins, {})
+  assert.deepEqual(storyPoints('错（190°E，0°）\n错（1°，0°）\n错（0°，91°N）'), [])
+  const atlas = readAtlas(doc)
+  assert.deepEqual(atlasDiff({...atlas, pins: {id: b}}, {...atlas, pins: {id: a}}),
+    ['修改地标　' + placeLabel(a) + ' → ' + placeLabel(b)])
 })
 
 test('identically named territories retain their distinct descriptions', () => {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import * as Y from 'yjs'
 import { api, tables } from '../lib/fu-sync'
 import { changeText } from '../lib/desk-session'
-import { parseRegions, regionLabel, type Atlas, type Layer, type Pin } from '../lib/atlas'
+import { appendPlace, coordinates, degrees, mapPoint, parseRegions, placeLabel, regionLabel, storyPoints, type Atlas, type Layer, type Pin, type Point } from '../lib/atlas'
 import './desk-atlas.css'
 
 function MapImage({ path, user, layer }: { path: string; user: string; layer: Layer }) {
@@ -31,8 +31,37 @@ function MapImage({ path, user, layer }: { path: string; user: string; layer: La
     src ? <img draggable={false} alt={layer.name} src={src} onError={() => setFailed(true)} /> : <span>读图中…</span>
 }
 
-type Props = { atlas: Atlas; before?: Atlas; doc?: Y.Doc; owner: string; user: string }
-export default function DeskAtlas({ atlas, before, doc, owner, user }: Props) {
+function Graticule() {
+  return <svg className="atlas-grid" aria-label="经纬网">
+    {[-120, -60, 0, 60, 120].map(deg => {
+      const x = mapPoint(deg, 0)!.x * 100 + '%'
+      return <g key={deg}>
+        <line x1={x} x2={x} y2="100%" strokeWidth={deg ? 1 : 2} />
+        <text x={x} y="16" textAnchor="middle">{Math.abs(deg)}°{deg < 0 ? 'W' : deg ? 'E' : ''}</text>
+      </g>
+    })}
+    {[-60, -30, 0, 30, 60].map(deg => {
+      const y = mapPoint(0, deg)!.y * 100 + '%'
+      return <g key={deg}>
+        <line y1={y} y2={y} x2="100%" strokeWidth={deg ? 1 : 2} />
+        <text x="5" y={y} dy="-4">{Math.abs(deg)}°{deg < 0 ? 'S' : deg ? 'N' : ''}</text>
+      </g>
+    })}
+  </svg>
+}
+
+function cursorPoint(e: MouseEvent<HTMLDivElement>): Point | undefined {
+  if (!e.currentTarget.querySelector<HTMLImageElement>('.atlas-base img')?.naturalWidth) return
+  const box = e.currentTarget.getBoundingClientRect()
+  if (!box.width || !box.height) return
+  return {
+    x: Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)),
+    y: Math.min(1, Math.max(0, (e.clientY - box.top) / box.height)),
+  }
+}
+
+type Props = { atlas: Atlas; before?: Atlas; doc?: Y.Doc; owner: string; user: string; places: string; previousPlaces?: string; focus?: Pin }
+export default function DeskAtlas({ atlas, before, doc, owner, user, places, previousPlaces, focus }: Props) {
   const path = tables + '/' + encodeURIComponent(owner) + '/assets'
   const [choice, choose] = useState('')
   const [compare, setCompare] = useState('')
@@ -44,6 +73,20 @@ export default function DeskAtlas({ atlas, before, doc, owner, user }: Props) {
   const [diff, setDiff] = useState(false)
   const [region, select] = useState('')
   const [placing, setPlacing] = useState(false)
+  const [grid, setGrid] = useState(false)
+  const [point, setPoint] = useState<Point | undefined>(focus)
+  const [name, setName] = useState(focus?.name || '')
+  const center = useRef(false)
+  const cursor = useRef<HTMLSpanElement>(null)
+  const canvas = useRef<HTMLDivElement>(null)
+  const story = storyPoints(places)
+  const angles = point && degrees(point)
+  const place = point && { ...point, name: name.trim() }
+  const labels = new Set(story.map(placeLabel))
+  const recorded = place && labels.has(placeLabel(place))
+  const oldStory = diff ? storyPoints(previousPlaces || '') : []
+  const oldLabels = new Set(oldStory.map(placeLabel))
+  const removedStory = oldStory.filter(pin => !labels.has(placeLabel(pin)))
   const [assets, setAssets] = useState<{ id: string; name: string }[]>([])
   const [error, setError] = useState('')
   const frame = useRef<HTMLDivElement>(null)
@@ -63,16 +106,47 @@ export default function DeskAtlas({ atlas, before, doc, owner, user }: Props) {
   const changedRegions = regions.filter(([id]) => before?.regions[id] &&
     (atlas.notes[id] || '') !== (before.notes[id] || '')).map(([id]) => id)
 
-  function addPin(e: MouseEvent<HTMLDivElement>) {
-    if (!doc || !placing) return
-    const box = e.currentTarget.getBoundingClientRect()
-    const name = window.prompt('地标名称')?.trim()
+  function locate(p: Point, label = '') {
+    setPoint({ x: p.x, y: p.y })
+    setName(label)
     setPlacing(false)
-    if (!name) return
-    doc.getMap<Pin>('atlasPins').set(crypto.randomUUID(), {
-      name: name.slice(0, 60), x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height,
+    select('')
+    center.current = true
+    canvas.current?.parentElement?.scrollIntoView({ block: 'nearest' })
+  }
+  useEffect(() => {
+    if (focus) locate(focus, focus.name)
+  }, [focus])
+  useEffect(() => {
+    const el = canvas.current
+    const scroll = el?.parentElement
+    if (!el || !scroll || !point) return
+    let first = true
+    const observer = new ResizeObserver(() => {
+      if (!first || center.current)
+        scroll.scrollTo(el.clientWidth * point.x - scroll.clientWidth / 2, el.clientHeight * point.y - scroll.clientHeight / 2)
+      first = false
     })
-    setShowPins(true)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [point])
+  function pick(e: MouseEvent<HTMLDivElement>) {
+    const p = cursorPoint(e)
+    if (!p) return
+    const id = (e.target as Element).getAttribute('data-region') || ''
+    select(id)
+    center.current = false
+    setPoint(p)
+    setName(id ? regionLabel(atlas, id) : '')
+    if (doc && placing) {
+      const title = window.prompt('地标名称')?.trim()
+      setPlacing(false)
+      if (!title) return
+      const pin = { ...p, name: title.slice(0, 60) }
+      doc.getMap<Pin>('atlasPins').set(crypto.randomUUID(), pin)
+      setName(pin.name)
+      setShowPins(true)
+    }
   }
   function updateNote(value: string) {
     if (!doc || !selected) return
@@ -154,6 +228,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user }: Props) {
             value={split} onChange={e => setSplit(Number(e.target.value))} />}
         </>}
         {!!regions.length && <label><input type="checkbox" checked={borders} onChange={e => setBorders(e.target.checked)} />区域边界</label>}
+        <label><input type="checkbox" checked={grid} onChange={e => setGrid(e.target.checked)} />经纬网</label>
         <label><input type="checkbox" checked={showPins} onChange={e => setShowPins(e.target.checked)} />地标 {pins.length}</label>
         {before && <button aria-pressed={diff} onClick={() => { setDiff(!diff); setShowPins(true) }}>标出阶段变化</button>}
         {doc && <button aria-pressed={placing} onClick={() => setPlacing(!placing)}>{placing ? '取消放置' : '＋ 地标'}</button>}
@@ -164,13 +239,19 @@ export default function DeskAtlas({ atlas, before, doc, owner, user }: Props) {
           <span className="atlas-enter">全屏读图</span><span className="atlas-leave">退出全屏</span>
         </button>}
       </div>
-      {diff && before && <small>对比{doc ? '最新存档' : '上一阶段'} · 绿色＋新增地标，红色−移除地标，橙色边界为笔记变更区域。</small>}
+      {diff && before && <small>对比{doc ? '最新存档' : '上一阶段'} · 绿色＋新增、红色−移除，数字为剧情地点，橙色边界为笔记变更区域。</small>}
       {placing && <small>点击地图放置地标</small>}
       {other && <small>{mode === 'split' ? '左图为 ' + primary.name + '，右图为 ' + other.prefix + other.layer.name :
         mode === 'diff' ? '黑色表示相同，亮色表示不同。不同画风、压缩和分辨率也会产生差异。' : '向右拖动可加深对照图层。'}</small>}
       <div className="atlas-layout">
         <div className="atlas-scroll">
-          <div className="atlas-canvas" style={{ width: zoom * 100 + '%', cursor: placing ? 'crosshair' : undefined }} onClick={addPin}>
+          <div ref={canvas} className="atlas-canvas" style={{ width: zoom * 100 + '%' }} onClick={pick}
+            onMouseMove={e => {
+              if (point || !cursor.current) return
+              const p = cursorPoint(e)
+              if (p) cursor.current.textContent = coordinates(p)
+            }}
+            onMouseLeave={() => { if (cursor.current) cursor.current.textContent = '' }}>
             <div className="atlas-base"><MapImage key={primary.asset} layer={primary} path={path} user={user} /></div>
             {other && <div className="atlas-overlay" style={mode === 'split' ? { clipPath: 'inset(0 0 0 ' + split + '%)' } :
               mode === 'diff' ? { mixBlendMode: 'difference' } : { opacity: split / 100 }}>
@@ -181,16 +262,59 @@ export default function DeskAtlas({ atlas, before, doc, owner, user }: Props) {
               {regions.map(([id, r]) => <path key={id} d={r.path} fill={r.color} fillOpacity={id === region ? .32 : borders ? .12 : 0}
                 stroke={id === region ? '#ffdf80' : diff && changedRegions.includes(id) ? '#ff8460' : borders ? '#fff' : 'none'}
                 strokeWidth={id === region ? 3 : 1.5} vectorEffect="non-scaling-stroke"
-                onClick={() => { if (!placing) select(id) }}><title>{r.name} · {r.kind}</title></path>)}
+                data-region={id}><title>{r.name} · {r.kind}</title></path>)}
             </svg>
+            {grid && <Graticule />}
             {showPins && [...pins, ...(diff ? removed : [])].map(([id, pin]) => {
               const change = !atlas.pins[id] ? '−' : diff && !before?.pins[id] ? '＋' : ''
               return <span key={id} className="atlas-pin" data-change={change}
                 style={{left: pin.x * 100 + '%', top: pin.y * 100 + '%'}}>{change}{pin.name}</span>
             })}
+            {point && <span className="atlas-cross" style={{left: point.x * 100 + '%', top: point.y * 100 + '%'}} />}
+            {[...story, ...removedStory].map((pin, index) => <button key={index} className="atlas-story-marker" title={placeLabel(pin)}
+              data-change={index >= story.length ? '−' : diff && !oldLabels.has(placeLabel(pin)) ? '＋' : ''}
+              aria-label={placeLabel(pin)} style={{ left: pin.x * 100 + '%', top: pin.y * 100 + '%' }}
+              onClick={e => { if (!placing) { e.stopPropagation(); locate(pin, pin.name) } }}>{index >= story.length ? '−' : index + 1}</button>)}
           </div>
         </div>
         <aside>
+          <div className="atlas-position">
+            <strong>经纬度</strong>
+            {point ? <>
+              <button onClick={() => { setPoint(undefined); setName(''); select('') }}>清除选点</button>
+              <output>{coordinates(point)}</output>
+              {doc && place && <>
+                <input aria-label="剧情地点名称" placeholder="地点名称" maxLength={60} value={name} onChange={e => setName(e.target.value)} />
+                <button disabled={!place.name || recorded} onClick={() => appendPlace(doc, place)}>
+                  {recorded ? '已记入本次剧情' : '记入本次剧情'}
+                </button>
+              </>}
+            </> : <span ref={cursor} />}
+            <details>
+              <summary>输入经纬度定位</summary>
+              <small>图心为零点，东经、北纬为正，西经、南纬为负。</small>
+              <form key={point ? coordinates(point) : 'empty'} onSubmit={e => {
+                e.preventDefault()
+                const data = new FormData(e.currentTarget)
+                const p = mapPoint(Number(data.get('lon')), Number(data.get('lat')))
+                if (p) locate(p)
+              }}>
+                <label>经度<input name="lon" defaultValue={angles?.lon} type="number" min="-180" max="180" step="0.01" placeholder="−180 ~ 180" required /></label>
+                <label>纬度<input name="lat" defaultValue={angles?.lat} type="number" min="-90" max="90" step="0.01" placeholder="−90 ~ 90" required /></label>
+                <button>定位</button>
+              </form>
+            </details>
+          </div>
+          {!!story.length && <>
+            <strong>{doc ? '本次剧情' : '本阶段剧情'}</strong>
+            {story.map((pin, index) => <button key={index} onClick={() => locate(pin, pin.name)}>
+              {index + 1} · {pin.name}<small>{coordinates(pin)}</small>
+            </button>)}
+            {doc && <small>可在「剧情与角色」编辑或删除地点记录。</small>}
+          </>}
+          {removedStory.map((pin, index) => <button key={index} onClick={() => locate(pin, pin.name)}>
+            − {pin.name}<small>{coordinates(pin)}</small>
+          </button>)}
           {!!regions.length && <>
             <strong>地理索引</strong>
             <div className="atlas-index">{regions.map(([id, r]) =>
@@ -208,7 +332,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user }: Props) {
           </>}
           {!!pins.length && <strong>地标</strong>}
           {pins.map(([id,pin]) => <div className="atlas-pin-row" key={id}>
-            {pin.name}{doc && <button onClick={() => {
+            <button onClick={() => locate(pin, pin.name)}>{pin.name}<small>{coordinates(pin)}</small></button>{doc && <button onClick={() => {
               if (window.confirm('移除地标「' + pin.name + '」？')) doc.getMap('atlasPins').delete(id)
             }}>移除</button>}
           </div>)}

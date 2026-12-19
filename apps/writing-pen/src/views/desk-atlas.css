@@ -64,3 +64,44 @@
 }
 .atlas-pin[data-change='＋'] { background: #00644b; }
 .atlas-pin[data-change='−'] { background: #a02121; text-decoration: line-through; }
+.atlas-canvas { cursor: crosshair; }
+.atlas-grid, .atlas-cross { pointer-events: none; }
+.atlas-grid line { stroke: #fff; stroke-opacity: .65; filter: drop-shadow(0 0 1px #173740); }
+.atlas-grid text { fill: white; stroke: #173740; paint-order: stroke; stroke-width: 3px; font: 12px sans-serif; }
+.atlas-position {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+.atlas-position > :not(strong, strong + button) { grid-column: 1 / -1; }
+.atlas-position span:empty::before { content: "点击地图选取地点"; color: var(--text-dim); }
+.atlas-position span, .atlas-position output { font-variant-numeric: tabular-nums; font-size: 14px; }
+.atlas-position summary { cursor: pointer; font-size: 13px; color: var(--text-dim); }
+.atlas-position form { display: grid; gap: 5px; margin-top: 6px; }
+.atlas-position label { display: grid; grid-template-columns: 3em 1fr; align-items: center; }
+.atlas-position input { min-width: 0; padding: 6px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 5px; }
+.atlas-position input + button:not(:disabled) { background: var(--accent); color: var(--panel); }
+.atlas-position button:disabled { opacity: .65; }
+.desk-atlas button.atlas-story-marker, .atlas-cross {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px #163840, 0 1px 5px #0006;
+}
+.desk-atlas button.atlas-story-marker {
+  background: #125568;
+  color: white;
+  min-width: 23px;
+  height: 23px;
+  padding: 0 3px;
+  font: 600 12px sans-serif;
+}
+.atlas-cross { width: 31px; height: 31px; background: radial-gradient(circle, #ffe460 2px, #163840 3px, transparent 4px); }
+.desk-atlas .atlas-story-marker[data-change='＋'] { background: #00644b; }
+.atlas-story-marker[data-change='＋']::before { content: '＋'; }
+.desk-atlas .atlas-story-marker[data-change='−'] { background: #a02121; }
