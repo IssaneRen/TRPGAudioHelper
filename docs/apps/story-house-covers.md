@@ -55,3 +55,9 @@ A delicate triangular social crisis at a wedding banquet tasting dinner. FIRST P
 [![返场前，小满递来话筒，阿岑扶着吉他](../../apps/story-house/public/cg/encore/thumb.webp)](../../apps/story-house/public/cg/encore/cover.webp)
 
 In the wings of a tiny live music club before the last encore. The black bob-haired Chinese female sound engineer in her early thirties in a worn black band T-shirt, studio headphones around her neck, is passing a silver microphone toward the viewer with a teasing, brave smile. Behind her a different Chinese woman of the same age with wavy hair in a dark emerald shirt is poised over the neck of an electric guitar, watching her. Hot magenta rim light slicing blue haze, blurred audience hands, rich brass stage lamps, dramatic festival photography composition rendered as illustration.
+
+## 凌晨三点，关东煮还剩两串
+
+[![店门口湿透的司机，柜台上冒着热气的关东煮](../../apps/story-house/public/cg/nightshop/thumb.webp)](../../apps/story-house/public/cg/nightshop/cover.webp)
+
+Inside a Japanese-style Chinese convenience store in the middle of a nocturnal monsoon, from behind the counter. Great plume of steam from stainless-steel divided hot broth pan containing only two bamboo skewers of oden in the foreground. A drenched adult Chinese bus driver in a short blue uniform shirt stands at the glass door shaking off his umbrella, a city bus headlights gleaming through streaks of windblown rain just outside. One little red LED from the humming refrigerator, cool turquoise fluorescent atmosphere, the delicious golden broth is the only warmth, intimate and comforting.
