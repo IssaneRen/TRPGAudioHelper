@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import * as Y from 'yjs'
 import { api, tables } from '../lib/fu-sync'
 import { changeText } from '../lib/desk-session'
-import { parseRegions, type Atlas, type Layer, type Pin } from '../lib/atlas'
+import { parseRegions, regionLabel, type Atlas, type Layer, type Pin } from '../lib/atlas'
 import './desk-atlas.css'
 
 function MapImage({ path, user, layer }: { path: string; user: string; layer: Layer }) {
@@ -195,7 +195,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user }: Props) {
             <strong>地理索引</strong>
             <div className="atlas-index">{regions.map(([id, r]) =>
               <button key={id} aria-pressed={region === id} onClick={() => select(region === id ? '' : id)}>
-                <i style={{ background: r.color }} />{r.name}{id === 'aelonia_coast' ? ' · 东岸' : ''}{changedRegions.includes(id) && ' *'}
+                <i style={{ background: r.color }} />{regionLabel(atlas, id)}{changedRegions.includes(id) && ' *'}
               </button>)}</div>
             {selected ? <>
               <strong>{selected.name}</strong>

@@ -38,21 +38,30 @@ export function parseRegions(html: string) {
   return regions
 }
 
+export function regionLabel(atlas: Atlas, id: string) {
+  const region = atlas.regions[id]
+  if (!region) return id
+  return Object.entries(atlas.regions).some(([key, other]) => key !== id && other.name === region.name)
+    ? region.name + ' · ' + region.kind : region.name
+}
+
 export function atlasDiff(now: Atlas, before?: Atlas) {
   const lines: string[] = []
   for (const [key, label] of [['layers', '图层'], ['regions', '区域'], ['pins', '地标']] as const) {
     const a = before?.[key] || {}, b = now[key]
     for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
       const prev = a[id], next = b[id]
-      if (!prev) lines.push('新增' + label + '　' + next.name)
-      else if (!next) lines.push('移除' + label + '　' + prev.name)
+      const prevName = key === 'regions' && before ? regionLabel(before, id) : prev?.name
+      const nextName = key === 'regions' ? regionLabel(now, id) : next?.name
+      if (!prev) lines.push('新增' + label + '　' + nextName)
+      else if (!next) lines.push('移除' + label + '　' + prevName)
       else if (Object.keys({...prev, ...next}).some(field => Reflect.get(prev, field) !== Reflect.get(next, field)))
-        lines.push('修改' + label + '　' + prev.name + (prev.name === next.name ? '' : ' → ' + next.name))
+        lines.push('修改' + label + '　' + prevName + (prevName === nextName ? '' : ' → ' + nextName))
     }
   }
   for (const id of new Set([...Object.keys(before?.notes || {}), ...Object.keys(now.notes)])) {
     const a = before?.notes[id] || '', b = now.notes[id] || ''
-    if (a !== b) lines.push((now.regions[id]?.name || before?.regions[id]?.name || id) + '　' + (a || '—') + ' → ' + (b || '—'))
+    if (a !== b) lines.push(regionLabel(now.regions[id] ? now : before || now, id) + '　' + (a || '—') + ' → ' + (b || '—'))
   }
   return lines
 }

@@ -27,3 +27,10 @@ test('old stages, notes, pins, and layer changes survive round trips', () => {
   doc.getMap('atlasLayers').set('terrain', { name: 'A', asset: 'b' })
   assert.deepEqual(atlasDiff(readAtlas(doc), saved), ['修改图层　A', '移除地标　B', 'isle　C → C2'])
 })
+
+test('identically named territories retain their distinct descriptions', () => {
+  const atlas = readAtlas(new Y.Doc())
+  atlas.regions = { mainland: { name: 'A', kind: '本土' }, coast: { name: 'A', kind: '东岸' } }
+  atlas.notes.coast = 'B'
+  assert.deepEqual(atlasDiff(atlas), ['新增区域　A · 本土', '新增区域　A · 东岸', 'A · 东岸　— → B'])
+})
