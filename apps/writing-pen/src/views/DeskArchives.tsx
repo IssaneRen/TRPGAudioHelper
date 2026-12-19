@@ -13,6 +13,8 @@ import {
   type Entry,
   type System,
 } from '../lib/desk-session'
+import FuCharacter, { Portrait } from './FuCharacter'
+import { fuLabels } from '../lib/fu-character'
 import DeskAtlas from './DeskAtlas'
 import { placeLabel, scaleLabel, storyPoints, type Pin } from '../lib/atlas'
 import DeskAssets from './DeskAssets'
@@ -30,6 +32,7 @@ const actorKeys = (s: System) => [...systems[s].stats, ...systems[s].fields]
 function Character({ model, values, remove }: { model: Y.Map<string>; values: Actor; remove: () => void }) {
   const system = (values.system || 'FU') as System
   const [expanded, setExpanded] = useState(!values.name)
+  if (system === 'FU') return <FuCharacter model={model} values={values} remove={remove} />
   return (
     <details
       className="episode-character"
@@ -49,7 +52,6 @@ function Character({ model, values, remove }: { model: Y.Map<string>; values: Ac
             {key}
             <input
               value={values[key] || ''}
-              placeholder={system === 'FU' && systems.FU.stats.includes(key) ? '如 d8' : undefined}
               onChange={(e) => {
                 if (e.target.value) model.set(key, e.target.value)
                 else model.delete(key)
@@ -82,7 +84,8 @@ function CharacterChanges({ now, before }: { now: Record<string, Actor>; before:
           old = before[id],
           visible = actor || old
         const system = visible.system as System
-        const fields = ['name', ...actorKeys(system)].filter((k) => (actor?.[k] || '') !== (old?.[k] || ''))
+        const keys = system === 'FU' ? [...fuLabels.keys()] : ['name', ...actorKeys(system)]
+        const fields = keys.filter((k) => (actor?.[k] || '') !== (old?.[k] || ''))
         return (
           <div className="episode-change" key={id}>
             <strong>
@@ -93,16 +96,17 @@ function CharacterChanges({ now, before }: { now: Record<string, Actor>; before:
               <dl>
                 {fields.map((k) => (
                   <div key={k}>
-                    <dt>{k === 'name' ? '姓名' : k}</dt>
+                    <dt>{system === 'FU' ? fuLabels.get(k) : k === 'name' ? '姓名' : k}</dt>
                     <dd>
-                      {old?.[k] && <>{old[k]} → </>}
-                      {actor?.[k] || '—'}
+                      {old?.[k] && <>{k === 'portrait' ? <Portrait value={old[k]} /> : old[k]} → </>}
+                      {k === 'portrait' && actor?.[k] ? <Portrait value={actor[k]} /> : actor?.[k] || '—'}
                     </dd>
                   </div>
                 ))}
               </dl>
             )}
-            {actor && old && (
+            {actor && system === 'FU' && <FuCharacter values={actor} />}
+            {actor && old && system !== 'FU' && (
               <details>
                 <summary>查看本次完整属性</summary>
                 <dl>
@@ -185,8 +189,9 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
     setFocus(pin)
     setPanel('atlas')
   }
+  const view = new URLSearchParams(location.search).get('view')
   const [panel, setPanel] = useState<'work' | 'session' | 'history' | 'assets' | 'atlas'>(
-    new URLSearchParams(location.search).get('view') === 'atlas' ? 'atlas' : 'work',
+    view === 'atlas' || view === 'session' ? view : 'work',
   )
   const path = tables + '/' + encodeURIComponent(owner) + '/archives'
   const [tick, redraw] = useState(0)

@@ -1,0 +1,33 @@
+.fu-character {
+  border-top: 1px solid var(--border);
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.fu-character > summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  list-style: none;
+}
+.fu-character summary::-webkit-details-marker { display: none; }
+.fu-character > summary::after { content: '＋'; color: var(--text-dim); }
+.fu-character[open] > summary::after { content: '−'; }
+.fu-portrait { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.fu-person { display: grid; gap: 3px; flex: 1; }
+.fu-person b { font: 600 21px Georgia, 'Songti SC', serif; }
+.fu-person span, .fu-sheet-grid label > span { color: var(--text-dim); font-size: 13px; }
+.fu-vitals { display: flex; flex-wrap: wrap; gap: 6px 16px; font-variant-numeric: tabular-nums; font-size: 14px; }
+.fu-character h4 { border-bottom: 1px solid var(--border); padding-bottom: 6px; color: var(--accent); }
+.fu-sheet-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 16px; }
+.fu-sheet-grid label { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.fu-sheet-grid label b { font-weight: 500; white-space: pre-wrap; line-height: 1.7; }
+.fu-sheet-grid [data-wide=half] { grid-column: span 2; }
+.fu-sheet-grid [data-wide=full] { grid-column: 1 / -1; }
+.fu-sheet-grid :is(input,textarea) { width: 100%; box-sizing: border-box; }
+@container (max-width: 660px) {
+  .fu-character > summary { flex-wrap: wrap; gap: 8px; }
+  .fu-vitals { order: 1; flex-basis: 100%; }
+  .fu-sheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fu-portrait { width: 48px; height: 48px; }
+}
