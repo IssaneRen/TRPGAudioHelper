@@ -49,3 +49,9 @@ Just after a crowded family dinner at an ordinary Chinese restaurant. Foreground
 [![小满的菜单和阿岑挪开的香菜碟](../../apps/story-house/public/cg/affair/thumb.webp)](../../apps/story-house/public/cg/affair/cover.webp)
 
 A delicate triangular social crisis at a wedding banquet tasting dinner. FIRST PERSON at a private round restaurant table. Two different fully clothed Chinese women in their early thirties sit close across from the viewer. An elegant woman with jet black bob hair in an ivory blouse pauses over an open crimson banquet menu, looking sideways at the other woman with hurt suspicion. The other, a wavy-haired woman in a dark emerald shirt, quietly nudges a tiny saucer of cilantro away. Three white porcelain place settings, two across and one foreground, red wedding flowers, gold light bleeding through screens, indigo shadows. Restrained mature romance, faces close to center.
+
+## 返场那首歌，唱给谁听
+
+[![返场前，小满递来话筒，阿岑扶着吉他](../../apps/story-house/public/cg/encore/thumb.webp)](../../apps/story-house/public/cg/encore/cover.webp)
+
+In the wings of a tiny live music club before the last encore. The black bob-haired Chinese female sound engineer in her early thirties in a worn black band T-shirt, studio headphones around her neck, is passing a silver microphone toward the viewer with a teasing, brave smile. Behind her a different Chinese woman of the same age with wavy hair in a dark emerald shirt is poised over the neck of an electric guitar, watching her. Hot magenta rim light slicing blue haze, blurred audience hands, rich brass stage lamps, dramatic festival photography composition rendered as illustration.
