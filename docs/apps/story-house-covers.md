@@ -85,3 +85,9 @@ Last city bus crossing a long river bridge late at night. Looking down the narro
 [![校服姑娘指着字典扉页，修伞师傅端着茶杯](../../apps/story-house/public/cg/stall/thumb.webp)](../../apps/story-house/public/cg/stall/cover.webp)
 
 In a narrow lived-in Chinese lane on a balmy spring day. From the bookseller's side of a small secondhand book stall, a teenage schoolgirl in a modest zipped navy and white school tracksuit is pointing to the flyleaf of an old thick red dictionary on a pile of used books. Her expression earnest and puzzled. Behind her an elderly Chinese umbrella mender with round glasses has frozen with a tea cup halfway to his lips, looking at the book. A flourish of ochre and blue umbrellas overhead and patterned sun hitting the book edges. Warm nostalgic human interest, ordinary everyday life.
+
+## 退潮以前请回信
+
+[![阿婆推过一封信，窗外邮船即将靠岸](../../apps/story-house/public/cg/letter/thumb.webp)](../../apps/story-house/public/cg/letter/cover.webp)
+
+A tiny island post office, inside looking out to sea through the open doorway, the rising tide almost reaching the steps, a small postal boat in the distance. A weathered elderly Chinese fisherwoman in her seventies in an indigo cotton jacket, silvery hair swept into a bun, sits across from the writer in side light, pushing a single cream envelope across a worn blue desk with both hands, looking as if she has finally decided to speak. A chipped white porcelain bowl with cobalt blue flowers beside the envelope, fountain pen, fluttering curtains, pearl sky, turquoise water and pale butter sunlight. Quiet grief and hope.
