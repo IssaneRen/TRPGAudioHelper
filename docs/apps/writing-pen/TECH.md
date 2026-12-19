@@ -72,3 +72,9 @@
 素材库按桌共享。桌主和成员可查看和上传，上传者及桌主可删除。PNG、JPEG、WebP、GIF 通过已登录的共写接口传输，单图上限 1 MiB、6400 万像素，每个账号每桌最多存放 80 MiB，删除后释放用量。图片保存在账号库 `fu_assets`，由网关在写入事务内检查权限和额度。图片独立于阶段快照和草稿容量。缩略图页按需读取原图，每页 24 张。
 
 交互参考了 [VS Code 的提交历史](https://code.visualstudio.com/docs/sourcecontrol/overview)、[Inkscape 的重叠对象轮选](https://lists.inkscape.org/hyperkitty/list/inkscape-devel%40lists.inkscape.org/thread/C4QBCVJ5GRYRLJELLFSYLD4B76JSE7LM/) 和 [Uppy 的图片上传面板](https://uppy.io/docs/dashboard/)。地图可重复点击同一位置切换对象，或从列表直接定位。
+
+### 世界地图
+
+进入共写桌后点「世界地图」，或在桌链接末尾加 `&view=atlas`。底图来自本桌素材库，按相同地理范围对齐。可左右划分、透明叠加或查看像素差异。像素差异包含画风和压缩差异。图层显示、缩放、区域选择仅在本地生效。
+
+「管理图层」可读取与首版世界地理图相同结构的 HTML，只解析 JSON 中的地理说明及对应 SVG 多边形，坐标系为 `26 60 1322 970`。原页面的脚本和外部资源不会加载。地图地标和区域笔记独立于抽象地图。保存新阶段会记录两张地图，阶段摘要逐项列出图层、区域、地标与笔记变更。时间轴的世界地图只读。素材被草稿或存档引用时不能删除。运行 `node --experimental-strip-types --test scripts/atlas.test.mjs` 检查解析和阶段对比。

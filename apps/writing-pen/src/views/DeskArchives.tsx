@@ -13,6 +13,7 @@ import {
   type Entry,
   type System,
 } from '../lib/desk-session'
+import DeskAtlas from './DeskAtlas'
 import DeskAssets from './DeskAssets'
 import StageChanges from './StageChanges'
 import FuMap from './FuMap'
@@ -134,7 +135,7 @@ function ArchiveNotes({ doc }: { doc: Y.Doc }) {
   return <div className="episode-readonly" ref={ref} />
 }
 
-function ArchiveDetail({ item, previous }: { item: HistoryItem; previous: HistoryItem | null }) {
+function ArchiveDetail({ item, previous, owner, user }: { item: HistoryItem; previous: HistoryItem | null; owner: string; user: string }) {
   const content = useMemo(() => readSession(item.doc), [item])
   const prior = useMemo(() => previous && readSession(previous.doc), [previous])
   return (
@@ -145,13 +146,15 @@ function ArchiveDetail({ item, previous }: { item: HistoryItem; previous: Histor
         {previous ? '相比阶段 ' + previous.entry.episode : '首次存档'}
         <StageChanges now={content} before={prior || undefined} />
       </div>
+      {Object.keys(content.atlas.layers).length > 0 &&
+        <DeskAtlas atlas={content.atlas} before={prior?.atlas} owner={owner} user={user} />}
       <div className="stage-snapshot">
         <section>
           <h4>设定正文</h4>
           {item.doc.getText('notes').toString().trim() ? <ArchiveNotes doc={item.doc} /> : <p>暂无正文</p>}
         </section>
         <section>
-          <h4>地图 · {Object.keys(content.map).length} 个标记</h4>
+          <h4>抽象地图 · {Object.keys(content.map).length} 个标记</h4>
           {Object.keys(content.map).length ? <FuMap doc={item.doc} expanded={false} readOnly /> : <p>暂无标记</p>}
         </section>
       </div>
@@ -166,7 +169,9 @@ function ArchiveDetail({ item, previous }: { item: HistoryItem; previous: Histor
 }
 
 export default function DeskArchives({ doc, owner, user, title, revision, children, fullscreen }: Props) {
-  const [panel, setPanel] = useState<'work' | 'session' | 'history' | 'assets'>('work')
+  const [panel, setPanel] = useState<'work' | 'session' | 'history' | 'assets' | 'atlas'>(
+    new URLSearchParams(location.search).get('view') === 'atlas' ? 'atlas' : 'work',
+  )
   const path = tables + '/' + encodeURIComponent(owner) + '/archives'
   const [tick, redraw] = useState(0)
   useEffect(() => {
@@ -269,6 +274,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
     content.places.trim() ||
     Object.keys(content.actors).length ||
     Object.keys(content.map).length ||
+    Object.values(content.atlas).some(group => Object.keys(group).length) ||
     doc.getText('notes').toString().trim()
   )
   const changed = latest ? !!last && currentKey !== lastKey : hasContent
@@ -314,6 +320,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
     <>
       <nav className="desk-tabs" aria-label="共写桌内容" hidden={fullscreen}>
         <button aria-pressed={panel === 'work'} onClick={() => setPanel('work')}>正文与地图</button>
+        <button aria-pressed={panel === 'atlas'} onClick={() => setPanel('atlas')}>世界地图</button>
         <button aria-pressed={panel === 'session'} onClick={() => setPanel('session')}>剧情与角色</button>
         <button aria-pressed={panel === 'history'} onClick={() => setPanel('history')}>阶段时间轴{entries ? ' · ' + entries.length : ''}</button>
         <button aria-pressed={panel === 'assets'} onClick={() => setPanel('assets')}>素材库</button>
@@ -367,7 +374,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
                 />
               </label>
               <small>{action.mode === 'create'
-                ? '保存正文、地图、剧情和角色。留空默认使用「' + title + '」、时间和集数。'
+                ? '保存正文、抽象地图、世界地图、剧情和角色。留空默认使用「' + title + '」、时间和集数。'
                 : '将覆盖最新阶段的快照，旧内容将无法回看。若要保留，请改用「存为新阶段」。'}</small>
               <div className="episode-actions">
                 <button disabled={!canSave}>{action.mode === 'create' ? '确认存档' : '确认覆盖'}</button>
@@ -379,6 +386,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
           )}
           {notice && <p role="status">{notice}</p>}
         </div>
+        {panel === 'atlas' && <DeskAtlas doc={doc} atlas={content.atlas} before={base?.atlas} owner={owner} user={user} />}
         <div hidden={panel !== 'work'}>{children}</div>
         <div className="desk-episodes episode-draft" hidden={panel !== 'session' || fullscreen}>
           <label>
@@ -450,7 +458,7 @@ export default function DeskArchives({ doc, owner, user, title, revision, childr
             </ol>
             {historical && loaded[historical.episode]?.entry.version === historical.version &&
               (historical.episode === 1 || loaded[historical.episode - 1]) ? (
-                <ArchiveDetail key={historical.episode + '-' + historical.version} item={loaded[historical.episode]} previous={loaded[historical.episode - 1] || null} />
+                <ArchiveDetail owner={owner} user={user} key={historical.episode + '-' + historical.version} item={loaded[historical.episode]} previous={loaded[historical.episode - 1] || null} />
               ) : !detailError && <p>正在读取阶段快照…</p>}
           </>}
       </section>}

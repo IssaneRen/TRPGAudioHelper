@@ -136,6 +136,9 @@ export function connectDesk(
       if (error instanceof RequestError && [401, 403, 404].includes(error.status)) {
         stopped = true
         denied(error.status === 401 ? '登录已过期，请重新登录。' : '账号或共写权限已改变，请返回桌列表。')
+      } else if (error instanceof RequestError && error.status === 409) {
+        status(error.message)
+        delay = 5000
       } else if (error instanceof RequestError && error.status === 413) {
         status('容量已满，待传修改保存在本机')
         delay = 15000

@@ -1,3 +1,4 @@
+import { readAtlas } from './atlas'
 import * as Y from 'yjs'
 
 export const systems = {
@@ -41,6 +42,7 @@ export function readSession(doc: Y.Doc) {
     ),
     notes: doc.getText('notes').toDelta(),
     map: doc.getMap('map').toJSON(),
+    atlas: readAtlas(doc),
   }
 }
 

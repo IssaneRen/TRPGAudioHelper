@@ -47,6 +47,7 @@ export default function DeskAssets({ owner, user, visible }: { owner: string; us
   const [drag, setDrag] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [removeError, setRemoveError] = useState('')
   const [preview, setPreview] = useState<Asset>()
   const [page, setPage] = useState(0)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -100,7 +101,7 @@ export default function DeskAssets({ owner, user, visible }: { owner: string; us
       await api(path + '/' + item.id, user, { method: 'DELETE' })
       dialog.current?.close()
       setMessage('已删除「' + item.name + '」')
-    } catch (e) { setMessage((e as Error).message) }
+    } catch (e) { setRemoveError((e as Error).message) }
     await refresh()
     setBusy(false)
   }
@@ -110,7 +111,7 @@ export default function DeskAssets({ owner, user, visible }: { owner: string; us
   return <section className="desk-assets" hidden={!visible} aria-label="素材库">
     <div className="desk-current-head">
       <h2>素材库 · {items.length}</h2>
-      <small>本桌共享，不随阶段存档　{library && '我的用量 ' + size(library.used) + ' / 80 MB'}</small>
+      <small>本桌共享，地图引用的图片受存档保护　{library && '我的用量 ' + size(library.used) + ' / 80 MB'}</small>
       <button className="btn small" disabled={busy} onClick={() => void refresh()}>刷新</button>
     </div>
     <input hidden ref={picker} type="file" multiple accept="image/png,image/jpeg,image/webp,image/gif"
@@ -134,6 +135,7 @@ export default function DeskAssets({ owner, user, visible }: { owner: string; us
     {visible && <div className="desk-gallery">
       {items.slice(current * 24, current * 24 + 24).map(item =>
         <button key={item.id} title={item.name} onClick={() => {
+          setRemoveError('')
           setPreview(item)
           dialog.current?.showModal()
         }}>
@@ -149,6 +151,7 @@ export default function DeskAssets({ owner, user, visible }: { owner: string; us
     </div>}
     <dialog ref={dialog} aria-label="预览图片" onClose={() => setPreview(undefined)}>
       {preview && <>
+        {removeError && <p role="alert">{removeError}</p>}
         <Thumbnail key={preview.id} url={path + '/' + preview.id} user={user} name={preview.name} />
         <div className="episode-actions">
           <span>{preview.name} · {size(preview.size)} · {preview.uploader}</span>
