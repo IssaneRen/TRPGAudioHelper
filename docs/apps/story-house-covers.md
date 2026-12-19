@@ -79,3 +79,9 @@ Chinese university cafeteria, warm spring afternoon sunlight through plane tree 
 [![打票机吐出车票，过道尽头立着一位乘客](../../apps/story-house/public/cg/train/thumb.webp)](../../apps/story-house/public/cg/train/cover.webp)
 
 Last city bus crossing a long river bridge late at night. Looking down the narrow aisle from the ticket seller's seat, haunting rows of empty blue vinyl seats, silhouettes of a few adult passengers and one solitary mysterious adult woman standing further down the aisle facing away in a pale yellow raincoat. Foreground an old fare machine has just ejected a single freshly printed paper bus ticket, no readable letters. Cold milky fluorescent tube light overhead, repeating orange bridge lamps and black water through rain-striped windows. Perfectly ordinary reality with a disquieting extra presence, no supernatural effects.
+
+## 在巷口摆六天书摊
+
+[![校服姑娘指着字典扉页，修伞师傅端着茶杯](../../apps/story-house/public/cg/stall/thumb.webp)](../../apps/story-house/public/cg/stall/cover.webp)
+
+In a narrow lived-in Chinese lane on a balmy spring day. From the bookseller's side of a small secondhand book stall, a teenage schoolgirl in a modest zipped navy and white school tracksuit is pointing to the flyleaf of an old thick red dictionary on a pile of used books. Her expression earnest and puzzled. Behind her an elderly Chinese umbrella mender with round glasses has frozen with a tea cup halfway to his lips, looking at the book. A flourish of ochre and blue umbrellas overhead and patterned sun hitting the book edges. Warm nostalgic human interest, ordinary everyday life.
