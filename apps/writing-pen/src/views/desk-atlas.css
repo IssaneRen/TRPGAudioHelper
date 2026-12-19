@@ -7,7 +7,20 @@
   background: var(--panel);
   overflow-wrap: anywhere;
 }
-.desk-atlas:fullscreen { overflow: auto; border-radius: 0; }
+.desk-atlas:fullscreen {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px 0;
+  border: 0;
+  border-radius: 0;
+}
+.desk-atlas:fullscreen .atlas-layout { flex: 1 0 180px; grid-template-rows: minmax(0, 1fr); }
+.desk-atlas:fullscreen .atlas-sheet { align-self: stretch; container-type: size; }
+.desk-atlas:fullscreen .atlas-scroll { height: 100%; max-height: none; --atlas-fit-height: 100cqh; }
+.desk-atlas:fullscreen aside { overflow: auto; padding-bottom: 10px; }
+.desk-atlas:fullscreen aside > * { flex-shrink: 0; }
 .desk-atlas:fullscreen .atlas-enter, .desk-atlas:not(:fullscreen) .atlas-leave { display: none; }
 .atlas-bar, .atlas-index { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .atlas-bar { padding-bottom: 10px; }
@@ -61,6 +74,7 @@
 .desk-atlas textarea { width: 100%; resize: vertical; padding: 7px; border-radius: 5px; border: 1px solid var(--border); background: var(--panel-2); }
 @container (max-width: 710px) {
   .atlas-layout { grid-template-columns: minmax(0,1fr); }
+  .desk-atlas:fullscreen .atlas-layout { grid-template-rows: minmax(160px, 1fr) minmax(80px, 23%); }
 }
 .atlas-pin[data-change='＋'] { background: #00644b; }
 .atlas-pin[data-change='−'] { background: #a02121; text-decoration: line-through; }
@@ -68,6 +82,30 @@
 .atlas-grid, .atlas-cross { pointer-events: none; }
 .atlas-grid line { stroke: #fff; stroke-opacity: .65; filter: drop-shadow(0 0 1px #173740); }
 .atlas-grid text { fill: white; stroke: #173740; paint-order: stroke; stroke-width: 3px; font: 12px sans-serif; }
+.atlas-guide { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.atlas-guide::before, .atlas-guide::after {
+  content: '';
+  position: absolute;
+  filter: drop-shadow(0 1px 1px #102832);
+}
+.atlas-guide::before { left: var(--x); inset-block: 0; border-left: 1px dashed white; }
+.atlas-guide::after { top: var(--y); inset-inline: 0; border-top: 1px dashed white; }
+.atlas-guide span {
+  position: absolute;
+  z-index: 1;
+  left: clamp(6px, var(--x) - 82px, 100% - 170px);
+  top: var(--y);
+  transform: translateY(calc(-100% - 12px));
+  width: 164px;
+  padding: 4px 0;
+  border-radius: 5px;
+  background: #102832f2;
+  color: white;
+  font: 12px/1.5 ui-monospace, monospace;
+  text-align: center;
+  white-space: nowrap;
+}
+.atlas-guide span.below { transform: translateY(12px); }
 .atlas-position {
   display: grid;
   grid-template-columns: 1fr auto;

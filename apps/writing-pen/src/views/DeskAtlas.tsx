@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import * as Y from 'yjs'
 import { api, tables } from '../lib/fu-sync'
 import { changeText } from '../lib/desk-session'
@@ -88,13 +88,13 @@ function Graticule() {
   </svg>
 }
 
-function cursorPoint(e: MouseEvent<HTMLDivElement>): Point | undefined {
-  if (!e.currentTarget.querySelector<HTMLImageElement>('.atlas-base img')?.naturalWidth) return
-  const box = e.currentTarget.getBoundingClientRect()
+function cursorPoint(canvas: HTMLDivElement, clientX: number, clientY: number): Point | undefined {
+  if (!canvas.querySelector<HTMLImageElement>('.atlas-base img')?.naturalWidth) return
+  const box = canvas.getBoundingClientRect()
   if (!box.width || !box.height) return
   return {
-    x: Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)),
-    y: Math.min(1, Math.max(0, (e.clientY - box.top) / box.height)),
+    x: Math.min(1, Math.max(0, (clientX - box.left) / box.width)),
+    y: Math.min(1, Math.max(0, (clientY - box.top) / box.height)),
   }
 }
 
@@ -106,6 +106,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   const [mode, setMode] = useState<'split' | 'blend' | 'diff'>('split')
   const [split, setSplit] = useState(50)
   const [zoom, setZoom] = useState(1)
+  const [aspect, setAspect] = useState(1)
   const [borders, setBorders] = useState(false)
   const [showPins, setShowPins] = useState(true)
   const [diff, setDiff] = useState(false)
@@ -114,6 +115,9 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   const [route, measure] = useState<Point[] | null>(null)
   const [pixels, setPixels] = useState(0)
   const [grid, setGrid] = useState(false)
+  const [guides, setGuides] = useState(false)
+  const guide = useRef<HTMLDivElement>(null)
+  const readout = useRef<HTMLSpanElement>(null)
   const [point, setPoint] = useState<Point | undefined>(focus)
   const [name, setName] = useState(focus?.name || '')
   const center = useRef(false)
@@ -160,10 +164,51 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
     if (focus) locate(focus, focus.name)
   }, [focus])
   useEffect(() => {
-    if (!canvas.current || !primary) return
-    const observer = new ResizeObserver(([entry]) => setPixels(entry.contentRect.width))
-    observer.observe(canvas.current)
-    return () => observer.disconnect()
+    const el = canvas.current
+    const viewport = el?.parentElement
+    if (!el || !viewport) return
+    let mouse: MouseEvent | undefined
+    // Recompute from the stationary pointer when the map scrolls underneath it.
+    function update() {
+      if (!mouse || !el || !viewport) return
+      const { clientX, clientY } = mouse
+      const box = viewport.getBoundingClientRect()
+      const x = clientX - box.left, y = clientY - box.top
+      const p = cursorPoint(el, clientX, clientY)
+      if (!p || x < 0 || x >= viewport.clientWidth || y < 0 || y >= viewport.clientHeight) return clear()
+      const label = coordinates(p)
+      if (cursor.current) cursor.current.textContent = label
+      if (!guide.current || !readout.current) return
+      guide.current.style.setProperty('--x', x + 'px')
+      guide.current.style.setProperty('--y', y + 'px')
+      readout.current.textContent = label
+      readout.current.classList.toggle('below', clientY - Math.max(0, box.top) < 45)
+      guide.current.hidden = false
+    }
+    function clear() {
+      mouse = undefined
+      if (cursor.current) cursor.current.textContent = ''
+      if (guide.current) guide.current.hidden = true
+    }
+    function move(event: MouseEvent) {
+      mouse = event
+      update()
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      setPixels(entry.contentRect.width)
+      update()
+    })
+    observer.observe(el)
+    el.addEventListener('mousemove', move)
+    el.addEventListener('mouseleave', clear)
+    window.addEventListener('scroll', update, true)
+    return () => {
+      observer.disconnect()
+      el.removeEventListener('mousemove', move)
+      el.removeEventListener('mouseleave', clear)
+      window.removeEventListener('scroll', update, true)
+      clear()
+    }
   }, [primary?.asset])
   function setScale(km: number) {
     if (!doc) return
@@ -191,8 +236,8 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   function measureTo(p: Point) {
     measure(current => current?.length === 1 ? [current[0], p] : [p])
   }
-  function pick(e: MouseEvent<HTMLDivElement>) {
-    const p = cursorPoint(e)
+  function pick(e: ReactMouseEvent<HTMLDivElement>) {
+    const p = cursorPoint(e.currentTarget, e.clientX, e.clientY)
     if (!p) return
     if (route && scale) {
       measureTo(p)
@@ -294,6 +339,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
         </>}
         {!!regions.length && <label><input type="checkbox" checked={borders} onChange={e => setBorders(e.target.checked)} />区域边界</label>}
         <label><input type="checkbox" checked={grid} onChange={e => setGrid(e.target.checked)} />经纬网</label>
+        <label><input type="checkbox" checked={guides} onChange={e => setGuides(e.target.checked)} />悬停经纬线</label>
         <label><input type="checkbox" checked={showPins} onChange={e => setShowPins(e.target.checked)} />地标 {pins.length}</label>
         {before && <button aria-pressed={diff} onClick={() => { setDiff(!diff); setShowPins(true) }}>标出阶段变化</button>}
         {scale && <button aria-pressed={!!route} onClick={() => { setPlacing(false); measure(route ? null : []) }}>
@@ -313,14 +359,11 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
         mode === 'diff' ? '黑色表示相同，亮色表示不同。不同画风、压缩和分辨率也会产生差异。' : '向右拖动可加深对照图层。'}</small>}
       <div className="atlas-layout">
         <div className="atlas-sheet">
-          <div className="atlas-scroll"><div ref={canvas} className="atlas-canvas" style={{ width: zoom * 100 + '%' }} onClick={pick}
-            onMouseMove={e => {
-              if (point || !cursor.current) return
-              const p = cursorPoint(e)
-              if (p) cursor.current.textContent = coordinates(p)
-            }}
-            onMouseLeave={() => { if (cursor.current) cursor.current.textContent = '' }}>
-            <div className="atlas-base"><MapImage key={primary.asset} layer={primary} path={path} user={user} /></div>
+          <div className="atlas-scroll"><div ref={canvas} className="atlas-canvas" onClick={pick}
+            style={{ width: zoom * 100 + '%', minWidth: `calc(var(--atlas-fit-height, 0px) * ${zoom * aspect})` }}>
+            <div className="atlas-base" onLoadCapture={e => {
+              if (e.target instanceof HTMLImageElement) setAspect(e.target.naturalWidth / e.target.naturalHeight)
+            }}><MapImage key={primary.asset} layer={primary} path={path} user={user} /></div>
             {other && <div className="atlas-overlay" style={mode === 'split' ? { clipPath: 'inset(0 0 0 ' + split + '%)' } :
               mode === 'diff' ? { mixBlendMode: 'difference' } : { opacity: split / 100 }}>
               <MapImage key={other.layer.asset} layer={other.layer} path={path} user={user} />
@@ -330,7 +373,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
               {regions.map(([id, r]) => <path key={id} d={r.path} fill={r.color} fillOpacity={id === region ? .32 : borders ? .12 : 0}
                 stroke={id === region ? '#ffdf80' : diff && changedRegions.includes(id) ? '#ff8460' : borders ? '#fff' : 'none'}
                 strokeWidth={id === region ? 3 : 1.5} vectorEffect="non-scaling-stroke"
-                data-region={id}><title>{r.name} · {r.kind}</title></path>)}
+                data-region={id} aria-label={r.name + ' · ' + r.kind}>{!guides && <title>{r.name} · {r.kind}</title>}</path>)}
             </svg>
             {grid && <Graticule />}
             {showPins && [...pins, ...(diff ? removed : [])].map(([id, pin]) => {
@@ -355,6 +398,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
             </svg>}
           </div></div>
           {scale && pixels > 0 && <ScaleBar scale={scale} pixels={pixels} route={route} />}
+          {guides && <div ref={guide} className="atlas-guide" hidden aria-hidden="true"><span ref={readout} /></div>}
         </div>
         <aside>
           <ScaleSettings scale={scale} apply={doc ? setScale : undefined} />
