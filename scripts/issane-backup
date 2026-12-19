@@ -120,6 +120,7 @@ def create():
     if legacy.exists():
         paths.append(legacy)
     versions = {}
+    story_files = []
     for service in RELEASES:
         active = service / "current"
         target = active.resolve(strict=True)
@@ -129,6 +130,9 @@ def create():
             for item in ("story/catalog.json", "reading/articles.json", "module-clues", "auth"):
                 if not (target / "data" / item).exists():
                     raise RuntimeError("Missing gateway runtime data: " + item)
+            story = target / "data/story"
+            story_files = [str(p.relative_to("/")) for p in
+                           [story / "catalog.json", *sorted(story.glob("*.campaign.json"))]]
         paths.extend([active, target])
         versions[str(active)] = str(target)
     with tempfile.TemporaryDirectory(dir=DESTINATION, prefix=".stage-") as tmp:
@@ -136,7 +140,7 @@ def create():
         root = stage / "root"
         root.mkdir()
         subprocess.run(["rsync", "-aHR", "--numeric-ids", "--", *paths, root], check=True)
-        for path in REQUIRED:
+        for path in [*REQUIRED, *story_files]:
             if not (root / path).is_file():
                 raise RuntimeError(f"Missing: {path}")
         databases = sqlite_snapshots(root)
@@ -146,6 +150,7 @@ def create():
             raise RuntimeError("Release switched during backup. Retry after deployment.")
         (root / "issane-manifest.json").write_text(json.dumps({
             "createdUtc": stamp, "paths": list(map(str, paths)), "activeReleases": versions,
+            "storyFiles": story_files, "storyCounts": table_counts(root / ACCOUNT_DATABASE, ("story_runs",)),
             "sqliteSnapshots": databases, "quizCounts": table_counts(root / ACCOUNT_DATABASE, ("quiz_papers", "quiz_runs", "quiz_reviews", "quiz_marks")),
             "deskCounts": table_counts(root / ACCOUNT_DATABASE, ("fu_tables", "fu_archives", "fu_members", "fu_assets")),
             "videoCounts": table_counts(root / ACCOUNT_DATABASE, ("video_configs", "video_defaults")),
@@ -158,7 +163,7 @@ def create():
         subprocess.run(["tar", "--numeric-owner", "-I", "gzip -1", "-cf", archive, "-C", root, "."], check=True)
         # Read the complete compressed stream and check restore-critical members.
         listing = subprocess.check_output(["tar", "-tzf", archive], text=True).splitlines()
-        if not all("./" + p in listing for p in [*REQUIRED, "issane-manifest.json"]):
+        if not all("./" + p in listing for p in [*REQUIRED, *story_files, "issane-manifest.json"]):
             raise RuntimeError("Incomplete archive")
         digest = hashlib.sha256()
         with archive.open("rb") as f:

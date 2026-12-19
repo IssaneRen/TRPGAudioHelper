@@ -1,8 +1,37 @@
 # 剧情·文游的剧本、评分与模型配置
 
+## 渡轮试点与交互
+
+《末班渡轮早走了七分钟》的新局启用四幕调查。玩家从剧本架进入，直接点选行动即可建档。键盘 1～3 选择行动，4 聚焦自由输入，空格或点击正文展开当前文字。右上角可查案卷、回看全文、切换音效和打开设置。设置里可以换作者、重写当前回合、换局或主动封存。已有普通回合的老存档保留原判分方式，点「新开一局」进入四幕版本。
+
+界面参考 [Midnight Gamble](https://byakko-the-kat.github.io/midnight-gamble/?v=2) 公开页面的暗色分层、衬线标题、随场景变化的反馈和独立画册。保留本应用的原生 ES 模块、流式接口与账号存档。图片用 `decode()` 解码后淡入，文字按动画帧更新。开启系统减少动态效果时直接显示文字。音效默认关闭。开启后，Web Audio 在少数场合合成船笛、钟声、翻页、证物和收尾的短音效，切到后台停止。页面没有语音朗读或持续铺底的音轨。渡轮的[十二张场景画](story-house-ferry-cg.md)按本局到访解锁。其他故事的[主场景](story-house-covers.md)在剧本架使用缩略图，进入故事再加载可放大的原画。
+
+### 过关与阻塞
+
+| 条件 | 渡轮的判定 |
+| --- | --- |
+| 调查顺序 | 四幕按必需证物推进。两次推理各有三项选择，错误选项扣时间和相应维度，要重新判断。 |
+| 最终数值 | 船岸信任 ≥ 60，误判风险 ≤ 15，核查时间 ≥ 10，物证强度 ≥ 20，时序还原 ≥ 16，善后落实 ≥ 8。界面根据网关返回的 `stage.thresholds` 绘制短刻线。 |
+| 提交 | 集齐 14 项必需证据且满足全部门槛后才会出现提交行动。最早第 15 回合，最晚第 20 回合。终幕可用两项各限一次的补救行动。 |
+| 未达成 | 核查时间跌破 10 或第 20 回合仍未提交会失败。主动收尾和撤案都封存当局。重复查已得证据只付代价。 |
+
+剧情服的 `src/story/campaign.ts` 用本局证物、服务端判分和当前行动计算下一步。菜单行动和已配置的同义表达直接结算。自由输入只有本幕候选可匹配时才交作者判断。一次只认一个动作，重写沿用已判意图。开放补写的场景允许模型补一句经检查的现场反应，推理题和错误选项沿用定稿，不能写入数值、证物、场景、选项或结局。已确定的剧本文字先展示，模型补写与备用尝试共用 10 秒预算。作者离线仍可执行固定动作，需要模型辨明的输入若调用失败会保留原进度。
+
+其他剧本使用下文的普通规则，所有剧本共用越界指令检查、上下文边界与 [Pi 执行层](story-pi.md)。普通剧仍由模型演绎和提议评分。扩展分幕机制需为对应剧本编写独立的场景、证据、分值和门槛，另做通关和失败回放。
+
+### 首次启用与回滚
+
+1. 主仓在 `apps/story-house` 运行 `npm run build`。网关用 `pnpm install --frozen-lockfile`、`pnpm test` 和 `pnpm build`，生产包需要包含构建时打包的 Pi。文游测试使用替身作者。存在私有渡轮文件时会额外回放实际剧本。
+2. 获得发布授权后，将独立网关日常目录的 `data/story/ferry-clock.campaign.json` 单独放入服务器当前版本的同一目录，与私有 `catalog.json` 同步校验。发布改稿前比对线上旧版哈希，仅更新目标文件，两份配置均保持网关用户可读写（0600），由 Git 忽略。发布脚本继承整个 `data/story/`。新网关启动时读取配置，前端随后发布。没有该文件时新局使用原规则，既有分幕局可回看，续写会提示缺少对应版本。
+3. 从剧本架开新局，核对六项状态和开场画册，验证首个证物、刷新恢复和模型调用记录。回滚时让网关、脚本版本和已有存档相容，保留私有文件和账号库快照，详见[迁移清单](../ops/storage-and-migration.md)。仅停用 Pi 时使用 `STORY_PI=0`。
+
+本轮 15 本改稿保留原开场、首选行动、人物和写作约束到私有目录各条目的 `original`。已有正文的旧局没有版本号，读取原稿续写、重写和回看。新局第一回合写入 `edition: 2`。空存档首次行动使用新版。切勿把私有目录打进静态包。
+
+网关构建并加载生产环境后，可执行 `node scripts/eval-story-campaign.mjs` 使用当前路由进行计费实测。它用内存数据库走自由输入、错答、阻塞与补证路径，输出模型调用成功数、实际采用的短句数、每回合预览和结算耗时。程序通过后还需检查 `classified` 与 `shown`，并实读对话。
+
 ## 手动修改剧本和评分
 
-**改一本剧本**。在独立仓库 `trpg-ai-gateway` 的 `src/story/stories.ts` 搜索书名或 `id`。数组从上到下就是剧本架顺序。调整标题或移动位置时沿用原 `id`，存档和剧本路由都按这个标识关联。[剧本源文件](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/stories.ts)
+**改一本剧本**。在独立仓库 `trpg-ai-gateway` 的私有 `data/story/catalog.json` 搜索书名或 `id`。数组从上到下就是剧本架顺序。调整标题或移动位置时沿用原 `id`，存档和剧本路由都按这个标识关联。[剧本加载逻辑](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/stories.ts)
 
 | 想改什么 | 编辑位置 | 何时生效 |
 | --- | --- | --- |
@@ -10,7 +39,7 @@
 | 人物此刻想要什么、在场时知道什么 | 同一本的 `cast`。玩家在开场就知道的隐情可放在 `privateOpening.text`，在 `privateOpening.knownBy` 填开场知情人。玩家会看见这段话 | 下一次生成使用，续玩时结合本局历史 |
 | 真相、每轮叙事要求、该剧怎样才值得给分 | 同一本的 `direction`。写清可查的物证、何种行动能验证推断、终章要交代什么 | 下一次续写、重写当前回合或写终章时传给模型 |
 | 可以提前收尾的情形 | 同一本的 `redLine`。填写已发生、可明确核对的事件，玩家能在规则中看到这句话；秘密真相放在 `direction` | 下一次普通回合判定 |
-| 每本的评分维度、初始值与具体判分尺度 | 编辑 `src/story/stories.ts` 对应剧本的 `dimensions` 数组 | 网关发布后下一次生成生效 |
+| 每本的评分维度、初始值与具体判分尺度 | 编辑 `data/story/catalog.json` 对应剧本的 `dimensions` 数组 | 网关发布后下一次生成生效 |
 
 例如给《末班渡轮早走了七分钟》调低猜答案的收益，可以直接在 `direction` 写：“玩家只说岸钟快了，尚未核对时间，本轮线索回收给 0 分。用对岸靠泊戳和实际航程算出离岸时间，并解释票面矛盾后，再按证据强度给 1～3 分。” 这是给模型的判分依据。需要每次都强制执行的数值限制，应写进网关判定函数。
 
@@ -27,11 +56,11 @@
 
 保留 `key` 可以改名并沿用旧局分数。新增维度从 `initial` 起算，移除维度后，原来的回合仍展示当时的名称和得分。改初始值影响新局和还没有这项分数的存档。重写当轮从该轮开始时的分数重算。同一剧本的 `ratingRules.stepLimit` 设置每项单回合上限（1～4），`softAt` 设置高低分缓冲起点（65～90），由服务器统一执行。
 
-**编辑共用写作 skill**。修改网关的 `skills/story-fiction/SKILL.md` 正文并发布。普通回合、自由输入、重新生成与终章都在服务端加载这套规则。单本的人物写在 `cast`，真相和例外写在 `direction`。具体回放方法见[人物对白调研与验证](../reports/story-dialogue-2026-12-03.md)。中文调优主要参考两份 MIT 项目的固定版本：Oh Story 的 `story-deslop` 用于核对因果、安排详略和去套话，Chinese Novelist 的对白指南用于区分说话人的目的、口吻和潜台词。网关每次生成只加载本地改写的短指引。[Oh Story 去 AI 味](https://github.com/zenstory-ai/oh-story-claudecode/blob/7f2eb1c11d61bc23c2ded5d2ee6ebf00dccb2cdf/skills/story-deslop/SKILL.md) · [Chinese Novelist 对白指南](https://github.com/PenglongHuang/chinese-novelist-skill/blob/3357582d95de9614aace7e16bc732e0ce822bb6a/references/guides/dialogue-writing.md)
+**编辑共用写作 skill**。修改网关的 `skills/story-fiction/SKILL.md` 正文并发布。普通模式的续写、自由输入、重写与终章都在服务端加载这套规则。分幕模式的短反应使用 `src/story/campaign.ts` 的独立指令。单本的人物写在 `cast`，真相和例外写在 `direction`。具体回放方法见[人物对白调研与验证](../reports/story-dialogue-2026-12-03.md)。中文调优主要参考两份 MIT 项目的固定版本：Oh Story 的 `story-deslop` 用于核对因果、安排详略和去套话，Chinese Novelist 的对白指南用于区分说话人的目的、口吻和潜台词。网关每次生成只加载本地改写的短指引。[Oh Story 去 AI 味](https://github.com/zenstory-ai/oh-story-claudecode/blob/7f2eb1c11d61bc23c2ded5d2ee6ebf00dccb2cdf/skills/story-deslop/SKILL.md) · [Chinese Novelist 对白指南](https://github.com/PenglongHuang/chinese-novelist-skill/blob/3357582d95de9614aace7e16bc732e0ce822bb6a/references/guides/dialogue-writing.md)
 
 **改全站提示词或完结目标**。在 `src/story/game.ts` 搜索“你是中文互动小说作者”改共用要求，搜索“普通回合必须返回”改普通回合评分说明，搜索“现在写终章”改结局要求。保留程序读取的 JSON 字段，`text` 排第一以支持流式阅读。成熟度分成目标推进、行动后果、线索回收，每项每轮加 0～3 分，总上限分别是 40、30、30。要改硬性目标，改 `addPoints`、`chapter` 和 `limit`：当前从第 15 回合起，成熟度合计达到 80 就收尾，第 20 回合兜底。最早判定回合由 `earliestEndingRound` 控制，网页从网关读取回合区间。旧局已满 20 回合且仍在进行时，下次行动写完结局，保留全部历史回合。[回合与结局源码](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/src/story/game.ts)
 
-**发布源码改动**。在网关仓库运行 `pnpm test` 和 `pnpm build`。测试通过后按网关发布流程上线，现有流程在普通提交推送至 `main` 时自动运行。若同时改了玩家页面，再单独构建发布父仓库的文游页面。上线后用登录账号开一局，核对剧本顺序、开场选项与一轮实际判分。[网关发布流程](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/.github/workflows/deploy.yml) · [网页应用维护](README.md)
+**发布源码改动**。私有目录的剧本调整需独立同步并重启，Git 不会携带这些文件。在网关仓库运行 `pnpm test` 和 `pnpm build`。测试通过后按网关发布流程上线，现有流程在普通提交推送至 `main` 时自动运行。若同时改了玩家页面，再单独构建发布父仓库的文游页面。上线后用登录账号开一局，核对剧本顺序、开场选项与一轮实际判分。[网关发布流程](https://github.com/IssaneRen/trpg-ai-gateway/blob/main/.github/workflows/deploy.yml) · [网页应用维护](README.md)
 
 ## 后续用跑团人物写支线
 
@@ -102,10 +131,8 @@ curl --retry 8 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3001/he
 | 巷口书摊 | `STORY_ROUTE_STALL` |
 | 岛上代笔人 | `STORY_ROUTE_LETTER` |
 
-Grok（含 Cursor 接入）每次尝试最多等 90 秒出现首段正文，其他模型为 60 秒。首字出现时，构思页切到当回合阅读页，并锁定当前作者，之后不限停写时间。玩家主动收尾时使用「续写作者」当前选中的模型。回合内触发自动结局时，由实际写出该回合的作者继续写终章。
+普通模式下，Grok（含 Cursor 接入）每次尝试最多等 90 秒出现首段正文，其他模型为 60 秒。首字出现时，当前场景显示逐字正文，并锁定当前作者，之后不限停写时间。玩家主动收尾时使用「续写作者」当前选中的模型。回合内触发自动结局时，由实际写出该回合的作者继续写终章。
 
 首字前超时、上游报错或校验失败时，按路由选下一个不同型号，静默再试一次。已显示正文后发生错误，页面保留草稿，评分和存档保持在上一次成功提交。可以点击「重新生成本次对话」重试，也可以重新选择作者。重写已保存的回合会沿用原行动和回合开始时的状态。只允许重写当前回合。成功后原位替换，沿用同一局编号和回合数。之前的回合只供回看。
-
-构思动画参考 [SpinKit](https://github.com/tobiasahlin/SpinKit) 与 [CSS Spinner](https://github.com/loadingio/css-spinner) 的纯 CSS 运动设计，书架与阅读视图参考 [Foliate](https://github.com/johnfactotum/foliate) 的书库与专注阅读布局。
 
 管理员在账号中心的「全部文游记录」可按局删除。点击「删除对话记录」后核对玩家、剧本和局号，再确认删除。若该局有新进度，需要刷新并重新确认。删除操作保留在审计日志中。

@@ -12,7 +12,7 @@
 | FU 完整角色卡 | 共写桌 → 剧情与角色 | 账号库的 `fu_tables` 草稿及 `fu_archives` 阶段快照中，`sessionActors` 随卡保存特质、职业、伙伴、可选规则和 JPEG 头像缩略图。头像不引用素材库，原照片不上传。恢复后对照角色数量、头像及旧阶段。 |
 | 服务器书库、工作台、曲库 | 阅读·书、工作台、音乐应用 | `/var/www/trpg-ai-gateway/shared/workbench/` 下的 `reader-books/`、`workbench.v1.enc.json`、`music/`。工作台恢复时要配套原网关环境密钥。私有书库审核见[书库维护说明](../apps/xinzhi-reader.md)。 |
 | 世界观、NPC、对话记忆、线索授权、统计 | 各应用管理功能、网关 | `/var/www/trpg-ai-gateway/shared/` 下的 `knowledge/`、`knowledge-backups/`、`npcs/`、`chat-memory/`、`module-clue-visibility/`、`analytics/`。历史目录 `/var/lib/trpg-ai-gateway/` 存在时也备份。 |
-| 阅读·分析文章目录、模组线索原文、文游剧本与旧账号凭据 | 仅在网关服务器维护，发布时继承，迁移时随当前版本备份 | 线上在 `/var/www/trpg-ai-gateway/current/data/reading/`、`data/module-clues/`、`data/story/catalog.json`、`data/auth/`。文章反馈在账号库。远端内嵌文章、图片依赖原站。 |
+| 阅读·分析文章目录、模组线索原文、文游剧本与旧账号凭据 | 仅在网关服务器维护，发布时继承，迁移时随当前版本备份 | 线上在 `/var/www/trpg-ai-gateway/current/data/reading/`、`data/module-clues/`、`data/story/`（含 `catalog.json` 和各剧的 `*.campaign.json`）、`data/auth/`。文章反馈在账号库。远端内嵌文章、图片依赖原站。 |
 | 主站、应用代码、写作教程、静态资源 | 主仓 `src/`、`apps/`；通过 Git 发布 | `/var/www/trpg-helper/current`、`/var/www/trpg-ai-gateway/current` 均指向各自 `releases/`。备份保留当前链接和实际版本目录，包含发布目录中的运行数据、依赖和凭据配置。 |
 | 站点运行设置、路由、证书 | 服务器配置 | `/var/www/trpg-helper-config/`、`/home/ubuntu/trpg-ai-gateway.env`、`/etc/trpg-ai/`、`/etc/nginx/`、`/etc/letsencrypt/`。Nginx 的 `snippets/trpg-content-active.conf` 当前指向运行时内容。默认静态目录为 `/var/www/html/`。 |
 | AI 工作台 | KP 登录 → `/agent/` | `/var/lib/issane-agent/accounts.v1.json` 保存供应商凭据、预算和聚合用量，同目录的 `conversations.sqlite` 保存对话。目录由 systemd 管理。备份须保密。代码与运行环境位于 `/opt/issane-agent/`，入口与部署见 [AI 工作台](dsh-workbench.md)。 |
@@ -56,7 +56,9 @@ shasum -a 256 -c "$archive.sha256"
 
 ### 剧情·文游
 
-账号库 `shared/workbench/accounts/accounts.sqlite` 中，`story_runs` 逐局保存账号、剧本 ID（`story`）、独立游戏 ID（`runId`）、局号、版本及回合正文。浏览剧本架不会建档。新开一局会新增记录，原局可以继续游玩。首次升级会在事务内从旧表 `story_games` 和 `story_archives` 导入既有记录。评分规则只从网关源码 `src/story/stories.ts` 读取。新评分随回合保存当时的维度名称。以上数据均随账号库在线快照备份。新回合保存操作时间、行动、正文、选项、评分变化与依据。旧回合补评保留原文与已有分数，标注「历史补评」，没有时间戳的回合不补造时间。由账号中心进入自己的记录，管理员可查看全部记录。部署老库时在网关目录执行 `node --env-file=/home/ubuntu/trpg-ai-gateway.env scripts/backfill-story-ratings.mjs /var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`，可重复执行。
+渡轮的分幕配置保存在网关当前版本的 `data/story/ferry-clock.campaign.json`，与 `catalog.json` 一并继承。新局的阶段、证物、条件和场景随 `story_runs.turns` 保存。迁移时使用同一份快照恢复脚本与账号库，核对清单 `storyFiles` 与 `storyCounts`，避免已开局的存档缺少匹配版本。首次启用要单独放入这个私有文件，详见[文游说明](../apps/story-house.md)。剧本版本随新局首回合保存，私有目录中原稿也需保留。公开配图随前端 `apps/story-house/cg/` 发布。画册从本局回合推导，音效偏好只在本地浏览器保存。
+
+账号库 `shared/workbench/accounts/accounts.sqlite` 中，`story_runs` 逐局保存账号、剧本 ID（`story`）、独立游戏 ID（`runId`）、局号、版本及回合正文。浏览剧本架不会建档。新开一局会新增记录，原局可以继续游玩。首次升级会在事务内从旧表 `story_games` 和 `story_archives` 导入既有记录。网关由 `src/story/stories.ts` 加载私有目录和分幕配置。新评分随回合保存当时的维度名称。以上数据均随账号库在线快照备份。新回合保存操作时间、行动、正文、选项、评分变化与依据。旧回合补评保留原文与已有分数，标注「历史补评」，没有时间戳的回合不补造时间。由账号中心进入自己的记录，管理员可查看全部记录。部署老库时在网关目录执行 `node --env-file=/home/ubuntu/trpg-ai-gateway.env scripts/backfill-story-ratings.mjs /var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`，可重复执行。
 
 ### 管理员日志
 
