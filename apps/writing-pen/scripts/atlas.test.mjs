@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as Y from 'yjs'
-import { distanceKm, mapScale, scaleBar } from '../src/lib/atlas.ts'
+import { distanceKm, mapScale, parseCoordinates, savePin, scaleBar } from '../src/lib/atlas.ts'
 import { appendPlace, atlasDiff, coordinates, mapPoint, parseRegions, placeLabel, readAtlas, storyPoints } from '../src/lib/atlas.ts'
 
 test('only reads the JSON and compatible region polygons', () => {
@@ -39,6 +39,32 @@ test('full map extent, equator and signed directions are stable', () => {
     const pin = { name: '岛', ...mapPoint(lon, lat) }
     assert.deepEqual(storyPoints(placeLabel(pin)), [pin])
   }
+})
+
+test('coordinates copied from the atlas and manually typed pairs resolve to the same point', () => {
+  for (const lon of [-180, -13.05, 0, 13.05, 180]) for (const lat of [-90, -24.42, 0, 24.42, 90]) {
+    const point = mapPoint(lon, lat)
+    assert.deepEqual(parseCoordinates(coordinates(point)), point)
+    assert.deepEqual(parseCoordinates(lon + ', ' + lat), point)
+  }
+  assert.deepEqual(parseCoordinates(' 13.05° w，24.42° S '), mapPoint(-13.05, -24.42))
+  assert.deepEqual(parseCoordinates('−13.05 24.42'), mapPoint(-13.05, 24.42))
+  for (const s of ['', '1,', '1,2,3', '12°3°', '10N,20W', '-10E,20N', '181,15', '0,91', '23,NaN']) {
+    assert.equal(parseCoordinates(s), undefined)
+  }
+})
+
+test('saved pins persist with their precise positions and never edit the story or duplicate on re-entry', () => {
+  const draft = new Y.Doc()
+  const pin = { name: '入口', x: .536251, y: .364334 }
+  savePin(draft, pin)
+  savePin(draft, { name: pin.name, ...parseCoordinates(coordinates(pin)) })
+  const copy = new Y.Doc()
+  Y.applyUpdate(copy, Y.encodeStateAsUpdate(draft))
+  assert.deepEqual(Object.values(readAtlas(copy).pins), [pin])
+  assert.equal(copy.getText('sessionPlaces').length, 0)
+  draft.getMap('atlasPins').clear()
+  assert.deepEqual(atlasDiff(readAtlas(draft), readAtlas(copy)), ['移除地标　' + placeLabel(pin)])
 })
 
 test('story locations survive snapshots, edits and revisits independently of permanent pins', () => {

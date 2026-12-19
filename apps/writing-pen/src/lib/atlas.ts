@@ -55,8 +55,31 @@ export function coordinates(point: Point) {
   return angle(lon, 'E', 'W') + '，' + angle(lat, 'N', 'S')
 }
 
+// Accept the displayed coordinate pair as well as signed decimal degrees, longitude first.
+export function parseCoordinates(text: string): Point | undefined {
+  const pair = text.trim().toUpperCase().replaceAll('−', '-').replace(/\s+([°EWNS])/g, '$1')
+    .split(/\s*[,，]\s*|\s+/)
+  if (pair.length !== 2) return
+  function angle(value: string, positive: string, negative: string) {
+    const match = /^([+-]?(?:\d+\.?\d*|\.\d+))°?([EWNS]?)$/.exec(value)
+    if (!match) return NaN
+    const [, amount, direction] = match
+    if (!direction) return Number(amount)
+    if (/^[+-]/.test(amount) || (direction !== positive && direction !== negative)) return NaN
+    return Number(amount) * (direction === negative ? -1 : 1)
+  }
+  return mapPoint(angle(pair[0], 'E', 'W'), angle(pair[1], 'N', 'S'))
+}
+
 export function placeLabel(pin: Pin) {
   return pin.name + '（' + coordinates(pin) + '）'
+}
+
+export function savePin(doc: Y.Doc, pin: Pin) {
+  const pins = doc.getMap<Pin>('atlasPins')
+  const label = placeLabel(pin)
+  for (const existing of pins.values()) if (placeLabel(existing) === label) return
+  pins.set(crypto.randomUUID(), pin)
 }
 
 // The editable story text is the source of truth, including in archived snapshots.

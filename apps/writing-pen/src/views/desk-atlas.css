@@ -64,8 +64,39 @@
 .atlas-canvas > i { position: absolute; top: 0; height: 100%; border-left: 2px solid white; box-shadow: 0 0 4px black; }
 .atlas-canvas path { cursor: pointer; }
 .atlas-canvas path:hover { fill-opacity: .25; stroke: #ffdf80; }
-.atlas-pin { position: absolute; transform: translate(-50%, -100%); padding: 1px 6px; color: #fff; background: #943e25; border-radius: 4px; pointer-events: none; }
+.desk-atlas button.atlas-pin {
+  --pin-color: #943e25;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 2px solid white;
+  border-radius: 50%;
+  color: white;
+  background: var(--pin-color);
+  box-shadow: 0 1px 4px #102832aa;
+}
+.atlas-pin span {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  width: max-content;
+  max-width: 140px;
+  background: var(--pin-color);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.atlas-pin[data-top=true] span { top: 14px; bottom: auto; }
+.atlas-pin[data-edge=left] span { transform: none; }
+.atlas-pin[data-edge=right] span { transform: translateX(-100%); }
 .atlas-pin-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.atlas-pin-row button:first-child { flex: 1; min-width: 0; }
+.atlas-pin-row button:last-child { flex-shrink: 0; }
 .atlas-layout aside { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .atlas-index { margin-bottom: 8px; }
 .atlas-index i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
@@ -76,8 +107,9 @@
   .atlas-layout { grid-template-columns: minmax(0,1fr); }
   .desk-atlas:fullscreen .atlas-layout { grid-template-rows: minmax(160px, 1fr) minmax(80px, 23%); }
 }
-.atlas-pin[data-change='＋'] { background: #00644b; }
-.atlas-pin[data-change='−'] { background: #a02121; text-decoration: line-through; }
+.desk-atlas button.atlas-pin[data-change='＋'] { --pin-color: #00644b; }
+.desk-atlas button.atlas-pin[data-change='−'] { --pin-color: #a02121; }
+.atlas-pin[data-change='−'] span { text-decoration: line-through; }
 .atlas-canvas { cursor: crosshair; }
 .atlas-grid, .atlas-cross { pointer-events: none; }
 .atlas-grid line { stroke: #fff; stroke-opacity: .65; filter: drop-shadow(0 0 1px #173740); }
@@ -115,11 +147,11 @@
   padding-bottom: 10px;
 }
 .atlas-position > :not(strong, strong + button) { grid-column: 1 / -1; }
-.atlas-position span:empty::before { content: "点击地图选取地点"; color: var(--text-dim); }
-.atlas-position span, .atlas-position output { font-variant-numeric: tabular-nums; font-size: 14px; }
-.atlas-position summary { cursor: pointer; font-size: 13px; color: var(--text-dim); }
-.atlas-position form { display: grid; gap: 5px; margin-top: 6px; }
-.atlas-position label { display: grid; grid-template-columns: 3em 1fr; align-items: center; }
+.atlas-position span:empty::before { content: "点击地图选点"; color: var(--text-dim); }
+.atlas-position span { font-variant-numeric: tabular-nums; font-size: 14px; }
+.atlas-position form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px; }
+.atlas-position form input { font-size: 13px; font-variant-numeric: tabular-nums; }
+.atlas-position [aria-invalid=true] { outline: 1px solid var(--accent); }
 .atlas-position input { min-width: 0; padding: 6px; background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 5px; }
 .atlas-position input + button:not(:disabled) { background: var(--accent); color: var(--panel); }
 .atlas-position button:disabled { opacity: .65; }

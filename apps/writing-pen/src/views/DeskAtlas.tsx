@@ -3,8 +3,8 @@ import * as Y from 'yjs'
 import { api, tables } from '../lib/fu-sync'
 import { changeText } from '../lib/desk-session'
 import {
-  appendPlace, coordinates, degrees, distanceKm, mapPoint, mapScale, parseRegions, placeLabel,
-  regionLabel, scaleBar, scaleLabel, storyPoints, type Atlas, type Layer, type MapScale, type Pin, type Point,
+  appendPlace, coordinates, distanceKm, mapPoint, mapScale, parseCoordinates, parseRegions, placeLabel,
+  regionLabel, savePin, scaleBar, scaleLabel, storyPoints, type Atlas, type Layer, type MapScale, type Pin, type Point,
 } from '../lib/atlas'
 import './desk-atlas.css'
 
@@ -111,7 +111,8 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   const [showPins, setShowPins] = useState(true)
   const [diff, setDiff] = useState(false)
   const [region, select] = useState('')
-  const [placing, setPlacing] = useState(false)
+  const [query, setQuery] = useState<string | null>(null)
+  const [invalid, setInvalid] = useState(false)
   const [route, measure] = useState<Point[] | null>(null)
   const [pixels, setPixels] = useState(0)
   const [grid, setGrid] = useState(false)
@@ -124,7 +125,6 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   const cursor = useRef<HTMLSpanElement>(null)
   const canvas = useRef<HTMLDivElement>(null)
   const story = storyPoints(places)
-  const angles = point && degrees(point)
   const place = point && { ...point, name: name.trim() }
   const labels = new Set(story.map(placeLabel))
   const recorded = place && labels.has(placeLabel(place))
@@ -147,6 +147,7 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
   const selected = atlas.regions[region]
   const regions = Object.entries(atlas.regions)
   const pins = Object.entries(atlas.pins)
+  const saved = place && pins.some(([, pin]) => placeLabel(pin) === placeLabel(place))
   const removed = Object.entries(before?.pins || {}).filter(([id]) => !atlas.pins[id])
   const changedRegions = regions.filter(([id]) => before?.regions[id] &&
     (atlas.notes[id] || '') !== (before.notes[id] || '')).map(([id]) => id)
@@ -155,10 +156,22 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
     measure(null)
     setPoint({ x: p.x, y: p.y })
     setName(label)
-    setPlacing(false)
+    setQuery(null)
+    setInvalid(false)
     select('')
     center.current = true
     canvas.current?.parentElement?.scrollIntoView({ block: 'nearest' })
+  }
+  function locateCoordinates() {
+    const p = query === null ? point : parseCoordinates(query)
+    if (!p) return setInvalid(true)
+    const label = coordinates(p)
+    const match = pins.find(([, pin]) => coordinates(pin) === label)?.[1]
+    if (match) setShowPins(true)
+    const known = match || story.find(pin => coordinates(pin) === label)
+    if (known) locate(known, known.name)
+    else if (point && coordinates(point) === label) locate(point, name)
+    else locate(p)
   }
   useEffect(() => {
     if (focus) locate(focus, focus.name)
@@ -246,17 +259,10 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
     const id = (e.target as Element).getAttribute('data-region') || ''
     select(id)
     center.current = false
+    setQuery(null)
+    setInvalid(false)
     setPoint(p)
     setName(id ? regionLabel(atlas, id) : '')
-    if (doc && placing) {
-      const title = window.prompt('地标名称')?.trim()
-      setPlacing(false)
-      if (!title) return
-      const pin = { ...p, name: title.slice(0, 60) }
-      doc.getMap<Pin>('atlasPins').set(crypto.randomUUID(), pin)
-      setName(pin.name)
-      setShowPins(true)
-    }
   }
   function updateNote(value: string) {
     if (!doc || !selected) return
@@ -340,12 +346,14 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
         {!!regions.length && <label><input type="checkbox" checked={borders} onChange={e => setBorders(e.target.checked)} />区域边界</label>}
         <label><input type="checkbox" checked={grid} onChange={e => setGrid(e.target.checked)} />经纬网</label>
         <label><input type="checkbox" checked={guides} onChange={e => setGuides(e.target.checked)} />悬停经纬线</label>
-        <label><input type="checkbox" checked={showPins} onChange={e => setShowPins(e.target.checked)} />地标 {pins.length}</label>
+        <label title="控制已保存的地图地标，不影响剧情地点">
+          <input type="checkbox" checked={showPins} onChange={e => setShowPins(e.target.checked)} />
+          显示地标{pins.length > 0 && '（' + pins.length + '）'}
+        </label>
         {before && <button aria-pressed={diff} onClick={() => { setDiff(!diff); setShowPins(true) }}>标出阶段变化</button>}
-        {scale && <button aria-pressed={!!route} onClick={() => { setPlacing(false); measure(route ? null : []) }}>
+        {scale && <button aria-pressed={!!route} onClick={() => measure(route ? null : [])}>
           {route ? '退出测距' : '测距'}
         </button>}
-        {doc && <button aria-pressed={placing} onClick={() => { measure(null); setPlacing(!placing) }}>{placing ? '取消放置' : '＋ 地标'}</button>}
         <button aria-label="缩小世界地图" disabled={zoom === 1} onClick={() => setZoom(zoom - .5)}>−</button>
         <button title="复位" onClick={() => setZoom(1)}>{zoom * 100}%</button>
         <button aria-label="放大世界地图" disabled={zoom >= 4} onClick={() => setZoom(zoom + .5)}>＋</button>
@@ -354,7 +362,6 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
         </button>}
       </div>
       {diff && before && <small>对比{doc ? '最新存档' : '上一阶段'} · 绿色＋新增、红色−移除，数字为剧情地点，橙色边界为笔记变更区域。</small>}
-      {placing && <small>点击地图放置地标</small>}
       {other && <small>{mode === 'split' ? '左图为 ' + primary.name + '，右图为 ' + other.prefix + other.layer.name :
         mode === 'diff' ? '黑色表示相同，亮色表示不同。不同画风、压缩和分辨率也会产生差异。' : '向右拖动可加深对照图层。'}</small>}
       <div className="atlas-layout">
@@ -378,15 +385,20 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
             {grid && <Graticule />}
             {showPins && [...pins, ...(diff ? removed : [])].map(([id, pin]) => {
               const change = !atlas.pins[id] ? '−' : diff && !before?.pins[id] ? '＋' : ''
-              return <span key={id} className="atlas-pin" data-change={change}
-                style={{left: pin.x * 100 + '%', top: pin.y * 100 + '%'}}>{change}{pin.name}</span>
+              return <button key={id} className="atlas-pin" data-change={change} title={placeLabel(pin)}
+                data-top={pin.y < .15} data-edge={pin.x < .25 ? 'left' : pin.x > .75 ? 'right' : undefined}
+                style={{left: pin.x * 100 + '%', top: pin.y * 100 + '%'}}
+                onClick={e => {
+                  e.stopPropagation()
+                  if (route) measureTo(pin)
+                  else locate(pin, pin.name)
+                }}><span>{change}{pin.name}</span></button>
             })}
             {point && <span className="atlas-cross" style={{left: point.x * 100 + '%', top: point.y * 100 + '%'}} />}
             {[...story, ...removedStory].map((pin, index) => <button key={index} className="atlas-story-marker" title={placeLabel(pin)}
               data-change={index >= story.length ? '−' : diff && !oldLabels.has(placeLabel(pin)) ? '＋' : ''}
               aria-label={placeLabel(pin)} style={{ left: pin.x * 100 + '%', top: pin.y * 100 + '%' }}
               onClick={e => {
-                if (placing) return
                 e.stopPropagation()
                 if (route) measureTo(pin)
                 else locate(pin, pin.name)
@@ -403,32 +415,42 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
         <aside>
           <ScaleSettings scale={scale} apply={doc ? setScale : undefined} />
           <div className="atlas-position">
-            <strong>经纬度</strong>
-            {point ? <>
-              <button onClick={() => { setPoint(undefined); setName(''); select('') }}>清除选点</button>
-              <output>{coordinates(point)}</output>
-              {doc && place && <>
-                <input aria-label="剧情地点名称" placeholder="地点名称" maxLength={60} value={name} onChange={e => setName(e.target.value)} />
-                <button disabled={!place.name || recorded} onClick={() => appendPlace(doc, place)}>
-                  {recorded ? '已记入本次剧情' : '记入本次剧情'}
-                </button>
-              </>}
-            </> : <span ref={cursor} />}
-            <details>
-              <summary>输入经纬度定位</summary>
-              <small>图心为零点，东经、北纬为正，西经、南纬为负。</small>
-              <form key={point ? coordinates(point) : 'empty'} onSubmit={e => {
-                e.preventDefault()
-                const data = new FormData(e.currentTarget)
-                const p = mapPoint(Number(data.get('lon')), Number(data.get('lat')))
-                if (p) locate(p)
-              }}>
-                <label>经度<input name="lon" defaultValue={angles?.lon} type="number" min="-180" max="180" step="0.01" placeholder="−180 ~ 180" required /></label>
-                <label>纬度<input name="lat" defaultValue={angles?.lat} type="number" min="-90" max="90" step="0.01" placeholder="−90 ~ 90" required /></label>
-                <button>定位</button>
-              </form>
-            </details>
+            <strong>经纬度定位</strong>
+            {(point || query !== null) && <button onClick={() => {
+              setPoint(undefined); setName(''); setQuery(null); setInvalid(false); select('')
+            }}>清除选点</button>}
+            <form onSubmit={e => { e.preventDefault(); locateCoordinates() }}>
+              <input aria-label="经度，纬度" aria-invalid={invalid} placeholder="例 13.05, 24.42"
+                value={query ?? (point ? coordinates(point) : '')} onFocus={e => e.target.select()}
+                onChange={e => { setQuery(e.target.value); setInvalid(false) }} required />
+              <button>定位</button>
+            </form>
+            {invalid && <small role="alert">请先填经度（±180°），再填纬度（±90°），用逗号分隔。</small>}
+            {!invalid && query !== null && <small>按回车定位。西经、南纬用负数或 W、S。</small>}
+            {query === null && !point && <>
+              <span ref={cursor} />
+              <small>可粘贴地图坐标，或输入经度、纬度。西经、南纬用负数。</small>
+            </>}
+            {query === null && doc && place && <>
+              <input aria-label="地点名称" placeholder="地点名称（可选）" maxLength={60} value={name} onChange={e => setName(e.target.value)} />
+              <button disabled={!!saved} onClick={() => {
+                const pin = { ...place, name: place.name || '地标 ' + (pins.length + 1) }
+                savePin(doc, pin)
+                setName(pin.name)
+                setShowPins(true)
+              }}>{saved ? '已保存为地标' : '保存为地标'}</button>
+              <button disabled={!place.name || recorded} onClick={() => appendPlace(doc, place)}>
+                {recorded ? '已记入本次剧情' : '记入本次剧情'}
+              </button>
+            </>}
           </div>
+          {!!pins.length && <strong>已保存的地标</strong>}
+          {pins.map(([id,pin]) => <div className="atlas-pin-row" key={id}>
+            <button onClick={() => { setShowPins(true); locate(pin, pin.name) }}>{pin.name}<small>{coordinates(pin)}</small></button>
+            {doc && <button onClick={() => {
+              if (window.confirm('移除地标「' + pin.name + '」？')) doc.getMap('atlasPins').delete(id)
+            }}>移除</button>}
+          </div>)}
           {!!story.length && <>
             <strong>{doc ? '本次剧情' : '本阶段剧情'}</strong>
             {story.map((pin, index) => <button key={index} onClick={() => locate(pin, pin.name)}>
@@ -454,12 +476,6 @@ export default function DeskAtlas({ atlas, before, doc, owner, user, places, pre
               {changedRegions.includes(region) && <small>{doc ? '最新存档' : '上一阶段'} · {before?.notes[region] || '无笔记'}</small>}
             </> : <small>点击区域查看地理资料{doc && '，可补充笔记'}。</small>}
           </>}
-          {!!pins.length && <strong>地标</strong>}
-          {pins.map(([id,pin]) => <div className="atlas-pin-row" key={id}>
-            <button onClick={() => locate(pin, pin.name)}>{pin.name}<small>{coordinates(pin)}</small></button>{doc && <button onClick={() => {
-              if (window.confirm('移除地标「' + pin.name + '」？')) doc.getMap('atlasPins').delete(id)
-            }}>移除</button>}
-          </div>)}
           <small>切换底图、缩放和对照只影响自己的视图。</small>
         </aside>
       </div>
