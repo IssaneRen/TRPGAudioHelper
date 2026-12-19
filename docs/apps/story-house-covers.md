@@ -43,3 +43,9 @@ Early morning, worn narrow concrete stairwell in a Chinese walk-up apartment wit
 [![小舒在饭店门口回过头，柜台上垂下一张长账单](../../apps/story-house/public/cg/provider/thumb.webp)](../../apps/story-house/public/cg/provider/cover.webp)
 
 Just after a crowded family dinner at an ordinary Chinese restaurant. Foreground camera at the cash register looking toward the open front door. A long itemised paper receipt held by a cashier curls through the light in the foreground. In focus near center a tired, lovely 29-year-old Chinese woman with shoulder-length soft hair, beige trench coat, phone in one hand, turns back toward the counter from the doorway with a searching expression. Tail lights of a waiting taxi outside through damp glass, empty red upholstered chairs, rich amber tungsten and bottle-green night.
+
+## 婚礼桌上有三副碗筷
+
+[![小满的菜单和阿岑挪开的香菜碟](../../apps/story-house/public/cg/affair/thumb.webp)](../../apps/story-house/public/cg/affair/cover.webp)
+
+A delicate triangular social crisis at a wedding banquet tasting dinner. FIRST PERSON at a private round restaurant table. Two different fully clothed Chinese women in their early thirties sit close across from the viewer. An elegant woman with jet black bob hair in an ivory blouse pauses over an open crimson banquet menu, looking sideways at the other woman with hurt suspicion. The other, a wavy-haired woman in a dark emerald shirt, quietly nudges a tiny saucer of cilantro away. Three white porcelain place settings, two across and one foreground, red wedding flowers, gold light bleeding through screens, indigo shadows. Restrained mature romance, faces close to center.
