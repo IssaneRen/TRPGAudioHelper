@@ -24,7 +24,7 @@ DATA = """
 UNITS = ["trpg-ai-gateway", "weekly-report", "lucius-note", "public-files"]
 RELEASES = [Path(p) for p in ("/var/www/trpg-helper", "/var/www/trpg-ai-gateway", "/opt/weekly-report")]
 ACCOUNT_DATABASE = "var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite"
-# video_configs stores embedded sticker images and one cover source per script. PNG/ZIP exports stay on the client. Built-in sticker drawings ship in the captured frontend release.
+# video_configs stores embedded hook images, cutaway sheets/audio, sticker images and one cover source per script. PNG/ZIP exports stay on the client. Built-in sticker drawings ship in the captured frontend release.
 # Keep fu_tables and fu_archives together with fu_assets. Both snapshots include atlasScale in sessionConfig and reference private image IDs.
 # FU sessionActors fields and JPEG portrait thumbnails are embedded in those snapshots. No separate portrait directory.
 REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
@@ -157,6 +157,10 @@ def create():
             "videoFiles": sorted(p.name for p in (root / ACCOUNT_DATABASE).parents[1].joinpath("video-presets").glob("*") if p.is_file()),
             "containers": images.splitlines(),
             "socialFiles": sorted(p.name for p in (root / "var/www/trpg-content/social").glob("*") if p.is_file()),
+            "memeImageCount": len(list((root / versions["/var/www/trpg-helper/current"].lstrip("/")
+                                        / "apps/meme-maker/library").glob("*.jpg"))),
+            "memeDrafts": "browser only, excluded from server backups",
+            "writingArchiveCount": len(list((root / ACCOUNT_DATABASE).parents[1].joinpath("writing-archives").glob("*.tar.gz"))),
             "mode": "live file copy with per-database SQLite snapshots"
         }, indent=2) + "\n")
         archive = stage / name

@@ -14,6 +14,7 @@
 | 世界观、NPC、对话记忆、线索授权、统计 | 各应用管理功能、网关 | `/var/www/trpg-ai-gateway/shared/` 下的 `knowledge/`、`knowledge-backups/`、`npcs/`、`chat-memory/`、`module-clue-visibility/`、`analytics/`。历史目录 `/var/lib/trpg-ai-gateway/` 存在时也备份。 |
 | 阅读·分析文章目录、模组线索原文、文游剧本与旧账号凭据 | 仅在网关服务器维护，发布时继承，迁移时随当前版本备份 | 线上在 `/var/www/trpg-ai-gateway/current/data/reading/`、`data/module-clues/`、`data/story/`（含 `catalog.json` 和各剧的 `*.campaign.json`）、`data/auth/`。文章反馈在账号库。远端内嵌文章、图片依赖原站。 |
 | 主站、应用代码、写作教程、静态资源 | 主仓 `src/`、`apps/`；通过 Git 发布 | `/var/www/trpg-helper/current`、`/var/www/trpg-ai-gateway/current` 均指向各自 `releases/`。备份保留当前链接和实际版本目录，包含发布目录中的运行数据、依赖和凭据配置。 |
+| 梗图制作器图库 | [素材来源与维护](../apps/meme-maker.md) | 随主站版本保存于 `/var/www/trpg-helper/current/apps/meme-maker/library/`。恢复后在该目录运行 `sha256sum -c checksums.txt`，对照备份清单 `memeImageCount`。作品草稿只在原浏览器 localStorage 的 `meme-maker.work.v1.` 前缀下，服务器不备份。自选图片刷新后需重选，换机前请导出 PNG 并保留原图。 |
 | 站点运行设置、路由、证书 | 服务器配置 | `/var/www/trpg-helper-config/`、`/home/ubuntu/trpg-ai-gateway.env`、`/etc/trpg-ai/`、`/etc/nginx/`、`/etc/letsencrypt/`。Nginx 的 `snippets/trpg-content-active.conf` 当前指向运行时内容。默认静态目录为 `/var/www/html/`。 |
 | AI 工作台 | KP 登录 → `/agent/` | `/var/lib/issane-agent/accounts.v1.json` 保存供应商凭据、预算和聚合用量，同目录的 `conversations.sqlite` 保存对话。目录由 systemd 管理。备份须保密。代码与运行环境位于 `/opt/issane-agent/`，入口与部署见 [AI 工作台](dsh-workbench.md)。 |
 | 周报 | 管理员 → 周报 | `/opt/weekly-report/current` 和目标发布目录、`/var/lib/weekly-report/`、`/etc/weekly-report.env`。Nginx 内部认证配置随 `/etc/nginx/` 迁移。 |
@@ -21,6 +22,7 @@
 | 海豹骰子、NapCat、QQ 登录数据 | Docker Compose | 整个 `/opt/sealdice-dice/`，含 Compose、环境文件、`data/`、`backups/`、`napcat/config/`、`napcat/QQ_DATA/`。归档清单记录容器镜像名和本机镜像 ID。迁移 QQ 后可能需要重新登录。 |
 | 开机服务 | systemd | `/etc/systemd/system/` 中的 `trpg-ai-gateway.service`、`lucius-note.service`、`weekly-report.service`、`public-files.service` 及同名 `.service.d/`。还原后重新 enable。 |
 | 写作手稿、世界观、IF 线；阅读器本地数据 | 原设备上「写作·笔 → 更多 → 导出」整书 JSON；「阅读·书 → 设置 → 导出备份」 | 保存在原浏览器。另存本地书籍原文件，换设备时一并带走。共享书评和服务器书库随服务器备份迁移。 |
+| 写作手稿的私有归档 | 手动保存整书 JSON、章节、导出文件及创作记录 | `/var/www/trpg-ai-gateway/shared/workbench/writing-archives/` 随网关共享目录备份。对照清单 `writingArchiveCount`，用 `sha256sum` 核对压缩包文件名末尾的 12 位摘要。解压后在「写作·笔」导入 `*.writing-pen.json`。浏览器后续修订需重新导出归档，手稿不得放入站点静态目录。 |
 | 域名、IP 白名单、安全组 | 腾讯云控制台及域名解析控制台 | 单独核对 DNS、安全组、IP 访问限制和各设备出口地址。主机文件归档无法复制云侧规则。 |
 
 ## 备份
@@ -73,4 +75,5 @@ Gateway 在 `shared/analytics/audit.sqlite` 保存访问事件、AI 请求及模
 - 登录可读的初始配置、故事和压缩音轨在 `/var/www/trpg-ai-gateway/shared/workbench/video-presets/`，含 `defaults.json` 和 8 个 MP3。文件通过登录网关提供。部署代码时保留此目录，勿复制到主站或公开 Git。
 - 仅 KP 可更新的配置、内含脚本和锁版快照保存在 `shared/workbench/accounts/accounts.sqlite` 的 `video_configs`，每种形式的默认配置在 `video_defaults`。快照记录锁版账号、时间、参数和内容及成片摘要。新机器要同时恢复账号库和完整初始素材目录。备份清单的 `videoCounts` 与 `videoFiles` 可用于核对。
 - K 线脚本的封面和自选贴纸以内嵌图片保存在原有配置 JSON 中，内置贴纸按编号引用，随工作室静态资源恢复。迁移时需保留支持对应编号的前端版本。每个脚本仅保存一张封面原图。五种尺寸的 PNG 和 ZIP 由浏览器导出，不纳入服务器备份。
+- 开场梗图、名场面的静图或 36 帧拼图、可选插曲均内嵌在同一份 video_configs 配置里，沿用账号库备份。原 MOV、MP4 或 WebM 不上传，换机重剪时另留原件。
 - 脚本画幅与分类保存在现有配置中。同人小剧场的原视频、头像和标注 JSON 只存于本机。每个账号的本地草稿、导入文件、生成记录、编码组件和下载的 MP4 不进入服务器备份。清除站点数据或换电脑前请在「管理视频配置」导出 JSON，自行保留成片。
