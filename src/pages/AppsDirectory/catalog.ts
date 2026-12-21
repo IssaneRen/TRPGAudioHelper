@@ -1,5 +1,12 @@
 export const apps = [
   {
+    id: "meme-maker",
+    name: "梗图制作器",
+    summary: "拼一张人设九宫格，给万物排个从夯到拉，或给表情包配字。",
+    href: "/apps/meme-maker/",
+    icon: "/apps/meme-maker/icon.svg",
+  },
+  {
     id: "story-house",
     name: "剧情·文游",
     summary: "登录后选一本剧本，用自己的行动推进剧情，随时续玩或收尾。",

@@ -1,0 +1,14 @@
+{
+  "name": "meme-maker-minitool",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs --reward",
+    "test": "node --test checks.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "esbuild": "0.25.12",
+    "sharp": "0.35.6"
+  }
+}

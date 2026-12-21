@@ -35,6 +35,7 @@ const tools: Group[] = [
 
 const creation: Group[] = [
   ["开始创作", [
+    ["梗图制作器", "做人设九宫格、从夯到拉和单图表情包。", "/apps/meme-maker/"],
     ["写作·笔", "组织章节、大纲、人物关系和设定。", "/apps/writing-pen/"],
     ["TRPG 设定共写桌", "和团友共写世界、绘制地图。", "/apps/writing-pen/?desk", "login"],
     ["音乐·听", "用四条音轨编曲，导出曲谱或 WAV。", "/apps/music-listen/studio/"],

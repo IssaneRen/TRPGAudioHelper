@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>梗图制作器by白羽朱樱</title>
+<meta name="description" content="用表情包做印象九宫格、好友印象收集、初见对比、反应三连、从夯到拉和单图配字。免费导出无水印图片。">
+<link rel="icon" href="./icon.svg">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<header>
+  <a href="/apps/" class="home" title="返回应用目录" aria-label="返回应用目录"><svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></svg></a>
+  <img src="./icon.svg" width="40" height="40" alt="">
+  <h1>梗图制作器<small>by 白羽朱樱</small></h1>
+  <nav aria-label="制作器" hidden><button id="switch">‹ 选版式</button><strong id="mode"></strong><small id="saved" role="status"></small></nav>
+  <button id="works"><svg viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>我的作品<span id="total"></span></button>
+  <div class="actions" hidden>
+    <button id="undo" title="撤销" aria-label="撤销"><svg viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M3 9h12a5 5 0 0 1 0 10h-4"/></svg></button>
+    <button id="redo" title="重做" aria-label="重做"><svg viewBox="0 0 24 24"><path d="m16 4 5 5-5 5m5-5H9a5 5 0 0 0 0 10h4"/></svg></button>
+    <button id="export" class="primary"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg>导出图片</button>
+  </div>
+</header>
+<section id="chooser">
+  <div class="intro"><h2>今天做什么梗图？</h2><p>选版式开始新图，也可以从模板新建。</p></div>
+  <button id="resume" hidden></button>
+  <div id="cards"></div>
+  <footer>共用一个图库 · 本地图片不上传 · 免费导出无水印 PNG</footer>
+</section>
+<main hidden>
+  <section class="library" id="library">
+    <div class="heading"><h2>梗图库 <small id="count"></small></h2>
+      <button id="upload"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>本地图片</button>
+      <input id="files" type="file" accept="image/*" multiple hidden>
+    </div>
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m16 16 5 5"/></svg>
+      <input type="search" placeholder="搜梗图或配文" aria-label="搜索梗图" id="query"></label>
+    <div id="filters"></div>
+    <div id="results" aria-label="素材列表"></div>
+    <footer>选中格子后点图替换 · 也可以直接拖入<br>素材来自微博公开帖、热梗表情包网和 <a href="https://github.com/zhaoolee/ChineseBQB" target="_blank" rel="noopener">ChineseBQB</a>，原图权利归各自作者</footer>
+  </section>
+  <section class="studio">
+    <div id="presets">
+      <button id="blank">＋ 新建空白</button>
+      <button id="templates">从模板新建</button>
+      <button id="copyWork" title="另存为一份独立的作品">另存副本</button>
+    </div>
+    <div class="workspace">
+      <div id="paper"><canvas aria-label="梗图预览，点击选择格子，拖动换位"></canvas><div id="selection"></div><div id="target" hidden></div></div>
+    </div>
+    <div class="hint"><span id="hint"></span><span id="dimensions"></span></div>
+  </section>
+  <div id="mobile">
+    <button data-panel="images" aria-controls="library">换图片</button>
+    <button data-panel="text" aria-controls="edit">改文字 / 裁剪</button>
+    <button id="fold" aria-controls="library edit" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg><span>收起</span></button>
+  </div>
+  <section class="edit" id="edit">
+    <h2>画布设置</h2>
+    <label>标题<input id="title" maxlength="32" placeholder="留空可隐藏"></label>
+    <div class="pair" id="columns" hidden><label>左栏<input id="left" maxlength="12"></label><label>右栏<input id="right" maxlength="12"></label></div>
+    <div id="forms" hidden>
+      <button id="empty">清空图片，做一张互填空表</button>
+      <button id="shareForm" title="链接包含标题与六道题，不含图片">复制空表链接给朋友</button>
+    </div>
+    <div id="tiers" hidden><span>分档名称</span><div id="rowNames"></div></div>
+    <div class="heading"><h2 id="position">当前格子</h2><div class="step"><button id="prev" aria-label="上一张">‹</button><button id="next" aria-label="下一张">›</button></div></div>
+    <label>配文<textarea id="caption" rows="2" maxlength="40" placeholder="写下这张图的梗"></textarea></label>
+    <label id="lettering" hidden><span id="lineLabel"></span><textarea id="line" rows="2" maxlength="32" placeholder="最多两行"></textarea></label>
+    <div id="ranking" hidden><label>所在档位<select id="tier"></select></label>
+      <div class="pair"><button id="add">＋ 添加一张</button><button id="remove">移除这张</button></div></div>
+    <details id="advanced"><summary>高级自定义</summary>
+    <div class="pair" id="fit"><button>填满格子</button><button>完整显示</button></div>
+    <div id="ranges">
+      <label>缩放<input type="range" min="100" max="300" id="zoom"><output></output></label>
+      <label>左右<input type="range" min="-100" max="100" id="x"><output></output></label>
+      <label>上下<input type="range" min="-100" max="100" id="y"><output></output></label>
+    </div>
+    <button id="repeat">其余八格都用这张图</button>
+    </details>
+    <button id="shuffle"><svg viewBox="0 0 24 24"><path d="M3 6h2c6 0 8 12 14 12h2m-4-4 4 4-4 4M3 18h2c2 0 3-1 5-3m4-6c1-2 3-3 5-3h2m-4-4 4 4-4 4"/></svg>随机换图，保留配文</button>
+    <footer>本地图片仅用于本页，不入库，刷新即清空</footer>
+  </section>
+</main>
+<dialog id="output"><div class="heading"><h2>保存梗图</h2><button id="close" aria-label="关闭">✕</button></div>
+  <img id="finished" alt="生成的梗图，可长按保存">
+  <p>手机上也可以长按图片保存</p><div class="pair"><button id="copy">复制图片</button><a class="primary" id="download" download>下载 PNG</a></div>
+</dialog>
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="heading"><h2 id="pickerTitle"></h2><button id="dismiss" aria-label="关闭">✕</button></div>
+  <p id="description"></p>
+  <div id="choices"></div>
+  <div id="pagination" role="navigation" aria-label="模板翻页" hidden>
+    <button id="prevPage">上一页</button>
+    <span id="pageLabel" aria-live="polite"></span>
+    <button id="nextPage">下一页</button>
+  </div>
+</dialog>
+<div role="status" hidden id="notice"></div>
+</body>
+</html>
