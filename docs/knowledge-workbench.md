@@ -2,6 +2,8 @@
 
 维护入口在 `/workbench/knowledge`，也可从已登录的工作台打开。空库提供可随时重开的四步引导。世界观、文章与关系由维护者创建。文章编辑使用 Markdown，「阅读」直接渲染当前编辑内容。
 
+本机有私有资料目录 `knowledge/coc/` 时，运行 `node scripts/query-knowledge.mjs --worlds` 可看到《克苏鲁的呼唤·纪年研究库》。运行 `node scripts/query-knowledge.mjs "克苏鲁的呼唤·纪年研究库" "危险地图 1920 马萨诸塞"` 可按年份和地点查询，也可将末尾参数换成人物、作品或路线关键词。导入备份和两份带逐镜出处的地图视频稿见本机 `knowledge/coc/README.md`。私有资料和配套 Python 脚本不随 Git 分发。
+
 ## 日常维护
 
 - 世界观中的文章、关系、检索索引和 Agent 凭据存入该世界观的 SQLite。人物 Wiki 可按条目关联。要让 Agent 查到一段 Wiki 引文，先检查保密内容，将希望使用的片段和出处加入私人原稿。
