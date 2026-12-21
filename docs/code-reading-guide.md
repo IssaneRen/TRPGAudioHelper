@@ -30,7 +30,6 @@
 1. `index.html`
    - 浏览器入口。
    - 包含 `#root` 容器。
-   - 额外加载 `/lib/live2dcubismcore.min.js`，这是 Live2D Cubism Core SDK。
 
 2. `src/main.tsx`
    - React 应用挂载入口。
@@ -40,7 +39,7 @@
 3. `src/App.tsx`
    - 路由入口。
    - 使用 `React.lazy` 懒加载四个功能页。
-   - `/`、`/module-tool`、`/soundboard`、`/blog` 都套在 `TabLayout` 里。
+   - `/trpg` 使用 `TabLayout`，默认显示 `ProfileTab`。
    - 全局 `Toaster` 也在这里挂载。
 
 4. `src/components/TabLayout.tsx`
@@ -98,79 +97,11 @@ index.html
 
 ## Live2D 实现技术栈
 
-相关文件：
+1. 打开 `/trpg` 时，`src/pages/ProfileTab/index.tsx` 读取 `public/config/profile.json`，将 `live2dModelPath` 传给 `Live2DBackground.tsx`。白羽的默认路径是 `/live2d/baiyu/rig.json`。
+2. 组件通过 iframe 打开 `/live2d/player.html?rig=/live2d/baiyu/rig.json`。`public/live2d/player.js` 使用与 [LangCore Live2D Studio](https://github.com/Misakago/langcore-live2d-studio) 相同的 `banana-live2d-player@0.9.0`，按 `rig.json` 的定义加载 `parts/` 中的图层，用 WebGL2 渲染角色。
+3. 点击角色可触发微笑和抛骰。浏览器不支持 WebGL2 或用户开启「减少动态效果」时，页面显示模型目录下的 `preview.png`。
 
-- `index.html`
-- `src/pages/ProfileTab/index.tsx`
-- `src/pages/ProfileTab/Live2DBackground.tsx`
-- `public/lib/live2dcubismcore.min.js`
-- `public/live2d/Hiyori/**`
-
-### 技术栈
-
-- `pixi.js@7.4.3`：WebGL/Canvas 渲染引擎。
-- `pixi-live2d-display@0.5.0-beta`：把 Live2D Cubism 模型接到 PixiJS 舞台中。
-- Live2D Cubism Core：通过 `public/lib/live2dcubismcore.min.js` 暴露 `window.Live2DCubismCore`。
-- React lazy/Suspense：`ProfileTab` 中懒加载 Live2D 组件，避免首屏同步加载大依赖。
-- Framer Motion：Live2D 所在 Hero 层参与滚动视差和透明度变化。
-
-### 加载链路
-
-1. `index.html` 使用脚本标签加载 Cubism Core：
-
-```html
-<script src="/lib/live2dcubismcore.min.js" async></script>
-```
-
-2. `ProfileTab/index.tsx` 懒加载 `Live2DBackground`：
-
-```tsx
-const Live2DBackground = lazy(() =>
-  import("./Live2DBackground").then((m) => ({ default: m.Live2DBackground }))
-);
-```
-
-3. Hero 区域传入本地模型路径：
-
-```tsx
-<Live2DBackground
-  modelPath="/live2d/Hiyori/Hiyori.model3.json"
-  opacity={0.4}
-  className="h-full w-full"
-/>
-```
-
-4. `Live2DBackground.tsx` 初始化 PixiJS：
-
-```tsx
-const app = new PIXI.Application({
-  view: canvas,
-  width,
-  height,
-  backgroundAlpha: 0,
-  antialias: true,
-  autoDensity: true,
-  resolution: window.devicePixelRatio || 1,
-});
-```
-
-5. 等待 Cubism Core 加载完成后，通过 `Live2DModel.from(modelPath, { autoInteract: true })` 创建模型，并加入 `app.stage`。
-
-### 关键实现点
-
-- `window.PIXI = PIXI`：`pixi-live2d-display` 需要全局 `PIXI`，用于注册 ticker 自动更新。
-- `waitForCubismCore()`：因为 Cubism Core 是 async script，组件内部会轮询等待 `window.Live2DCubismCore` 存在。
-- `waitForNonZeroSize()`：等父容器有非零尺寸后才初始化，避免 canvas 宽高为 0。
-- `fitModelToContainer()`：根据容器高度缩放模型，并把模型 anchor 设为中心。
-- `model.on("hit", hitHandler)`：点击不同 hit area 触发动作或表情，例如 Body 触发 `tap_body`。
-- cleanup 中销毁模型和 Pixi app，避免 WebGL 资源泄漏。
-- `ProfileTab` 里使用 `useReducedMotion()`，用户开启减少动效时不渲染 Live2D 背景。
-
-### 常见风险
-
-- `pixi-live2d-display@0.5.0-beta` 依赖 PixiJS v7，不能随意升级到 PixiJS v8。
-- Live2D 模型资源比较多，路径必须保持相对 `public/` 正确。
-- WebGL 和 Live2D 在移动端可能有性能压力，所以当前只作为低透明度背景层。
+更换角色时，将模型定义、图层和预览图一同放入 `public/live2d/` 下的新目录，再更新 `live2dModelPath`。发布时要包含 `config/profile.json` 与 `live2d/`。刷新 `/trpg` 后验证点击动作，单看静态立绘无法判断播放器是否启动。
 
 ## 音频播放实现技术栈
 
@@ -303,7 +234,7 @@ audioManager.stopAll();
 
 如果目标是改功能，建议优先读：
 
-- 改个人主页或 Live2D：`ProfileTab/index.tsx`、`Live2DBackground.tsx`。
+- 跑团个人页和 Live2D 入口见 `ProfileTab/index.tsx`、`Live2DBackground.tsx`，动作和交互见 `public/live2d/player.js`。
 - 改线索图：`ModuleToolTab/index.tsx`、`ClueNode.tsx`、`AnimatedEdge.tsx`、`use-clue-store.ts`。
 - 改音效键盘：`SoundboardTab/index.tsx`、`use-audio-manager.ts`、`use-soundboard-store.ts`、`keyboard-layout.ts`。
 - 改导入导出：`utils/json-io.ts` 和各 store 的 localStorage 读写。

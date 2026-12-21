@@ -3,7 +3,7 @@
   "subtitle": "TRPG Keeper / 模组设计师 / 故事编织者",
   "bio": "一位热爱克苏鲁神话的 TRPG 主持人，致力于为每位玩家创造难忘的跑团体验。从迷雾笼罩的维多利亚时代到星际之间的虚空，每一场冒险都是一段独特的旅程。其他规则也在小圈子带，但是不太专业就先不写啦（#尴尬挠头）",
   "disclaimer": "本人所有跑团活动均为娱乐目的。参与者需年满18岁，且了解TRPG的基本规则。所有模组内容均为虚构，与现实无关。跑团过程中如感到不适，请随时告知KP暂停或退出。我们尊重每一位玩家的感受，安全牌（X卡机制）全程有效。",
-  "live2dModelPath": "/live2d/Hiyori/Hiyori.model3.json",
+  "live2dModelPath": "/live2d/baiyu/rig.json",
   "stats": [
     {
       "label": "带团场次",

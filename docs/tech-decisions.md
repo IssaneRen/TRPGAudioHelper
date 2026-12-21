@@ -286,26 +286,15 @@ AI NPC 对话需要按 NPC + PL 隔离，并避免前端继续用明文 `pl.xxx`
 
 ---
 
-## TD-016: Live2D Web 渲染 — pixi-live2d-display
+## TD-016 跑团页的 Live2D 播放器
 
-- **日期**：2026-04-18
-- **状态**：已确定
-
-### 背景
-
-用户希望在 ProfileTab Hero 区域展示 Live2D 角色立绘作为背景，支持鼠标追踪和点击互动。
+2026-04-18 采用 PixiJS 和 Cubism。2026-12-21 更换白羽立绘后，改用 [LangCore Live2D Studio](https://github.com/Misakago/langcore-live2d-studio) 的分层模型格式和 `banana-live2d-player@0.9.0`。
 
 ### 决策
 
-选择 **pixi-live2d-display@0.5.0-beta** + **pixi.js@7.4.3**。Cubism 4 完整支持、内置鼠标追踪和 hit detection、社区最成熟的 Web Live2D 方案。Cubism 4 Core SDK 通过 CDN script 标签引入。
-
-备选方案 oh-my-live2d 更轻量但社区小、CubismSdkForWeb 官方 SDK 集成成本过高。
-
-### 后续关注
-
-- pixi-live2d-display 最后更新 2023 年底，PixiJS v8 不兼容，需关注社区 fork
-- Live2D 模型替换为用户自有资源
-- 移动端 WebGL 性能表现
+- `rig.json` 记录各图层的图片路径、绘制顺序和旋转中心。跑团页通过 `public/config/profile.json` 中的 `live2dModelPath` 选择模型。
+- `Live2DBackground.tsx` 通过 iframe 加载独立播放器 `public/live2d/player.html`，将 WebGL2 渲染与点击交互留在播放器内，其他页面无需加载播放器。
+- 在 WebGL2 不可用或用户开启「减少动态效果」时显示 `preview.png`，保留角色立绘。
 
 ---
 

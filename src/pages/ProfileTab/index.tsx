@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { motion, useScroll, useTransform, useReducedMotion } from "framer-motion";
 import { BookOpen, Users, Shield, Star, MessageCircle } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,10 +9,7 @@ import { Link } from "react-router";
 import { ModulePreviewCard } from "@/features/modules/ModulePreviewCard";
 import type { WikiIndexPayload, WikiModule } from "@/types/wiki";
 import type { LucideIcon } from "lucide-react";
-
-const Live2DBackground = lazy(() =>
-  import("./Live2DBackground").then((m) => ({ default: m.Live2DBackground }))
-);
+import { Live2DBackground } from "./Live2DBackground";
 
 type ModuleStatus = "prepared" | "pending" | "completed";
 
@@ -83,7 +80,7 @@ export default function ProfileTab() {
 
   useEffect(() => {
     if (profileCache) return;
-    fetch("/config/profile.json")
+    fetch("/config/profile.json", { cache: "no-cache" })
       .then((r) => r.json())
       .then((data: ProfileConfig) => {
         profileCache = data;
@@ -141,29 +138,24 @@ export default function ProfileTab() {
   return (
     <div className="space-y-0">
       {/* ===== Section 1: Hero ===== */}
-      <section ref={heroRef} className="relative flex min-h-[50vh] sm:min-h-[70vh] items-center justify-center overflow-hidden -mx-4 -mt-6 px-4">
+      <section ref={heroRef} className="relative flex flex-col md:flex-row items-center justify-center overflow-hidden -mx-4 px-4">
         <div className="absolute inset-0 bg-gradient-to-b from-background via-background to-transparent" />
         <div className="absolute inset-0 opacity-[0.03]" style={{
           backgroundImage: `radial-gradient(circle at 30% 40%, oklch(0.55 0.12 160 / 15%) 0%, transparent 50%),
             radial-gradient(circle at 70% 60%, oklch(0.45 0.10 290 / 15%) 0%, transparent 50%)`
         }} />
-        {!shouldReduceMotion && (
-          <Suspense fallback={null}>
-            <motion.div
-              style={{ y: heroY, opacity: heroOpacity }}
-              className="absolute inset-0 z-[1]"
-            >
-              <Live2DBackground
-                modelPath={profile.live2dModelPath}
-                opacity={0.4}
-                className="h-full w-full"
-              />
-            </motion.div>
-          </Suspense>
-        )}
         <motion.div
           style={{ y: heroY, opacity: heroOpacity }}
-          className="relative z-10 text-center space-y-6 max-w-2xl"
+          className="relative flex h-[min(48svh,110vw)] w-full justify-center md:h-[min(70vh,62vw)] md:w-1/2 md:justify-end"
+        >
+          <Live2DBackground
+            modelPath={profile.live2dModelPath}
+            reducedMotion={!!shouldReduceMotion}
+          />
+        </motion.div>
+        <motion.div
+          style={{ y: heroY, opacity: heroOpacity }}
+          className="relative z-10 text-center space-y-3 md:space-y-6 max-w-2xl md:w-1/2"
         >
           <motion.div
             initial={{ opacity: 0, y: 30 }}
@@ -186,7 +178,7 @@ export default function ProfileTab() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.4 }}
             transition={{ duration: 1, delay: 1.2 }}
-            className="pt-8 text-sm text-muted-foreground"
+            className="pt-3 md:pt-8 text-sm text-muted-foreground"
           >
             向下滚动探索更多
           </motion.div>

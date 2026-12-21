@@ -10,7 +10,7 @@
 
 - 静态展示个人信息，数据来自 `public/config/profile.json` 配置文件
 - 7 段长滚动页：Hero视差 + 关于我 + 数据统计 + 跑团理念 + 模组库 + 免责声明 + 联系方式
-- Live2D 角色背景（pixi.js + pixi-live2d-display）
+- `/trpg` 首屏默认展示白羽。点击角色可触发微笑和抛骰动作，开启「减少动态效果」时显示静态立绘。
 - 无编辑功能，修改内容直接编辑 JSON 配置文件
 
 ### 配置文件字段
@@ -21,7 +21,7 @@
   "subtitle": "副标题",
   "bio": "个人简介",
   "disclaimer": "免责声明",
-  "live2dModelPath": "Live2D模型路径",
+  "live2dModelPath": "/live2d/baiyu/rig.json",
   "stats": [{ "label": "标签", "value": "数值", "icon": "图标名" }],
   "philosophies": [{ "title": "标题", "desc": "描述" }],
   "modules": [{ "id", "name", "status", "description", "playerCount", "duration", "tags" }],
@@ -35,7 +35,8 @@
 |------|----------|------|
 | 页面入口 | `src/pages/ProfileTab/index.tsx` | fetch 配置文件 + 静态渲染 + 模块级缓存 |
 | 配置文件 | `public/config/profile.json` | 所有展示数据的来源 |
-| Live2D 背景 | `src/pages/ProfileTab/Live2DBackground.tsx` | PixiJS + pixi-live2d-display 封装 |
+| Live2D 背景 | `src/pages/ProfileTab/Live2DBackground.tsx` | 嵌入播放器或展示静态立绘 |
+| 动作与交互 | `public/live2d/player.js` | 加载模型和图层，响应点击 |
 
 ---
 

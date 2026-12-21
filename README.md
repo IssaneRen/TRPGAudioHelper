@@ -23,7 +23,7 @@ TRPG Lucius Helper
 
 | 区域 | 路由 | 说明 |
 |------|------|------|
-| 个人介绍 | `/` | 个人主页、模组展示、Live2D 背景，数据来自 `public/config/profile.json` |
+| 跑团 · 个人介绍 | `/trpg` | 个人介绍、模组展示和白羽 Live2D 背景，配置见 `public/config/profile.json` |
 | 模拟战斗 | `/tools/battle` | CoC 风格战斗 Monte Carlo 模拟，支持预设、Wiki 人物卡和怪物 |
 | 世界 Wiki | `/tools/world-wiki` | 人物、地点、事件、书籍、模组、战报等结构化词条 |
 | 模组库 | `/tools/world-wiki/modules` | 从 `public/wiki/entities/modules.json` 生成的模组列表和详情 |
@@ -41,7 +41,7 @@ TRPG Lucius Helper
 - Framer Motion
 - React Flow
 - Web Audio API
-- PixiJS + pixi-live2d-display
+- WebGL2 + `banana-live2d-player@0.9.0`（[跑团页 Live2D 加载流程](docs/code-reading-guide.md#live2d-实现技术栈)）
 
 更完整的技术决策见 [docs/tech-decisions.md](docs/tech-decisions.md)。
 
@@ -70,7 +70,7 @@ public/
 ├─ wiki/entities/                  # Wiki 源数据
 ├─ wiki/index.json                 # 生成后的 Wiki 检索索引
 ├─ sound-effects/default/          # 默认音效包 manifest
-└─ live2d/                         # Live2D 模型资源
+└─ live2d/                         # 独立播放器与白羽模型（baiyu/）
 
 scripts/
 ├─ generate-wiki-index.ts          # Wiki 索引生成与引用校验
