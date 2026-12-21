@@ -6,7 +6,7 @@ export const motions = {pop:'弹出',bounce:'跳动',swing:'摇摆',sneak:'探�
 export const isPicture = src => typeof src === 'string' && src.length <= 8388660 &&
   /^data:image\/(png|jpeg|webp);base64,[a-zA-Z0-9+/]+=*$/.test(src)
 export function validSticker(s) {
-  return s && (s.id==='image' ? isPicture(s.src) : typeof s.id==='string' && Object.hasOwn(stickers,s.id)) &&
+  return s && (s.frames===undefined || (s.id==='image' && s.frames===36)) && (s.id==='image' ? isPicture(s.src) : typeof s.id==='string' && Object.hasOwn(stickers,s.id)) &&
     typeof s.motion==='string' && Object.hasOwn(motions,s.motion) &&
     Number.isFinite(s.beats) && s.beats>=.125 && s.beats<=128 &&
     (s.caption===undefined || typeof s.caption==='string' && s.caption.length<=12)
@@ -23,7 +23,9 @@ export function prepareStickers(script) {
         const img = new Image()
         img.src = s.src
         await img.decode()
-        bitmaps.set(s,await createImageBitmap(img))
+        const bitmap=await createImageBitmap(img)
+        if(s.frames && (bitmap.width%6 || bitmap.height%6))throw Error('贴纸动图帧格尺寸错误')
+        bitmaps.set(s,bitmap)
       }
     })))
   }
@@ -63,8 +65,10 @@ export function drawSticker(ctx,segment,scene,bpm) {
   if (s.id==='image') {
     const img=bitmaps.get(s)
     if (img) {
-      const k=242/Math.max(img.width,img.height)
-      ctx.drawImage(img,128-img.width*k/2,128-img.height*k/2,img.width*k,img.height*k)
+      const grid=s.frames?6:1
+      const frame=Math.floor(t*grid*grid)
+      const w=img.width/grid,h=img.height/grid,k=242/Math.max(w,h)
+      ctx.drawImage(img,frame%grid*w,Math.floor(frame/grid)*h,w,h,128-w*k/2,128-h*k/2,w*k,h*k)
     }
   } else drawReaction(ctx,s.id,t)
   if (sneak) ctx.filter='none'

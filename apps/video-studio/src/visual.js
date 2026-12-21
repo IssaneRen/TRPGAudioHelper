@@ -1,3 +1,4 @@
+import {drawHook,drawLive,prepareLive} from './visual/live.js'
 import { prepareFx, drawFx, activeFx, sceneFx } from './visual/fx.js'
 import { layoutFor } from './visual/format.js'
 import { duration, locate, tier } from './timing.js'
@@ -11,7 +12,7 @@ export { drawMap } from './visual/map.js'
 export async function prepare(config, script) {
   await prepareFx(script)
   if (config.format === 'map') await prepareMap(script)
-  else await prepareStickers(script)
+  else await Promise.all([prepareStickers(script),prepareLive(script)])
 }
 
 function impact(ctx, effect, scene) {
@@ -43,9 +44,22 @@ export function draw(ctx, config, script, timeSeconds, fps=30) {
   scene.overall = time / d
   scene.time = time
   scene.layout = layoutFor(ctx.canvas.width, ctx.canvas.height)
+  if(scene.card==='live'){
+    const {live,beats}=script.segments[scene.index]
+    // The same settled candle stays underneath the slide on both sides of the cut.
+    return drawLive(ctx,scene,live,()=>{
+      const elapsed=beats*60/config.bpm
+      const frozen={...scene,card:undefined,progress:1,time:scene.start,elapsed,
+        start:scene.start-elapsed,end:scene.start,overall:scene.start/d}
+      frozen.layers=activeFx(config,script,frozen)
+      drawBase(ctx,config,script,frozen,fps)
+      drawFx(ctx,config,script,frozen)
+    })
+  }
   scene.layers = activeFx(config,script,scene)
   drawBase(ctx, config, script, scene, fps)
   drawFx(ctx, config, script, scene)
+  if (scene.card==='intro' && script.hook)drawHook(ctx,script,scene,config)
 }
 
 function drawBase(ctx,config,script,scene,fps) {

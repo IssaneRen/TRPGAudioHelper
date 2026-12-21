@@ -2,6 +2,7 @@ import React, {useState,useEffect,useRef} from 'react'
 import {Play,Pause,Volume2,VolumeX,Maximize2,SkipBack,SkipForward} from 'lucide-react'
 import {draw,prepare} from './visual'
 import {duration,locate,tier} from './timing'
+import {startBeat} from './live'
 import {soundtrack} from './audio'
 import {mapTiming,mapTypes} from './visual/mapFx'
 import {stickerWindow} from './visual/stickers'
@@ -28,7 +29,7 @@ export function Player({config,script,index,choose,notify,busy,size,fps}) {
   const [loading,wait]=useState(false), [time,setTime]=useState(0)
   const total=duration(config,script)
   const ref=useRef(), audio=useRef(), current=useRef(0), playingIndex=useRef()
-  const start=i=>script.segments.slice(0,i).reduce((n,e)=>n+e.beats,script.introBeats||0)*60/config.bpm
+  const start=i=>startBeat(script,i)*60/config.bpm
   // Selecting a row lands inside the animation even for a one-beat overlay.
   function previewTime(i,reset=false) {
     const e=script.segments[i]
@@ -116,13 +117,14 @@ export function Player({config,script,index,choose,notify,busy,size,fps}) {
       <button title="下一段" disabled={index+1===script.segments.length} onClick={()=>seek(start(index+1))}><SkipForward/></button>
       <span className="time">{loading?'准备配乐…':stamp(time)+' / '+stamp(total)}</span>
       <span className="grow"/>
+      {script.segments[index].live&&<button title="跳到本段名场面" onClick={()=>seek((startBeat(script,index)+script.segments[index].beats+script.segments[index].live.beats*.15)*60/config.bpm)}>看插图</button>}
       <button title="回到开头" onClick={()=>seek(0)}>从头</button>
       <button title="切换静音" onClick={()=>toggle(!mute)}>{mute?<VolumeX/>:<Volume2/>}</button>
       <button title="全屏" onClick={()=>document.fullscreenElement?document.exitFullscreen():ref.current.requestFullscreen()}><Maximize2/></button>
     </div>
     <div className="strip">
       {!!script.introBeats&&<i style={{flex:script.introBeats,background:"#bec6bb"}}/>}
-      {script.segments.map((s,i)=><i key={i} className={s.sticker?"has-sticker":undefined} style={{flex:s.beats,background:config.format==='map'?tier(config,s.value).color:s.value>=(script.segments[i-1]?.value??script.opening)?'#fb8172':'#5fd4bb'}}/>)}
+      {script.segments.map((s,i)=><React.Fragment key={i}><i className={s.sticker?"has-sticker":undefined} style={{flex:s.beats,background:config.format==='map'?tier(config,s.value).color:s.value>=(script.segments[i-1]?.value??script.opening)?'#fb8172':'#5fd4bb'}}/>{s.live&&<i style={{flex:s.live.beats,background:'#edc36a'}}/>}</React.Fragment>)}
       {!!script.outroBeats&&<i style={{flex:script.outroBeats,background:"#bec6bb"}}/>}
       <input aria-label="播放进度" type="range" min="0" max={total} step=".001" value={Math.min(time,total)} onChange={e=>seek(+e.target.value)}/>
     </div>

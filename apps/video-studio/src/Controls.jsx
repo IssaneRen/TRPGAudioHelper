@@ -4,6 +4,7 @@ import {tracks} from './audio'
 import {drawMap,prepare} from './visual'
 import {effects,fileData,categoryOf,categories} from './library'
 import {stickers,motions} from './visual/stickers'
+import {LiveFields} from './LiveFields'
 import {FxPanel} from './FxPanel'
 import {tier} from './timing'
 
@@ -231,6 +232,7 @@ export function Segment({c,s,i,change,patch,notify,move,insert,remove}) {
       {['intro','outro'].map((key,j)=><div className="fields" key={key}>
         <label>{j?'片尾':'片头'}拍数 · 0 关闭<NumberBox min={0} max={128} value={s[key+'Beats']||0} onChange={n=>change({[key+'Beats']:n})}/></label>
         {!map&&!j&&<AuctionFields s={s} change={change}/>}
+        {!map&&!j&&<LiveFields opening {...{s,c,i,change,patch,notify}}/>}
         <label>{j?'片尾':'片头'}文案<textarea rows="3" value={s[key+'Text']||''} maxLength={4000} onChange={e=>change({[key+'Text']:e.target.value})}/></label>
       </div>)}
     </details>
@@ -253,6 +255,7 @@ export function Segment({c,s,i,change,patch,notify,move,insert,remove}) {
     {!map&&<TickerFields s={s} i={i} patch={patch}/>}
     {!map&&s.segments.some(item=>item.ticker)&&(!s.segments[0].ticker?.rank?.trim()||!s.segments[0].ticker?.status?.trim())&&
       <small className="cue-warning">请在第 1 段补齐位格与状态，或清除所有段落的状态设置。</small>}
+    {!map&&<LiveFields {...{s,c,i,change,patch,notify}}/>}
     <FxPanel {...{s,i,change,notify}}/>
     {!map&&<StickerField segment={e} patch={patch} notify={notify}/>}
     <label>故事正文<textarea rows={map?6:4} maxLength={8000} value={e.text} onChange={ev=>patch({text:ev.target.value})}/></label>

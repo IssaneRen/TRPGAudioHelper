@@ -1,5 +1,7 @@
+import {span} from './live.js'
+
 export function duration(config, script) {
-  return script.segments.reduce((beats, s) => beats + s.beats, (script.introBeats||0)+(script.outroBeats||0)) * 60 / config.bpm
+  return script.segments.reduce((beats, s) => beats + span(s), (script.introBeats||0)+(script.outroBeats||0)) * 60 / config.bpm
 }
 export function locate(config, script, seconds) {
   let beat = script.introBeats || 0
@@ -14,8 +16,14 @@ export function locate(config, script, seconds) {
     const start = beat * 60 / config.bpm
     beat += segment.beats
     const end = beat * 60 / config.bpm
-    if (seconds < end || index === script.segments.length - 1)
+    if (seconds < end || (!segment.live && index === script.segments.length - 1))
       return {index, start, end, progress: Math.max(0, Math.min(1, (seconds - start) / (end - start)))}
+    if (segment.live) {
+      beat+=segment.live.beats
+      const until=beat*60/config.bpm
+      if(seconds<until || index===script.segments.length-1)
+        return {index,card:'live',start:end,end:until,progress:Math.min(1,(seconds-end)/(until-end))}
+    }
   }
 }
 export function tier(config, value) {

@@ -1,3 +1,4 @@
+import {validateLive} from './live.js'
 import {validateFx} from './visual/fx.js'
 import {validAuction} from './visual/auction.js'
 import {isPicture,validSticker} from './visual/stickers.js'
@@ -108,6 +109,7 @@ export function validate(c) {
     if(s.introAuction!==undefined) check(!map && validAuction(s.introAuction),'片头集合竞价')
     check(Array.isArray(s.segments)&&between(s.segments.length,1,500),'段落数量（1–500）')
     validateFx(s)
+    validateLive(s,isPicture,map)
     for(const [i,e] of s.segments.entries()){
       const label='《'+s.name+'》第 '+(i+1)+' 段'
       if(e.ticker!==undefined) check(!map && s.segments[0].ticker && validTicker(e.ticker,i===0,e.sticker),label+'的位格、状态、徽章或关键词（首段需位格和状态，关键词与贴纸错开）')

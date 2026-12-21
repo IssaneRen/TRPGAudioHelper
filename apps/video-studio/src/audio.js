@@ -1,3 +1,4 @@
+import { cuts } from './live.js'
 import { duration, tier } from './timing.js'
 import { mapTiming, mapTypes } from './visual/mapFx.js'
 
@@ -100,6 +101,11 @@ function score(ctx, config, script, index, start, end, drops) {
 export async function soundtrack(config, script, readAudio = audioBytes) {
   const length = duration(config, script)
   if (!(length > 0 && length <= 600)) throw new Error('时长须大于 0 且不超过 10 分钟')
+  const pauses=cuts(script)
+  if(pauses.length) {
+    const base=await soundtrack(config,{...script,segments:script.segments.map(({live,...rest})=>rest)},readAudio)
+    return insertMusic(base,pauses,config,length)
+  }
   const ctx = new OfflineAudioContext(2, Math.round(length * 48000), 48000)
   const graded = config.music === 'tier'
   const cues = script.segments.map((s,index)=>({...s,index,id: graded ? tier(config,s.value)?.music : config.music}))
@@ -155,4 +161,81 @@ export async function soundtrack(config, script, readAudio = audioBytes) {
     clip.stop(until)
   }
   return ctx.startRendering()
+}
+
+// Copy on integer sample boundaries. Only the short seams use fades, so that
+// all later hits keep their exact positions in the original arrangement.
+async function insertMusic(base,pauses,config,length) {
+  const sr=base.sampleRate
+  const sample=b=>Math.round(b*60*sr/config.bpm)
+  const ctx=new OfflineAudioContext(2,1,sr)
+  const out=ctx.createBuffer(2,Math.round(length*sr),sr)
+  let from=0, target=0, returnRamp=0
+  function smooth(u) {
+    u=Math.max(0,Math.min(1,u))
+    return u*u*(3-2*u)
+  }
+  function copy(until) {
+    for(let ch=0;ch<2;ch++) {
+      const src=base.getChannelData(ch), dest=out.getChannelData(ch)
+      const n=Math.min(until-target,src.length-from)
+      if(n<=0)continue
+      dest.set(src.subarray(from,from+n),target)
+      if(returnRamp){
+        const rise=Math.min(returnRamp,n)
+        for(let j=0;j<rise;j++)dest[target+j]*=smooth(j/rise)
+      }
+      const fade=Math.min(Math.floor(n/2),Math.round(sr*.028))
+      for(let j=0;j<fade;j++){
+        if(target)dest[target+j]*=j/fade
+        if(until<out.length)dest[target+n-j-1]*=j/fade
+      }
+    }
+  }
+  for(const {index,source,start,end,live} of pauses) {
+    const a=sample(start), b=sample(end), pivot=sample(source)
+    copy(a)
+    let clip
+    if(live.music && config.music!=='silent'){
+      try {clip=await ctx.decodeAudioData(await audioBytes(live.music))}
+      catch {throw Error('第 '+(index+1)+' 段插曲无法解码，请更换音频')}
+    }
+    const slide=live.transition==='slideLeft' || live.transition==='bottomDeck'
+    const bar=Math.min(pivot,sample(4))
+    const lead=clip?sample(live.leadBeats??0):0
+    if(lead && lead>=clip.length)throw Error('第 '+(index+1)+' 段插曲前奏超过音频长度')
+    const n=Math.min((clip?.length??0)-lead,b-a)
+    const fade=Math.min(Math.round(sr*.18),Math.floor(n/3))
+    const attack=Math.max(1,sample(1.25))
+    const release=Math.max(1,sample(live.downbeat ? .045 : 2.25))
+    for(let ch=0;ch<2;ch++) {
+      const src=base.getChannelData(ch), dest=out.getChannelData(ch)
+      const alt=clip?.getChannelData(Math.min(ch,clip.numberOfChannels-1))
+      for(let j=0;j<lead;j++){
+        const gain=slide?smooth(j/lead):j/lead
+        const dry=slide?dest[a-lead+j]:src[pivot-lead+j]
+        dest[a-lead+j]=dry*(1-gain)+alt[j]*(slide ? .8 : .9)*gain
+      }
+      for(let j=0;j<b-a;j++){
+        const t=j%bar
+        // Keep a soft instrumental pulse when no insert is supplied or the excerpt ends early.
+        const bed=src[pivot-bar+t]*.55*Math.min(1,t/240,(bar-1-t)/240)
+        if(slide){
+          // No repeated drum hit underneath a complete cue. The final beat carries its decay.
+          const edge=smooth((b-a-1-j)/release)
+          const mix=j<n?smooth((n-1-j)/Math.min(release,n/2))*(lead?1:smooth(j/attack)):0
+          const fallback=n<b-a-sample(.12)?bed*(1-mix)*edge*smooth(j/attack):0
+          dest[a+j]=fallback+(mix?alt[lead+j]*.8*mix:0)
+          continue
+        }
+        const mix=j<n ? Math.min(1,lead?1:j/384,(n-1-j)/Math.max(1,fade)) : 0
+        dest[a+j]=(bed*(1-mix)+(mix?alt[lead+j]*.9*mix:0))*Math.min(1,lead?1:j/384,(b-a-1-j)/1440)
+      }
+    }
+    returnRamp=slide && !live.downbeat?sample(.8):0
+    from=pivot
+    target=b
+  }
+  copy(out.length)
+  return out
 }

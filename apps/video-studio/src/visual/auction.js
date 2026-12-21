@@ -54,7 +54,7 @@ function hook(ctx,script,beat,sinceBid,{w,h,extra}) {
     text(ctx,question,219,485,398,59,'#090f1a',900,sans,'center')
   }
   ctx.restore()
-  if(script.introAuction.sticker){
+  if(script.introAuction.sticker && !script.hook){
     ctx.save()
     ctx.translate(pad+792+18*lift,340+extra*.22-26*hit+18*Math.cos(beat*Math.PI*2))
     ctx.rotate(-.09+.12*Math.sin(beat*Math.PI*2))
