@@ -1,6 +1,6 @@
-import { memo, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { atlasDiff } from '../lib/atlas'
-import { Delta } from 'quill'
+import TextDiff from './TextDiff'
 import { fingerprint, type readSession } from '../lib/desk-session'
 
 type Session = ReturnType<typeof readSession>
@@ -9,22 +9,6 @@ function describe(shape: { kind: string; pos: number[]; value?: unknown; size?: 
   const name = typeof shape.value === 'string' ? shape.value : kinds[shape.kind] || '标记'
   return name + ' (' + shape.pos + ')' + (shape.size ? ' ' + shape.size.join('×') : '')
 }
-
-const TextDiff = memo(function TextDiff({ before, after }: { before: string; after: string }) {
-  // Bound the cost of comparing two entirely rewritten manuscripts.
-  if (before.length + after.length > 30000)
-    return <><h4>上一阶段</h4><p>{before}</p><h4>本阶段</h4><p>{after}</p></>
-  let offset = 0
-  const diff = new Delta().insert(before).diff(new Delta().insert(after))
-  const parts = diff.ops.map((op, i) => {
-    if (op.insert) return <ins key={i}>{String(op.insert)}</ins>
-    const start = offset
-    offset += op.delete || Number(op.retain)
-    const text = before.slice(start, offset)
-    return op.delete ? <del key={i}>{text}</del> : text
-  })
-  return <p className="stage-diff">{parts}{before.slice(offset)}</p>
-})
 
 export default function StageChanges({ now, before }: { now: Session; before?: Session }) {
   const [open, setOpen] = useState(false)

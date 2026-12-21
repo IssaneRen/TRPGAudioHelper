@@ -4,6 +4,8 @@ import { makeSampleBook } from './sample'
 import type { Book } from './types'
 import { exportBookJSON, exportBookMarkdown, parseImportFile } from './lib/io'
 import WriteView from './views/WriteView'
+import { useAdmin } from './lib/cloud'
+import { CloudBooks, CloudSave } from './views/CloudBooks'
 import OutlineView from './views/OutlineView'
 import GraphView from './views/GraphView'
 import CodexView from './views/CodexView'
@@ -51,14 +53,18 @@ export default function App() {
 
   const params = new URLSearchParams(location.search)
   const desk = params.get('desk') ?? params.get('fu')
+  const admin = useAdmin(desk === null)
   if (desk !== null) return <Suspense fallback={<p>正在打开共写桌…</p>}><FuDesk owner={desk} /></Suspense>
 
-  if (!book) return <Bookshelf onOpen={openBook} />
+  if (!book) return <Bookshelf onOpen={openBook} admin={admin} />
 
   return (
     <div className="app">
       <header className="topbar">
-        <button className="btn small" onClick={closeBook} title="回到书架">← 书架</button>
+        <button className="btn small" onClick={() => {
+          if (dirty) useApp.getState().markSaved()
+          if (!useApp.getState().storageWarning || confirm('本机空间不足，离开会丢失未保存的内容。确认回到书架？')) closeBook()
+        }} title="回到书架">← 书架</button>
         <div className="brand">
           <span className="mark">笔</span>
           <span>{book.title}</span>
@@ -72,6 +78,7 @@ export default function App() {
             </button>
           ))}
         </nav>
+        {admin && <CloudSave key={admin + ':' + book.id} admin={admin} book={book} />}
         <details className="tools-menu"><summary className="btn small">{MORE_VIEWS.find(v=>v.id===view)?.label??'更多'}</summary><div>
         {MORE_VIEWS.map(v=><button className="btn small" key={v.id} onClick={e=>{setView(v.id);e.currentTarget.closest('details')!.open=false}}>{v.label}</button>)}
         <ImportExportButtons />
@@ -82,7 +89,7 @@ export default function App() {
       <main className="workspace">
         {view === 'guide' && <StudioGuide key={book.id} />}
         {view === 'clues' && <ClueFlow />}
-        {view === 'write' && <WriteView />}
+        {view === 'write' && <WriteView key={book.id} admin={admin} />}
         {view === 'outline' && <OutlineView />}
         {view === 'graph' && <GraphView />}
         {view === 'codex' && <CodexView />}
@@ -129,7 +136,7 @@ function ImportExportButtons() {
   )
 }
 
-function Bookshelf({ onOpen }: { onOpen: (id: string) => void }) {
+function Bookshelf({ onOpen, admin }: { onOpen: (id: string) => void; admin: string }) {
   const [items, setItems] = useState(listBooks)
   const refresh = () => setItems(listBooks())
 
@@ -177,8 +184,9 @@ function Bookshelf({ onOpen }: { onOpen: (id: string) => void }) {
           <h1>写作·笔</h1>
           <span style={{ color: 'var(--text-dim)', letterSpacing: 2 }}>PEN STUDIO</span>
         </div>
-        <p className="sub">章节、大纲、关系图谱与设定档案都在这里，数据保存在本机浏览器。</p>
+        <p className="sub">{admin ? '编辑时自动保存到本机。点击「保存到服务器」后，可跨设备打开作品、回看章节修改。' : '章节、大纲、关系图谱与设定档案都在这里，数据保存在本机浏览器。'}</p>
         <p><a className="btn" href="?desk">TRPG 设定共写桌 ↗</a></p>
+        {admin && <><CloudBooks key={admin} admin={admin} onOpen={onOpen} /><h2>本机书架</h2></>}
         <div className="shelf-grid">
           {items.map((b) => (
             <div key={b.id} className="book-card" onClick={() => onOpen(b.id)}>

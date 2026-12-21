@@ -30,7 +30,7 @@ function readIndex(): BookIndexItem[] {
 function touchIndex(book: Book) {
   const items = readIndex().filter((b) => b.id !== book.id)
   items.unshift({ id: book.id, title: book.title, author: book.author, updatedAt: book.updatedAt })
-  writeJSON(INDEX_KEY, items)
+  return writeJSON(INDEX_KEY, items)
 }
 
 export function loadBook(id: string): Book | null {
@@ -38,9 +38,13 @@ export function loadBook(id: string): Book | null {
 }
 
 export function saveBook(book: Book) {
-  const ok = writeJSON(bookKey(book.id), book)
-  touchIndex(book)
-  return ok
+  const key = bookKey(book.id)
+  const previous = localStorage.getItem(key)
+  if (!writeJSON(key, book)) return false
+  if (touchIndex(book)) return true
+  if (previous === null) localStorage.removeItem(key)
+  else localStorage.setItem(key, previous)
+  return false
 }
 
 export function deleteBook(id: string) {
@@ -77,7 +81,7 @@ export const useApp = create<AppState>((set, get) => ({
   storageWarning: false,
   openBook: (id) => {
     const book = loadBook(id)
-    set({ book, view: 'write', dirty: false })
+    set({ book, view: 'write', dirty: false, storageWarning: false })
   },
   setBook: (book) => set({ book }),
   closeBook: () => set({ book: null }),
@@ -89,15 +93,17 @@ export const useApp = create<AppState>((set, get) => ({
     draft.updatedAt = new Date().toISOString()
     set({ book: draft, dirty: !opts?.immediate })
     if (opts?.immediate) {
-      saveBook(draft)
-      set({ dirty: false })
+      const saved = saveBook(draft)
+      set({ dirty: !saved, storageWarning: !saved })
     }
   },
   setView: (v) => set({ view: v }),
   markSaved: () => {
     const book = get().book
-    if (book) saveBook(book)
-    set({ dirty: false })
+    if (book) {
+      const saved = saveBook(book)
+      set({ dirty: !saved, storageWarning: !saved })
+    }
   },
   setStorageWarning: (v) => set({ storageWarning: v }),
 }))

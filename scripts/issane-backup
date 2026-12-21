@@ -161,6 +161,7 @@ def create():
                                         / "apps/meme-maker/library").glob("*.jpg"))),
             "memeDrafts": "browser only, excluded from server backups",
             "writingArchiveCount": len(list((root / ACCOUNT_DATABASE).parents[1].joinpath("writing-archives").glob("*.tar.gz"))),
+            "writingCounts": table_counts(root / ACCOUNT_DATABASE, ("writing_books", "writing_chapters")),
             "mode": "live file copy with per-database SQLite snapshots"
         }, indent=2) + "\n")
         archive = stage / name

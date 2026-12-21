@@ -21,7 +21,8 @@
 | 便签及附件、公开文件 | 便签页面、文件服务 | `/var/www/lucius-note/` 包含 `notes.json`、`secret.key`、`uploads/` 和 API。文件服务根目录为 `/home/ubuntu/public_files/gate/`。 |
 | 海豹骰子、NapCat、QQ 登录数据 | Docker Compose | 整个 `/opt/sealdice-dice/`，含 Compose、环境文件、`data/`、`backups/`、`napcat/config/`、`napcat/QQ_DATA/`。归档清单记录容器镜像名和本机镜像 ID。迁移 QQ 后可能需要重新登录。 |
 | 开机服务 | systemd | `/etc/systemd/system/` 中的 `trpg-ai-gateway.service`、`lucius-note.service`、`weekly-report.service`、`public-files.service` 及同名 `.service.d/`。还原后重新 enable。 |
-| 写作手稿、世界观、IF 线；阅读器本地数据 | 原设备上「写作·笔 → 更多 → 导出」整书 JSON；「阅读·书 → 设置 → 导出备份」 | 保存在原浏览器。另存本地书籍原文件，换设备时一并带走。共享书评和服务器书库随服务器备份迁移。 |
+| 写作·笔管理员云稿 | 管理员登录 → 写作·笔 → 保存到服务器 | `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite` 中 `writing_books` 保存每位管理员的最新整书，`writing_chapters` 追加有变动的章节版本。整库一起恢复，对照备份清单 `writingCounts` 核对两表行数，用原账号检查书架和章节修改记录。 |
+| 写作·笔本机稿、世界观、IF 线和阅读器本地数据 | 原设备上「写作·笔 → 更多 → 导出」整书 JSON 或「阅读·书 → 设置 → 导出备份」 | 浏览器自动保存只写入本机。管理员请手动保存到服务器，其他用户换机时携带导出文件和本地书籍原文件。共享书评和服务器书库随服务器备份迁移。 |
 | 写作手稿的私有归档 | 手动保存整书 JSON、章节、导出文件及创作记录 | `/var/www/trpg-ai-gateway/shared/workbench/writing-archives/` 随网关共享目录备份。对照清单 `writingArchiveCount`，用 `sha256sum` 核对压缩包文件名末尾的 12 位摘要。解压后在「写作·笔」导入 `*.writing-pen.json`。浏览器后续修订需重新导出归档，手稿不得放入站点静态目录。 |
 | 域名、IP 白名单、安全组 | 腾讯云控制台及域名解析控制台 | 单独核对 DNS、安全组、IP 访问限制和各设备出口地址。主机文件归档无法复制云侧规则。 |
 

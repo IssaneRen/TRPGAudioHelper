@@ -1,17 +1,21 @@
 // 写作视图：章节树 + 正文编辑 + 右栏（提要/关联/线索/批注）
-import { useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { scheduleSave, uid, useApp } from '../store'
 import { countWords, findMentions, recordDailyWords, todayWords, streakDays } from '../lib/words'
 import { CLUE_STATUS_LABEL, KIND_COLOR, KIND_LABEL, type Chapter } from '../types'
 import './write.css'
 
-export default function WriteView() {
+const ChapterHistory = lazy(() => import('./ChapterHistory'))
+
+export default function WriteView({ admin }: { admin: string }) {
   const book = useApp((s) => s.book)!
   const updateBook = useApp((s) => s.updateBook)
   const [currentId, setCurrentId] = useState<string>(() => book.volumes[0]?.chapters[0]?.id ?? '')
   const [tab, setTab] = useState<'feed' | 'cast' | 'clues' | 'notes'>('feed')
   const prevTotal = useRef(bookTotal(book))
-  const [savedAt, setSavedAt] = useState<Date | null>(null)
+  const [history, setHistory] = useState(false)
+  const dirty = useApp(s => s.dirty)
+  const warning = useApp(s => s.storageWarning)
 
   const chapter = useMemo(() => {
     for (const v of book.volumes) {
@@ -37,7 +41,6 @@ export default function WriteView() {
       prevTotal.current = total
     })
     scheduleSave()
-    setTimeout(() => setSavedAt(new Date()), 0)
   }
 
   const addChapter = (volId: string) => {
@@ -125,9 +128,13 @@ export default function WriteView() {
               spellCheck={false}
             />
             <div className="editor-foot">
-              {countWords(chapter.ch.content)} 字 · {savedAt ? '已保存 ' + savedAt.toLocaleTimeString() : '自动保存中'}
+              {countWords(chapter.ch.content)} 字 · {warning ? '本机空间不足，请导出备份' : dirty ? '本机保存中…' : '已存本机'}
               <button className="btn small" onClick={() => renameChapter(chapter.ch.id)}>改章名</button>
+              {admin && <button className="btn small chapter-log" onClick={() => setHistory(true)}>修改记录</button>}
             </div>
+            {admin && history && <Suspense fallback={<small>正在打开修改记录…</small>}>
+              <ChapterHistory key={admin + chapter.ch.id} admin={admin} bookId={book.id} draft={chapter.ch} close={() => setHistory(false)} />
+            </Suspense>}
           </>
         ) : (
           <div className="empty">在左侧选择或新建章节</div>
