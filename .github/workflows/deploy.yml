@@ -315,6 +315,11 @@ jobs:
                     try_files /index.html =404;
                 }
 
+                location ~ ^/apps/christmas-tree/wasm/[^/]+[.]wasm$ {
+                    types { application/wasm wasm; }
+                    try_files \$uri =404;
+                }
+
                 # /apps/<name>/ are independently built SPAs shipped inside every release
                 # (built by scripts/build-apps.mjs). SPA fallback stays inside the app.
                 location ~ ^/apps/(?<app_name>[^/?]+) {
@@ -360,6 +365,11 @@ jobs:
 
                 location = /blog/ {
                     try_files /index.html =404;
+                }
+
+                location ~ ^/apps/christmas-tree/wasm/[^/]+[.]wasm$ {
+                    types { application/wasm wasm; }
+                    try_files \$uri =404;
                 }
 
                 # /apps/<name>/ are independently built SPAs shipped inside every release
