@@ -19,12 +19,23 @@
 | AI 工作台 | KP 登录 → `/agent/` | `/var/lib/issane-agent/accounts.v1.json` 保存供应商凭据、预算和聚合用量，同目录的 `conversations.sqlite` 保存对话。目录由 systemd 管理。备份须保密。代码与运行环境位于 `/opt/issane-agent/`，入口与部署见 [AI 工作台](dsh-workbench.md)。 |
 | 周报 | 管理员 → 周报 | `/opt/weekly-report/current` 和目标发布目录、`/var/lib/weekly-report/`、`/etc/weekly-report.env`。Nginx 内部认证配置随 `/etc/nginx/` 迁移。 |
 | 便签及附件、公开文件 | 便签页面、文件服务 | `/var/www/lucius-note/` 包含 `notes.json`、`secret.key`、`uploads/` 和 API。文件服务根目录为 `/home/ubuntu/public_files/gate/`。 |
-| 海豹骰子、NapCat、QQ 登录数据 | Docker Compose | 整个 `/opt/sealdice-dice/`，含 Compose、环境文件、`data/`、`backups/`、`napcat/config/`、`napcat/QQ_DATA/`。归档清单记录容器镜像名和本机镜像 ID。迁移 QQ 后可能需要重新登录。 |
+| 系统日志上限 | systemd-journald | 2026-12-22 启用 `/etc/systemd/journald.conf.d/90-issane-size.conf`，设置 `SystemMaxUse=1G`。配置随整站备份，迁移后重启 journald 并用 `journalctl --disk-usage` 检查。 |
+| 海豹骰子、NapCat、QQ（已下线） | [重新部署手册](../deploy-sealdice-qq.md) | 2026-12-22 已移除 `/opt/sealdice-dice/` 和专属 Docker 资源。保留骰子域名的 HTTPS 站点并返回 410。该目录不存在时备份清单的 `containers` 为空，恢复服务后才重新备份目录并校验 Compose 和两个镜像。恢复下线前的备份时，跳过旧骰子目录和对应反代，除非明确要恢复。 |
 | 开机服务 | systemd | `/etc/systemd/system/` 中的 `trpg-ai-gateway.service`、`lucius-note.service`、`weekly-report.service`、`public-files.service` 及同名 `.service.d/`。还原后重新 enable。 |
 | 写作·笔管理员云稿 | 管理员登录 → 写作·笔 → 保存到服务器 | `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite` 中 `writing_books` 保存每位管理员的最新整书，`writing_chapters` 追加有变动的章节版本。整库一起恢复，对照备份清单 `writingCounts` 核对两表行数，用原账号检查书架和章节修改记录。 |
 | 写作·笔本机稿、世界观、IF 线和阅读器本地数据 | 原设备上「写作·笔 → 更多 → 导出」整书 JSON 或「阅读·书 → 设置 → 导出备份」 | 浏览器自动保存只写入本机。管理员请手动保存到服务器，其他用户换机时携带导出文件和本地书籍原文件。共享书评和服务器书库随服务器备份迁移。 |
 | 写作手稿的私有归档 | 手动保存整书 JSON、章节、导出文件及创作记录 | `/var/www/trpg-ai-gateway/shared/workbench/writing-archives/` 随网关共享目录备份。对照清单 `writingArchiveCount`，用 `sha256sum` 核对压缩包文件名末尾的 12 位摘要。解压后在「写作·笔」导入 `*.writing-pen.json`。浏览器后续修订需重新导出归档，手稿不得放入站点静态目录。 |
 | 域名、IP 白名单、安全组 | 腾讯云控制台及域名解析控制台 | 单独核对 DNS、安全组、IP 访问限制和各设备出口地址。主机文件归档无法复制云侧规则。 |
+
+## Gateway 历史业务资料
+
+2026-12-22 清理 71 个旧发布目录时保留了进程正在运行的 `story-86bcca3`。独立归档位于 `/var/backups/issane/gateway-history/gateway-20261222-story-86bcca3.tar.gz`。目录仅 root 可访问（0700），归档和同名 `.sha256` 权限 0600。该目录随整站备份迁移，单独保留，不随顶层整站归档轮换。
+
+归档收录旧版 `data/`、`.local/` 和 `dist/` 下的 JSON 评分配置，包含认证资料、NPC、剧本、旧统计记录和相同文件的去重副本。737 条文件记录对应 35 份不同内容。没有保存旧程序或依赖，不能用于整版回滚。归档不得进入 Git、网站目录或公开下载区。
+
+1. 在上述目录中以 root 执行 `sha256sum -c gateway-20261222-story-86bcca3.tar.gz.sha256`。在权限为 0700 的私有目录中读取归档，避免把内容输出到共享日志。
+2. 查找 `manifest.json` 的 `files` 数组，按 `release` 和 `path` 定位文件。`different` 表示当时与线上对应文件不同或线上缺少该路径。NPC 以 `shared/npcs/` 为基准，其他文件以保留版本为基准。
+3. 提取 `objects/<sha256>`，核对摘要和字节数后，按原相对路径单独恢复需要的文件。先比对现有业务数据，避免覆盖新内容或重新启用旧凭据。
 
 ## 备份
 
@@ -34,7 +45,7 @@
 ssh -o IdentitiesOnly=yes -i ~/.ssh/id_rsa ubuntu@issane.cn 'sudo /usr/local/sbin/issane-backup'
 ```
 
-成品和同名 `.sha256` 在 `/var/backups/issane/`，目录权限 0700，文件权限 0600。包内有账号数据库、私有正文、密钥、证书和 QQ 数据，只交给服务器管理者。脚本按文件表复制线上当前版本，使用 SQLite 备份 API 复制标准数据库并做 quick_check，再完整读取压缩包校验。服务器只保留最近一次成功的整站备份及其校验文件。新包通过归档检查和 SHA-256 复核、写入磁盘后，脚本自动删除上一份。生成或校验失败时，上一份仍可恢复。备份期间会临时同时占用旧包、新包和工作目录的空间。
+成品和同名 `.sha256` 在 `/var/backups/issane/`，目录权限 0700，文件权限 0600。包内有账号数据库、私有正文、密钥和证书，下线前的归档还含 QQ 数据，只交给服务器管理者。脚本按文件表复制线上当前版本，使用 SQLite 备份 API 复制标准数据库并做 quick_check，再完整读取压缩包校验。服务器只保留最近一次成功的整站备份及其校验文件。新包通过归档检查和 SHA-256 复核、写入磁盘后，脚本自动删除上一份。生成或校验失败时，上一份仍可恢复。备份期间会临时同时占用旧包、新包和工作目录的空间。
 
 异机保存时，把下面的文件名换成命令实际输出的名称，在自己的私有目录执行。
 
@@ -50,9 +61,9 @@ shasum -a 256 -c "$archive.sha256"
 ## 换机顺序
 
 1. 日常备份可在线执行，各 SQLite 库分别取得一致快照。正式切换前安排停写窗口，暂停写入的服务和容器，再做最后一次备份。普通文件、QQ 私有格式与多库数据需要同一次停写才能保证同一时点。
-2. 在新机准备对应架构、Ubuntu、Node、Nginx 及模块、Docker Compose、Python 3、rsync，按原机 UID/GID 建好服务用户和组。参照原机准备容器镜像；归档清单中的镜像 ID 可用于比对，镜像二进制另行迁移或拉取。SSH 登录密钥由管理员在新机配置。
+2. 在新机准备对应架构、Ubuntu、Node、Nginx 及模块、Python 3、rsync，按原机 UID/GID 建好服务用户和组。仅在恢复容器时安装 Docker Compose 并参照原机准备容器镜像；归档清单中的镜像 ID 可用于比对，镜像二进制另行迁移或拉取。SSH 登录密钥由管理员在新机配置。
 3. 校验 SHA-256。在私有空目录用 `sudo tar --numeric-owner -xzpf "$archive" -C "$staging"` 展开；查看顶层 `issane-manifest.json` 的路径和版本。确认新机目标为空或有独立回滚点后，以 root 按原路径和属主恢复，保留符号链接。替换既有 SQLite 库时将旧库及旧 WAL/SHM 一并移到回滚目录。
-4. 在新机检查三个 `current` 链接、Nginx 内容别名、证书及文件权限，执行 `nginx -t`、`systemctl daemon-reload`，启用并启动表中服务。运行 Compose 前先关闭旧机的同一 QQ 实例。
+4. 在新机检查三个 `current` 链接、Nginx 内容别名、证书及文件权限，执行 `nginx -t`、`systemctl daemon-reload`，启用并启动表中服务。若恢复骰子，运行 Compose 前先关闭旧机的同一 QQ 实例。
 5. 使用新机地址配合域名测试登录、读取服务器书籍、显示上传图、模组评价、周报和骰子回复。核对无误后切换 DNS 与腾讯云访问规则，保留旧机和异机备份直至验收结束。
 
 脚本更新后以 root 安装仓内 `scripts/issane-backup` 至 `/usr/local/sbin/issane-backup`，属主 root、权限 0755。只有根用户可以执行实际备份。

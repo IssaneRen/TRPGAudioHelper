@@ -1,5 +1,22 @@
 # 海豹骰 QQ 服务同机部署手册
 
+## 2026-12-22 下线与重新部署
+
+因机器人频繁掉线，已下线海豹、NapCat 及容器内的 QQ 客户端。原项目目录、QQ 登录态、本地骰子数据和容器镜像已清理。以下步骤用于全新部署，无法凭这份文档恢复历史记录。不要将账号、登录二维码、令牌或私钥写入仓库。
+
+原机使用 Docker Compose 项目 `sealdice-dice`，网络 `sealdice-dice_sealdice_dice`。下线前实际运行的镜像如下，复现旧环境时可用对应的 `仓库@sha256:摘要` 替换下方 Compose 的标签。旧版曾掉线，重新部署前先核对新版兼容性。
+
+| 服务 | 镜像 | 运行时镜像摘要 |
+| --- | --- | --- |
+| 海豹 | `ghcr.io/sealdice/sealdice:edge` | `sha256:b5d592e914d78d89f8898bbf003fd7957ca8b225335f9cabbd952753592092cf` |
+| NapCat | `mlikiowa/napcat-docker:v4.15.0` | `sha256:cde89d766604e570517e9ce66304d4222210479d2209ec04e5d58890dea087f7` |
+
+1. 先核对下方域名、目录和端口。按第 2、3 节创建 `.env` 和 Compose 文件，限制 `.env` 权限为 `0600`。两项管理端口只监听本机。
+2. 通过 SSH 隧道访问 NapCat，重新扫码并配置 OneBot，海豹连接 `ws://napcat:1234`。核对两端令牌一致。先在测试群验证骰点、断线重连和重启后登录，再恢复对外入口。
+3. 原机保留了 `dice.issane.cn` 的 HTTPS 和证书续期，根路径返回 410。在已有 Nginx 站点中用第 5 节的代理段替换 `location /`，保留证书和 ACME 配置。执行 `sudo nginx -t && sudo systemctl reload nginx`，验证 HTTPS。新机器才需要从头配置站点。
+4. 为 `napcat/QQ_DATA/nt_qq/global/nt_data/Log/log/` 设置轮转，建议只保留七天已关闭的日志。此目录曾达到 8.14 GiB，不受宿主机 journald 容量上限控制。
+5. [整站备份脚本](../scripts/issane-backup)检测到 `/opt/sealdice-dice/` 后会再次包含整个目录、检查 Compose 文件并读取两个容器的镜像。两个容器就绪后验证备份清单。Gateway 的 NPC、对话记忆与账号仍独立管理。
+
 ## 当前服务器服务与端口
 
 | 服务 | 域名 | 端口/路径 | 说明 |
@@ -142,7 +159,7 @@ services:
     restart: unless-stopped
 
   napcat:
-    image: mlikiowa/napcat-docker:latest
+    image: mlikiowa/napcat-docker:v4.15.0
     container_name: napcat-dice
     ports:
       - "127.0.0.1:16099:6099"
@@ -177,7 +194,7 @@ docker compose logs --tail=80 napcat
 curl -I http://127.0.0.1:13211
 ```
 
-如果 `mlikiowa/napcat-docker:latest` 拉取超时，先配置 Docker Hub 镜像加速：
+如果 `mlikiowa/napcat-docker:v4.15.0` 拉取超时，先配置 Docker Hub 镜像加速：
 
 ```bash
 sudo mkdir -p /etc/docker
