@@ -18,7 +18,7 @@ DATA = """
 /var/www/trpg-content /var/www/trpg-ai-gateway/shared /var/www/trpg-helper-config
 /home/ubuntu/public_files/gate /home/ubuntu/trpg-ai-gateway.env /etc/trpg-ai
 /var/www/lucius-note /var/lib/weekly-report /etc/weekly-report.env
-/opt/sealdice-dice /etc/nginx /etc/letsencrypt /var/www/html
+/etc/nginx /etc/letsencrypt /var/www/html
 /usr/local/sbin/issane-backup
 """.split()
 UNITS = ["trpg-ai-gateway", "weekly-report", "lucius-note", "public-files"]
@@ -31,8 +31,7 @@ REQUIRED = ["var/www/trpg-content/wiki/entities/modules.json",
             # Includes quiz papers, attempts, reviews and marks as well as story_runs (all playthroughs), legacy story_games/story_archives, and site accounts.
             ACCOUNT_DATABASE,
             "var/www/trpg-ai-gateway/shared/analytics/audit.sqlite",
-            "home/ubuntu/trpg-ai-gateway.env", "var/www/lucius-note/secret.key",
-            "opt/sealdice-dice/docker-compose.yml"]
+            "home/ubuntu/trpg-ai-gateway.env", "var/www/lucius-note/secret.key"]
 
 
 def sqlite_snapshots(root):
@@ -101,6 +100,11 @@ def create():
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     name = f"issane-{stamp}.tar.gz"
     paths = list(map(Path, DATA))
+    required = REQUIRED.copy()
+    dice = Path("/opt/sealdice-dice")
+    if dice.exists():
+        paths.append(dice)
+        required.append("opt/sealdice-dice/docker-compose.yml")
     units = Path("/etc/systemd/system")
     for unit in UNITS:
         paths.append(units / (unit + ".service"))
@@ -108,6 +112,8 @@ def create():
         if overrides.exists():
             paths.append(overrides)
     for optional in (
+        "/etc/systemd/journald.conf.d/90-issane-size.conf",
+        "/var/backups/issane/gateway-history",
         "/opt/issane-agent",
         "/var/lib/issane-agent",
         "/var/lib/private/issane-agent",
@@ -140,12 +146,14 @@ def create():
         root = stage / "root"
         root.mkdir()
         subprocess.run(["rsync", "-aHR", "--numeric-ids", "--", *paths, root], check=True)
-        for path in [*REQUIRED, *story_files]:
+        for path in [*required, *story_files]:
             if not (root / path).is_file():
                 raise RuntimeError(f"Missing: {path}")
         databases = sqlite_snapshots(root)
-        images = subprocess.check_output(["docker", "inspect", "--format",
-            "{{.Name}} {{.Config.Image}} {{.Image}}", "sealdice-dice", "napcat-dice"], text=True)
+        images = ""
+        if dice in paths:
+            images = subprocess.check_output(["docker", "inspect", "--format",
+                "{{.Name}} {{.Config.Image}} {{.Image}}", "sealdice-dice", "napcat-dice"], text=True)
         if any(str(Path(link).resolve()) != target for link, target in versions.items()):
             raise RuntimeError("Release switched during backup. Retry after deployment.")
         (root / "issane-manifest.json").write_text(json.dumps({
@@ -168,7 +176,7 @@ def create():
         subprocess.run(["tar", "--numeric-owner", "-I", "gzip -1", "-cf", archive, "-C", root, "."], check=True)
         # Read the complete compressed stream and check restore-critical members.
         listing = subprocess.check_output(["tar", "-tzf", archive], text=True).splitlines()
-        if not all("./" + p in listing for p in [*REQUIRED, *story_files, "issane-manifest.json"]):
+        if not all("./" + p in listing for p in [*required, *story_files, "issane-manifest.json"]):
             raise RuntimeError("Incomplete archive")
         digest = hashlib.sha256()
         with archive.open("rb") as f:

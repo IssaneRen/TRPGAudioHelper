@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { frameFormats, layoutFor } from '../src/visual/format.js'
 import { careerTypes, drawCareerFx, validCareerFx } from '../src/visual/careerFx.js'
+import { drawAuction, validAuction } from '../src/visual/auction.js'
 
 const samples=[
   {type:'wave',image:'greet'}, {type:'spotlight',image:'greet',beats:7},
@@ -39,7 +40,9 @@ class Probe {
 }
 function probe(canvas=new Probe()){
   const ops=[]
-  const ctx={canvas,globalAlpha:1,ops,createLinearGradient:()=>({addColorStop(){}})}
+  const gradient=()=>({addColorStop(){}})
+  const ctx={canvas,globalAlpha:1,ops,createLinearGradient:gradient,createRadialGradient:gradient,
+    measureText:s=>({width:String(s).length*70})}
   return new Proxy(ctx,{get(target,key){
     if(key in target)return target[key]
     return (...args)=>{
@@ -91,6 +94,34 @@ test('finale handles flat and signed values and reveals markers only after reach
     assert.ok(!strings(commands(fx,2,{script:data})).includes('终点'))
     assert.ok(strings(commands(fx,3.9,{script:data})).includes('终点'))
   }
+})
+
+test('clean auction fits type without stretching, leaving all body shouts untouched',()=>{
+  const introAuction={biddingBeats:8,holdBeats:4,style:'clean'}
+  assert.ok(validAuction(introAuction))
+  const s={...script,introAuction,introBeats:17,introText:'把一位主角的人生 画成K线 会是什么样？'}
+  for(const elapsed of [0,6,13-1/30,13,15,17-1/30]){
+    const ctx=probe()
+    drawAuction(ctx,{bpm:60},s,{layout:layoutFor(1080,1630),elapsed},30)
+    assert.ok(ctx.ops.filter(([op])=>op==='fillText').every(call=>call.length===4))
+    const stamp=elapsed>=13?1:0
+    for(const op of ['rotate','strokeRect'])assert.equal(ctx.ops.filter(([k])=>k===op).length,stamp)
+    assert.equal(strings(ctx.ops).filter(label=>label==='开盘').length,stamp)
+  }
+  const fx=samples.find(f=>f.type==='shout')
+  const intro={card:'intro'}
+  assert.deepEqual(commands(fx,1,{script:s}),commands(fx,1))
+  assert.ok(commands(fx,1,{scene:intro}).some(([op])=>op==='strokeRect'))
+  assert.ok(!commands(fx,1,{script:s,scene:intro}).some(([op])=>op==='strokeRect'))
+})
+
+test('clean finale finishes in two beats and labels the actual close at every marker',()=>{
+  const fx={...samples.at(-1),markers:[{index:1,label:'低点'},{index:3,label:'终点',dy:40}]}
+  const scriptWithPrices={...script,introAuction:{style:'clean'},segments:[{value:41324},{value:0},{value:134247889}]}
+  const render=b=>commands(fx,b,{script:scriptWithPrices,beats:8})
+  assert.ok(!strings(render(1.99)).includes('终点'))
+  assert.deepEqual(strings(render(2)).slice(5,9),['低点','4.13万','终点','1.34亿'])
+  assert.deepEqual(render(2),render(7.99))
 })
 
 const requireLocal=createRequire(new URL('./local-render/package.json',import.meta.url))
