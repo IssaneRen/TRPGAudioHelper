@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Check, ChevronDown, Gift, Mail, Search, UserRoundPlus, X } from 'lucide-react'
+import { Check, ChevronDown, Mail, Search, X } from 'lucide-react'
+import { Gift, UserRoundPlus } from './sketch'
 import { request, themes, type Draw, type Detail, type Person } from './api'
 
 export function Avatar({who}:{who:Person}) {
@@ -49,7 +50,7 @@ export function Send({tree,me,busy,close,error,send}:EditProps & {send:(data:{me
         <textarea value={message} rows={4} maxLength={300} onChange={e=>setMessage(e.target.value)} placeholder="Merry Christmas"/>
       </label>
       <p className="privacy">头像挂在盒子上，礼物名称和贺卡只给抽到的人看。</p>
-      {error && <p role="alert">{error}</p>}<button className="gold-btn" disabled={busy}><Gift size={18}/>{busy?'正在挂上…':'挂上圣诞树'}</button>
+      {error && <p role="alert">{error}</p>}<button className="primary" disabled={busy}><Gift size={18}/>{busy?'正在挂上…':'挂上圣诞树'}</button>
     </form>
   </Modal>
 }
@@ -92,7 +93,7 @@ export function Invite({tree,me,busy,close,error:saveError,save}:EditProps & {sa
       </div>}
     </div>
     {saveError && <p role="alert">{saveError}</p>}
-    <button className="gold-btn" disabled={busy||!people} onClick={()=>save([...ids])}>保存名单</button>
+    <button className="primary" disabled={busy||!people} onClick={()=>save([...ids])}>保存名单</button>
   </Modal>
 }
 
@@ -110,6 +111,6 @@ export function Card({draw,close}:{draw:Draw;close:()=>void}) {
         <div className="sign"><Avatar who={draw.sender}/>{draw.sender.nickname} 赠</div>
       </div>
     </article>
-    <button className="gold-btn" onClick={close}>收好贺卡</button>
+    <button className="primary" onClick={close}>收好贺卡</button>
   </Modal>
 }

@@ -92,7 +92,7 @@ export function effects() {
   const root = new THREE.Group()
   const crown = new THREE.Group()
   const topper = star(), starGlow = glow(2.6,true)
-  crown.position.y=3.385
+  crown.position.set(0,3.62,1.15)
   crown.add(topper,starGlow)
   root.add(crown)
   const rings = new THREE.Group()
@@ -186,7 +186,7 @@ export function effects() {
       baseLight.material.uniforms.tint.value.copy(srgb(light))
       ringPaint.color.set(light)
       glitter.material.color.set(spark)
-      topper.material.color.set(spark)
+      topper.material.color.set(0xffbf54)
     },
     launch:burst.launch,
     spotlight(point: THREE.Vector3, power: number, opening: number) {
@@ -211,7 +211,7 @@ export function effects() {
       crown.scale.setScalar(c)
       topper.rotation.y=Math.sin(time*1.41)*.48
       topper.rotation.z=Math.sin(time*.7)*.047
-      starGlow.material.uniforms.power.value=shade*(1.14+Math.sin(time*1.8)*.23)
+      starGlow.material.uniforms.power.value=shade*(.48+Math.sin(time*1.8)*.11)
       rings.rotation.z=time*.16
       ringPaint.opacity=bloom*.42*shade
       glitter.material.opacity=bloom*.48*shade

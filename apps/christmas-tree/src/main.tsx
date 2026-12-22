@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ArrowLeft, ArrowRight, Gift, LockKeyhole, Music2, Plus, Sparkles, TreePine, Users, VolumeX } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Gift, LockKeyhole, Music2, Sparkles, TreePine, VolumeX } from './sketch'
 import '@fontsource/great-vibes/latin-400.css'
-import '@fontsource/cormorant-garamond/latin-600.css'
 import { ApiError, request, type Directory, type Detail } from './api'
 import { Avatar, Modal, ThemePicker } from './ui'
 import { createMusic } from './music'
@@ -33,8 +33,8 @@ function Lobby({directory,enter,notify,refresh}:{directory:Directory;enter:(id:s
     }
   }
   const action=mine?
-    <button className="gold-btn" onClick={()=>enter(mine.id)}><TreePine size={18}/>进入我的圣诞树<ArrowRight size={17}/></button>:
-    <button className="gold-btn" onClick={()=>setCreating(true)}><Plus size={18}/>创建我的圣诞树</button>
+    <button className="primary" onClick={()=>enter(mine.id)}>进入我的圣诞树<ArrowRight size={17}/></button>:
+    <button className="primary" onClick={()=>setCreating(true)}><Plus size={18}/>创建我的圣诞树</button>
   return <main className="lobby">
     <div className="hero">
       <div className="wrap">
@@ -48,7 +48,6 @@ function Lobby({directory,enter,notify,refresh}:{directory:Directory;enter:(id:s
       <nav>
         <button aria-pressed={!filter} onClick={()=>setFilter(false)}>全部圣诞树 <sup>{trees.length}</sup></button>
         <button aria-pressed={filter} onClick={()=>setFilter(true)}>我的圣诞树</button>
-        <span className="flourish" aria-hidden="true">✧ ✦ ✧</span>
       </nav>
       {rows.map(t=><button className={'row '+t.theme} key={t.id} disabled={!t.canEnter} onClick={()=>enter(t.id)}>
         <span className="ornament"><Avatar who={t.owner}/></span>
@@ -67,7 +66,7 @@ function Lobby({directory,enter,notify,refresh}:{directory:Directory;enter:(id:s
       <h2>{me.nickname}的圣诞树</h2>
       <p>每人一棵。先挑选一种装扮，之后也可以更换。</p>
       <ThemePicker value={theme} select={setTheme}/>
-      <button className="gold-btn" disabled={busy} onClick={create}><TreePine size={18}/>{busy?'正在点亮…':'点亮我的圣诞树'}</button>
+      <button className="primary" disabled={busy} onClick={create}><TreePine size={18}/>{busy?'正在点亮…':'点亮我的圣诞树'}</button>
     </Modal>}
   </main>
 }
@@ -145,8 +144,8 @@ function App(){
     {failure || !data?<main className="welcome">
       <div className="wrap">
         <div className="script">Merry Christmas</div><h1>圣诞树下</h1>
-        {failure?.status===401?<><p>登录后，和朋友一起挂礼物、拆贺卡。</p><a className="gold-btn" href={login}>登录后进入<ArrowRight size={17}/></a></>:
-          failure?<><p>{failure.message}</p><button className="gold-btn" onClick={()=>setKey(k=>k+1)}>重新连接</button></>:<p role="status">正在点亮星星…</p>}
+        {failure?.status===401?<><p>登录后，和朋友一起挂礼物、拆贺卡。</p><a className="primary" href={login}>登录后进入<ArrowRight size={17}/></a></>:
+          failure?<><p>{failure.message}</p><button className="primary" onClick={()=>setKey(k=>k+1)}>重新连接</button></>:<p role="status">正在点亮星星…</p>}
       </div>
     </main>:id?<Room key={data.me.id+':'+id} {...{id,me:data.me,back,music,notify}}/>:
     <Lobby key={data.me.id} directory={data} {...{enter,notify}} refresh={()=>setKey(k=>k+1)}/>}

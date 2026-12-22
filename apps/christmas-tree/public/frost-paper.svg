@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="360" viewBox="0 0 360 360">
+  <filter id="pulp" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency=".068 .013" numOctaves="4" seed="27" stitchTiles="stitch" result="fibers"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".58" numOctaves="3" seed="5" stitchTiles="stitch"/>
+    <feComposite in2="fibers" operator="arithmetic" k2=".63" k3=".37"/>
+    <feColorMatrix values="0 0 0 0 .14 0 0 0 0 .32 0 0 0 0 .47 1.18 0 0 0 -.51"/>
+  </filter>
+  <path filter="url(#pulp)" opacity=".26" d="M0 0h360v360H0z"/>
+  <g stroke="#386777" fill="none" stroke-linecap="round" opacity=".14">
+    <path d="M14 26l1.3 1m97 51 1.5-2m130-41 .4 2m87 48 .3-1m-144 77 .5 1m-146 30 1 2m217 48 1-1m64 81 2 .6m-173 16 .3-1M55 294l2-.6"/>
+    <path stroke-width=".6" d="m35 50 2 3.5M120 268l1 3m147-142 1-4m40 92 1-2M97 331l-.6 2m195-31 .6-1"/>
+  </g>
+</svg>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronUp, Gift as Box, Hand, LockKeyhole, MailOpen, Palette, PartyPopper, Shuffle, Sparkles, TreePine, UserRoundPlus, Users, X } from 'lucide-react'
+import { ChevronUp, MailOpen, Users, X } from 'lucide-react'
+import { Gift as Box, Hand, LockKeyhole, Palette, PartyPopper, Shuffle, Sparkles, TreePine, UserRoundPlus } from './sketch'
 import { ApiError, drawHint, request, type Detail, type Draw, type Gift, type Person } from './api'
 import { Avatar, Card, Invite, Modal, Send, ThemePicker } from './ui'
 import type { createMusic } from './music'
@@ -229,7 +230,7 @@ export function Room({id,me,back,music,notify}:Props) {
       <div className="hint" role="status">{spinning?'星光正在挑选礼物…':offline?'连接中断，正在重试…':focused?focused.sender.nickname+' 的礼盒 · 点击空白处放回':!ready?'点亮星星中…':reason || '抽奖已开启，只会抽到别人送的礼物'}</div>
       <div className="actions" inert={spinning}>
         <button className="give" disabled={busy||!tree.canGive} onClick={()=>setPanel('send')}><Box/>送礼</button>
-        <button className="gold-btn" disabled={busy||!ready||!!reason} title={reason} onClick={()=>perform('draw',{requestId:crypto.randomUUID()})}>
+        <button className="primary" disabled={busy||!ready||!!reason} title={reason} onClick={()=>perform('draw',{requestId:crypto.randomUUID()})}>
           {tree.drawing?<Sparkles/>:<LockKeyhole/>}抽礼物 <em>{tree.chances} 次</em>
         </button>
       </div>
@@ -242,20 +243,20 @@ export function Room({id,me,back,music,notify}:Props) {
       <h2>用手势点亮圣诞树</h2>
       <p>张开手掌散开星云，握拳收拢。左右挥手旋转，捏合指尖拉近礼盒，松开归位。双手展开试试烟花。</p>
       <p>开启后在本机识别手势，摄像头画面不会上传。切到后台自动关闭。</p>
-      <button className="gold-btn" onClick={()=>{close();setCamera(true)}}>开启摄像头</button>
+      <button className="primary" onClick={()=>{close();setCamera(true)}}>开启摄像头</button>
     </Modal>}
     {panel==='send' && <Send {...edit} send={data=>perform('gifts',data)}/>}
     {panel==='people' && (tree.canManage?<Invite {...edit} save={ids=>perform('members',{ids})}/>:
       <Modal title="树下的朋友" close={close}><h2>树下的朋友</h2><div className="members">{tree.members.map(p=><div key={p.id}><Avatar who={p}/>{p.nickname}{p.id===tree.owner.id?' · 树主':''}</div>)}</div></Modal>)}
     {panel==='theme' && <Modal title="更换装扮" close={close} busy={busy}>
       <h2>更换装扮</h2><ThemePicker value={theme} select={setTheme}/><p role="alert">{error}</p>
-      <button className="gold-btn" disabled={busy} onClick={()=>perform('theme',{theme})}>更换装扮</button>
+      <button className="primary" disabled={busy} onClick={()=>perform('theme',{theme})}>更换装扮</button>
     </Modal>}
     {panel==='drawing' && <Modal title="抽奖模式" close={close} busy={busy}>
       <h2>{tree.drawing?'暂停抽奖？':'开启抽奖？'}</h2>
       <p>{tree.drawing?'大家依然可以送礼，未使用的机会会保留。':'每送出一份礼物，就能抽一次。只会抽到别人的礼物，开启后依然可以继续送礼。'}</p>
       <p role="alert">{error}</p>
-      <button className="gold-btn" disabled={busy} onClick={()=>perform('drawing',{drawing:!tree.drawing})}>{tree.drawing?'确认暂停':'确认开启'}</button>
+      <button className="primary" disabled={busy} onClick={()=>perform('drawing',{drawing:!tree.drawing})}>{tree.drawing?'确认暂停':'确认开启'}</button>
     </Modal>}
     {panel==='history' && <Modal title="抽奖记录" close={close}><h2>抽奖记录</h2>
       <History tree={tree} show={draw=>{close();setCard(draw)}}/></Modal>}
