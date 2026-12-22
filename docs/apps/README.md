@@ -8,6 +8,7 @@
 | 管理网站账号、周报与战报权限 | [全站账号](site-accounts.md) |
 | 配置剧情·文游的续写作者与 API 密钥 | [文游模型配置](story-house.md) |
 | 修改目录里的应用名称、顺序、图标或占位 | [应用目录配置](../../src/pages/AppsDirectory/index.tsx) |
+| 维护圣诞·树、邀请名单、礼物与抽奖 | [技术方案](christmas-tree.md) · [子应用](../../apps/christmas-tree/) · 独立网关 `/api/christmas` |
 | 修改「阅读·书」的页面、交互或数据 | [apps/xinzhi-reader/](../../apps/xinzhi-reader/) |
 | 修改「写作·笔」的页面、交互或数据 | [apps/writing-pen/](../../apps/writing-pen/)，产品文档见 [docs/apps/writing-pen/](./writing-pen/PRD.md) |
 | 修改阅读器首页标题、副标题、署名 | [FlowPage.tsx](../../apps/xinzhi-reader/src/pages/FlowPage.tsx) |

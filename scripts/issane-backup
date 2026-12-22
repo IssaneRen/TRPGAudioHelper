@@ -158,6 +158,7 @@ def create():
             raise RuntimeError("Release switched during backup. Retry after deployment.")
         (root / "issane-manifest.json").write_text(json.dumps({
             "createdUtc": stamp, "paths": list(map(str, paths)), "activeReleases": versions,
+            "christmasCounts": table_counts(root / ACCOUNT_DATABASE, ("christmas_trees", "christmas_members", "christmas_gifts")),
             "storyFiles": story_files, "storyCounts": table_counts(root / ACCOUNT_DATABASE, ("story_runs",)),
             "sqliteSnapshots": databases, "quizCounts": table_counts(root / ACCOUNT_DATABASE, ("quiz_papers", "quiz_runs", "quiz_reviews", "quiz_marks")),
             "deskCounts": table_counts(root / ACCOUNT_DATABASE, ("fu_tables", "fu_archives", "fu_members", "fu_assets")),

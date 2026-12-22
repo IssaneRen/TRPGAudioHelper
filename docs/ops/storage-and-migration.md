@@ -27,6 +27,10 @@
 | 写作手稿的私有归档 | 手动保存整书 JSON、章节、导出文件及创作记录 | `/var/www/trpg-ai-gateway/shared/workbench/writing-archives/` 随网关共享目录备份。对照清单 `writingArchiveCount`，用 `sha256sum` 核对压缩包文件名末尾的 12 位摘要。解压后在「写作·笔」导入 `*.writing-pen.json`。浏览器后续修订需重新导出归档，手稿不得放入站点静态目录。 |
 | 域名、IP 白名单、安全组 | 腾讯云控制台及域名解析控制台 | 单独核对 DNS、安全组、IP 访问限制和各设备出口地址。主机文件归档无法复制云侧规则。 |
 
+## 圣诞·树
+
+复用 `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`。迁移时一起保留账号、`christmas_trees`、`christmas_members` 和 `christmas_gifts`。礼物名称、贺卡和抽奖结果随礼物行保存，头像来自账号资料。整库快照包含三表，恢复后对照清单 `christmasCounts` 并抽查受邀权限、剩余机会和私密贺卡。不要把私有数据放进静态发布目录。
+
 ## Gateway 历史业务资料
 
 2026-12-22 清理 71 个旧发布目录时保留了进程正在运行的 `story-86bcca3`。独立归档位于 `/var/backups/issane/gateway-history/gateway-20261222-story-86bcca3.tar.gz`。目录仅 root 可访问（0700），归档和同名 `.sha256` 权限 0600。该目录随整站备份迁移，单独保留，不随顶层整站归档轮换。

@@ -15,6 +15,7 @@ const tools: Group[] = [
     ["阅读·分析", "抽取文章，标出感兴趣和有 AI 感的段落。", "/apps/reading-analysis/", "login"],
   ]],
   ["故事与练习", [
+    ["圣诞·树", "种一棵圣诞树，和朋友交换礼物与贺卡。", "/apps/christmas-tree/", "login"],
     ["剧情·文游", "选一本剧本，用自己的行动推进故事。", "/apps/story-house/", "login"],
     ["我的文游记录", "查看游玩历程，回到上次的选择。", "/apps/story-house/records.html", "login"],
     ["血染·多邻国", "练习血染钟楼的判例，互看答卷与批注。", "/apps/clocktower-quiz/", "login"],

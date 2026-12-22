@@ -1,5 +1,12 @@
 export const apps = [
   {
+    id: "christmas-tree",
+    name: "圣诞·树",
+    summary: "邀请朋友挂上礼盒，交换藏在树上的圣诞祝福。",
+    href: "/apps/christmas-tree/",
+    icon: "/apps/christmas-tree/icon.svg",
+  },
+  {
     id: "meme-maker",
     name: "梗图制作器",
     summary: "拼一张人设九宫格，给万物排个从夯到拉，或给表情包配字。",
