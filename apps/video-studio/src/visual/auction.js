@@ -5,6 +5,18 @@ import {stickers} from './stickers.js'
 const white='#f4f7ff', muted='#9baabe', gold='#ffda49', red='#ff4158', green='#34e6ad'
 const price=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
 
+// Reduce the font size instead of letting Canvas compress the glyphs horizontally.
+export function fitText(ctx,value,x,y,width,size,color,weight=500,font=sans,align='left'){
+  if(!value || width<=0)return
+  ctx.font=weight+' '+size+'px '+font
+  const measured=ctx.measureText(value).width
+  if(measured>width)ctx.font=weight+' '+(size*width/measured)+'px '+font
+  ctx.textAlign=align
+  ctx.textBaseline='middle'
+  ctx.fillStyle=color
+  ctx.fillText(value,x,y)
+}
+
 export function validAuction(a) {
   return a && [a.biddingBeats,a.holdBeats].every(n=>Number.isFinite(n)&&n>0&&n<=128)
     && (a.chartScale===undefined || ['log','linear'].includes(a.chartScale))
@@ -34,24 +46,34 @@ function hook(ctx,script,beat,sinceBid,{w,h,extra}) {
   const lift=1-ease(beat*1.8)
   const hit=Math.exp(-Math.abs(sinceBid+1)*7)
   const [heading,main,question]=(script.introText||script.name).trim().split(/\s+(?=画成)|\s+(?=会是)/)
+  const clean=script.introAuction.style==='clean'
   ctx.save()
   ctx.translate(pad,extra*.22)
-  ctx.translate(52-19*lift,4+18*lift)
-  ctx.rotate(-.035)
-  text(ctx,heading,0,195,540,65,white,900)
-  if(main){
-    ctx.save()
-    ctx.translate(0,332)
-    ctx.scale(1+.035*hit,1+.035*hit)
+  if(clean){
+    fitText(ctx,heading,52,186,500,62,white,800)
     if(main==='画成K线'){
-      text(ctx,'画成',0,0,272,139,white,900)
-      text(ctx,'K线',278,0,249,146,red,900)
-    } else text(ctx,main,0,0,535,125,white,900)
-    ctx.restore()
-  }
-  if(question){
-    box(ctx,4,440,431,88,gold)
-    text(ctx,question,219,485,398,59,'#090f1a',900,sans,'center')
+      fitText(ctx,'画成',48,324,252,120,white,900)
+      fitText(ctx,'K线',305,324,246,120,red,900)
+    }else fitText(ctx,main,52,324,500,112,white,900)
+    fitText(ctx,question,52,472,500,54,gold,700)
+  }else{
+    ctx.translate(52-19*lift,4+18*lift)
+    ctx.rotate(-.035)
+    text(ctx,heading,0,195,540,65,white,900)
+    if(main){
+      ctx.save()
+      ctx.translate(0,332)
+      ctx.scale(1+.035*hit,1+.035*hit)
+      if(main==='画成K线'){
+        text(ctx,'画成',0,0,272,139,white,900)
+        text(ctx,'K线',278,0,249,146,red,900)
+      } else text(ctx,main,0,0,535,125,white,900)
+      ctx.restore()
+    }
+    if(question){
+      box(ctx,4,440,431,88,gold)
+      text(ctx,question,219,485,398,59,'#090f1a',900,sans,'center')
+    }
   }
   ctx.restore()
   if(script.introAuction.sticker && !script.hook){
@@ -90,7 +112,8 @@ function hook(ctx,script,beat,sinceBid,{w,h,extra}) {
   ctx.arc(x(pos),head,11+5*hit,0,Math.PI*2)
   ctx.fillStyle=gold
   ctx.fill()
-  text(ctx,script.name,50,h-56,w-100,28,muted,700)
+  const write=clean?fitText:text
+  write(ctx,script.name,50,h-56,w-100,28,muted,700)
 }
 
 // Stay below the quote. The centre bird hides just before the stamp lands.
@@ -142,6 +165,8 @@ function spectators(ctx,b,open) {
 }
 
 export function drawAuction(ctx,config,script,scene,fps) {
+  const clean=script.introAuction.style==='clean'
+  const write=clean?fitText:text
   const {w,h,extra}=scene.layout
   const cx=w/2
   const stage=extra*.73
@@ -169,24 +194,24 @@ export function drawAuction(ctx,config,script,scene,fps) {
   }
   ctx.save()
   ctx.translate(0,extra*.085)
-  text(ctx,script.name,47,73,630,46,white,850,serif)
-  text(ctx,config.header,w-48,75,264,28,muted,600,sans,'right')
+  write(ctx,script.name,47,73,630,46,white,850,serif)
+  write(ctx,config.header,w-48,75,264,28,muted,600,sans,'right')
   line(ctx,46,131,w-46,131,'#394450',2)
-  text(ctx,'开盘集合竞价',47,197,450,38,white,800)
+  write(ctx,'开盘集合竞价',47,197,450,38,white,800)
   const seconds=Math.floor(600*progress)
   const pad=n=>String(n).padStart(2,'0')
-  text(ctx,'09:'+pad(15+Math.floor(seconds/60))+':'+pad(seconds%60),w-50,197,350,36,white,700,mono,'right')
+  write(ctx,'09:'+pad(15+Math.floor(seconds/60))+':'+pad(seconds%60),w-50,197,350,36,white,700,mono,'right')
   ctx.restore()
   const color=open||quote>=script.opening?red:green
   const glow=ctx.createRadialGradient(cx,470+extra*.4,20,cx,470+extra*.4,516+extra*.3)
   glow.addColorStop(0,color+(open?'32':'1b'))
   glow.addColorStop(1,color+'00')
   box(ctx,0,0,w,h,glow)
-  text(ctx,open?'开盘价':'预计开盘价',cx,305+extra*.31,720,32,muted,600,sans,'center')
+  write(ctx,open?'开盘价':'预计开盘价',cx,305+extra*.31,720,32,muted,600,sans,'center')
   ctx.save()
   ctx.shadowColor=color+'70'
   ctx.shadowBlur=12+16*pulse
-  text(ctx,price.format(quote),cx,423+extra*.4,w-125,120+6*pulse+(w-1000)*.04,color,900,mono,'center')
+  write(ctx,price.format(quote),cx,423+extra*.4,w-125,(clean?120:120+6*pulse)+(w-1000)*.04,color,900,mono,'center')
   ctx.restore()
   ctx.save()
   ctx.translate(0,stage)
@@ -207,12 +232,12 @@ export function drawAuction(ctx,config,script,scene,fps) {
     ctx.strokeStyle=red
     ctx.lineWidth=9
     ctx.strokeRect(-201,-85,402,170)
-    text(ctx,'开盘',0,0,350,126,red,900,serif,'center')
+    write(ctx,'开盘',0,0,350,126,red,900,serif,'center')
     ctx.restore()
   }
   ctx.restore()
   line(ctx,47,810+stage,w-47,810+stage,'#384658',3)
   line(ctx,47,810+stage,47+(w-94)*progress,810+stage,open?red:gold,4)
-  text(ctx,open?'● 已开盘':'● 撮合中',cx,866+extra*.82,600,31,open?red:white,700,sans,'center')
-  text(ctx,config.footer,cx,h-53,w-90,23,muted,500,sans,'center')
+  write(ctx,open?'● 已开盘':'● 撮合中',cx,866+extra*.82,600,31,open?red:white,700,sans,'center')
+  write(ctx,config.footer,cx,h-53,w-90,23,muted,500,sans,'center')
 }

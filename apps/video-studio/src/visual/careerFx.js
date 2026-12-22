@@ -1,4 +1,5 @@
 import { box, clamp, ease, lerp, line, mono, sans, text } from './paint.js'
+import { fitText } from './auction.js'
 
 const gold='#ffdb53', red='#ff475a', green='#33e2ae', white='#f6f8ff'
 const faces=['normal','star','shock','cool','sweat','grin','tear','blank','mad','seven']
@@ -294,10 +295,17 @@ function pig(ctx,face,t){
  ctx.restore()
 }
 
-function logFinale(ctx,fx,{script,config,layout,seconds,progress}){
+function compactPrice(value){
+  if(Math.abs(value)>=1e8)return (value/1e8).toFixed(2)+'亿'
+  if(Math.abs(value)>=1e4)return (value/1e4).toFixed(2)+'万'
+  return value.toFixed(2)
+}
+
+function logFinale(ctx,fx,{script,config,layout,seconds,progress,beat}){
   const {w,h,extra}=layout
-  // Keep the original 3.15s trace, finishing early enough to read the last marker on shorter cards.
-  const p=clamp(Math.max(seconds/3.15,progress/.85))
+  const clean=script.introAuction?.style==='clean'
+  const write=clean?fitText:text
+  const p=clamp(clean?beat/2:Math.max(seconds/3.15,progress/.85))
   const values=[script.opening,...script.segments.map(s=>s.value)]
   const positive=values.every(v=>v>0)
   const points=positive?values.map(Math.log):values.map(v=>Math.sign(v)*Math.log1p(Math.abs(v)))
@@ -306,12 +314,14 @@ function logFinale(ctx,fx,{script,config,layout,seconds,progress}){
   const x=i=>68+(w-136)*i/Math.max(1,points.length-1)
   const y=i=>lerp(bottom-17,top+8,hi===lo ? .5:(points[i]-lo)/(hi-lo))
   box(ctx,0,0,w,h,'#0d1521')
-  text(ctx,script.name,56,78,w-485,42,white,900)
-  text(ctx,fx.period,w-55,78,350,28,gold,700,mono,'right')
+  write(ctx,script.name,56,78,w-485,42,white,900)
+  write(ctx,fx.period,w-55,78,350,28,gold,700,mono,'right')
   line(ctx,55,134,w-55,134,'#586178',2)
   const lines=fx.lines??(script.outroText||config.footer||'').split('\n')
-  text(ctx,lines[0],55,220+extra*.08,w-110,54,white,900)
-  text(ctx,lines[1],55,307+extra*.11,w-110,49,gold,900)
+  write(ctx,lines[0],55,220+extra*.08,w-110,54,white,900)
+  write(ctx,lines[1],55,307+extra*.11,w-110,49,gold,900)
+  if(clean)write(ctx,'开盘 '+compactPrice(values[0])+'     →     收盘 '+compactPrice(values.at(-1)),
+    55,378+extra*.14,w-110,27,'#b2c3da',600)
   for(let j=0;j<5;j++){
     const row=lerp(top,bottom,j/4)
     line(ctx,55,row,w-55,row,'#26334b',1.5)
@@ -329,12 +339,16 @@ function logFinale(ctx,fx,{script,config,layout,seconds,progress}){
     ctx.arc(x(i),y(i),7,0,Math.PI*2)
     ctx.fillStyle=gold
     ctx.fill()
-    text(ctx,label,clamp(x(i),108,w-108),clamp(y(i)+dy,top-60,bottom+40),163,23,white,700,sans,'center')
+    if(clean){
+      const mx=clamp(x(i),113,w-113),my=clamp(y(i)+dy,top-40-Math.min(32,extra*.075),bottom+16)
+      write(ctx,label,mx,my,160,25,white,700,sans,'center')
+      write(ctx,compactPrice(values[i]),mx,my+28,160,22,gold,600,sans,'center')
+    }else text(ctx,label,clamp(x(i),108,w-108),clamp(y(i)+dy,top-60,bottom+40),163,23,white,700,sans,'center')
   }
   line(ctx,55,h-166,w-55,h-166,'#475267',2)
   const axis=positive?'对数坐标':'对称对数坐标'
-  text(ctx,fx.footer??('职业生涯全景  ·  '+axis+'  /  指数为编辑演绎'),55,h-125,w-110,24,'#b2c3da',600)
-  text(ctx,fx.credit,55,h-63,w-110,21,'#93a6bf')
+  write(ctx,fx.footer??('职业生涯全景  ·  '+axis+'  /  指数为编辑演绎'),55,h-125,w-110,24,'#b2c3da',600)
+  write(ctx,fx.credit,55,h-63,w-110,21,'#93a6bf')
 }
 
 function greeting(ctx,fx,{image,beat}){
@@ -403,6 +417,12 @@ export function drawCareerFx(ctx,fx,state){
       case 'stamp':
       case 'shout':
         chart(270,fx.type==='stamp'?475:425)
+        if(fx.type==='shout' && scene.card==='intro' && state.script.introAuction?.style==='clean'){
+          const cx=fx.x==null?270*chartRight/773:fx.x*w
+          const width=Math.min(480,2*(Math.min(cx,w-cx)-24)/scale)
+          ctx.globalAlpha*=ease(beat/.38)*ease((state.beats-beat)/.5)
+          return fitText(ctx,fx.text,0,0,width,40,fx.color??gold,700,sans,'center')
+        }
         return stamp(ctx,fx,state)
     }
   } finally {
