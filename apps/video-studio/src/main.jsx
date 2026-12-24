@@ -15,6 +15,16 @@ import {detect,install,render} from './renderer'
 import {frameFormats,frameAspect,frameSize} from './visual/format'
 import Theater from './Theater'
 import './style.css'
+import Storyboard from './Storyboard.jsx'
+
+const storyboardPage=new URLSearchParams(location.search).has('storyboard')
+async function boardSession(){
+  const r=await fetch('/site-api/api/account/me',{cache:'no-store'})
+  if(!r.ok)throw Object.assign(Error('请先登录'),{auth:true})
+  const user=await r.json()
+  if(user.role!=='admin')throw Error('仅管理员可访问分镜稿')
+  return {actor:{id:user.id,admin:true}}
+}
 
 const formats={kline:'人生 K 线图',map:'地图几何冲刺'}
 function librarySummary({scripts}) {
@@ -35,7 +45,8 @@ function App(){
           fail('账号已更换，请刷新页面')
       }catch{/* Keep the local draft accessible offline. Server operations recheck the session. */}
     }
-    if(!session) api().then(async data=>{
+    if(!session && storyboardPage)boardSession().then(data=>{if(live)set(data)}).catch(err=>{if(live)fail(err.message)})
+    else if(!session) api().then(async data=>{
       const local=await cache(data.actor.id).catch(()=>({last:{},docs:[]}))
       if(live)set({...data,local})
     }).catch(err=>fail(err.auth?'请先登录后再进入视频·创作':err.message))
@@ -47,7 +58,8 @@ function App(){
     return ()=>{live=false;window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);window.removeEventListener('storage',check)}
   },[session])
   if(error||!session)return <main className="gate"><Clapperboard/><h2>{error||'正在载入工作室…'}</h2>
-    {error&&<a href="/account">前往账号中心 →</a>}</main>
+    {error&&<a href={storyboardPage?'/account?next='+encodeURIComponent(location.pathname+location.search):'/account'}>前往账号中心 →</a>}</main>
+  if(storyboardPage)return <Storyboard actor={session.actor}/>
   return <Studio {...session}/>
 }
 
@@ -283,7 +295,7 @@ function Studio({actor,docs,local}){
     {!c?<main className="home">
       <small>ISSANE　/　VIDEO STUDIO</small>
       <h1>选择视频形式</h1>
-      <div className="covers">{Object.entries(formats).map(([f,title],j)=>{
+      <div className={admin?'covers with-board':'covers'}>{Object.entries(formats).map(([f,title],j)=>{
         const config=primary(f).config,script=config.scripts[0]
         const look=playbackConfig(config,script)
         return <button className="cover" key={f} onClick={()=>enter(f)}>
@@ -305,6 +317,18 @@ function Studio({actor,docs,local}){
             {[54,150,246].map(x=><path key={x} fill="#cbf088" d={`M${x} 266l6 6-6 6-6-6z`}/>)}
           </svg>
         </button>
+        {admin&&<button className="cover" onClick={()=>location.assign('?storyboard')}>
+          <div><span>04　/　仅管理员</span><h2>分镜编辑 <ArrowUpRight/></h2>
+          <p>逐镜修改文案和字幕，按文件名关联本机图片。</p></div>
+          <svg className="theater-cover" viewBox="0 0 300 300" aria-hidden="true">
+            {[0,1,2].map(i=><g key={i} transform={'translate('+(22+i*18)+' '+(96-i*19)+')'}>
+              <rect width="220" height="150" rx="6" stroke={i===2?'#cbf088':'#668876'} fill="#182b24"/>
+              <path stroke="#668876" d="M14 123H205M14 135H91"/>
+            </g>)}
+            <path fill="#456956" d="M70 168l50-48 42 27 50-54 54 57v18z"/><circle fill="#cbf088" cx="144" cy="103" r="15"/>
+            <path stroke="#cbf088" strokeWidth="3" d="M30 267h65m5 0h24m5 0h52m5 0h84"/>
+          </svg>
+        </button>}
       </div>
       <p>K 线和地图草稿保存在此浏览器，清除站点数据前请导出配置。小剧场请另存标注 JSON。{admin?'只有点击更新内置或锁版，内容才会同步给其他登录用户。':''}</p>
     </main>:<main className="editor">
