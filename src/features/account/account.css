@@ -34,6 +34,13 @@
 .account-shortcuts a { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--personal-line); }
 .account-shortcuts svg { color: var(--personal-accent); }
 .account-admin .account-back { margin-bottom: 12px; }
+.account-invites { display: grid; gap: 12px; padding: 24px 0; border-bottom: 1px solid var(--personal-line); font-size: 14px; }
+.account-invites h2 { margin: 0; }
+.account-invites form { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; }
+.account-invites label { flex: 1 1 110px; max-width: 160px; }
+.account-invite { display: flex; align-items: center; gap: 14px; padding-top: 10px; border-top: 1px solid var(--personal-line); }
+.account-invite > div { flex: 1; min-width: 0; }
+.account-invite code { display: block; overflow-wrap: anywhere; user-select: all; }
 .account-create { padding: 20px 0; border-bottom: 1px solid var(--personal-line); grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .account-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
 .account-table caption { text-align: left; padding: 22px 0 12px; color: var(--personal-muted); }

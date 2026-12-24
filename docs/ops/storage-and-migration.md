@@ -9,6 +9,7 @@
 | 总主页和跑团页的社交账号 | [账号和二维码配置](../personal-site.md) | `/var/www/trpg-content/social/` 下的 `accounts.json` 和码图随主站内容目录备份。迁移后核对清单 `socialFiles` 及两页放大效果。 |
 | 博客、战报、Wiki 词条 | 管理员 → 内容管理 | `/var/www/trpg-content/blog/` 和 `/var/www/trpg-content/wiki/`。受限战报图片在 `blog/images/report-uploads/`，权限由网关判断。内容导入前备份在 `/var/www/trpg-content/backups/`。整棵内容目录随迁。 |
 | 账号、共享书评、文章评测、跑团与带团记录、TRPG 设定共写桌 | 账号管理、阅读·书、阅读·分析、模组手记、写作·笔 | `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`。共写正文、地图和团后草稿在 `fu_tables`，阶段快照在 `fu_archives`，成员权限在 `fu_members`，世界地图的图层引用、区域、笔记、地标和比例尺（sessionConfig.atlasScale）随草稿及阶段快照保存，底图与其他素材原图在 `fu_assets`，随账号库一并备份。迁移后对照清单 `deskCounts` 核对行数，使用桌内账号抽查图片和历史阶段。跑过和带过分别保存。 |
+| 注册邀请码 | 私人工作 → 账号管理 | 账号库的 `registration_invites` 保存邀请码摘要、尾号、到期时间、人数上限和已用名额，随整库快照恢复。对照清单 `inviteCounts` 核对行数。恢复旧快照可能还原之后撤销或用完的码，重新开放注册前核对并撤销不再使用的码。 |
 | FU 完整角色卡 | 共写桌 → 剧情与角色 | 账号库的 `fu_tables` 草稿及 `fu_archives` 阶段快照中，`sessionActors` 随卡保存特质、职业、伙伴、可选规则和 JPEG 头像缩略图。头像不引用素材库，原照片不上传。恢复后对照角色数量、头像及旧阶段。 |
 | 服务器书库、工作台、曲库 | 阅读·书、工作台、音乐应用 | `/var/www/trpg-ai-gateway/shared/workbench/` 下的 `reader-books/`、`workbench.v1.enc.json`、`music/`。工作台恢复时要配套原网关环境密钥。私有书库审核见[书库维护说明](../apps/xinzhi-reader.md)。 |
 | 世界观、NPC、对话记忆、线索授权、统计 | 各应用管理功能、网关 | `/var/www/trpg-ai-gateway/shared/` 下的 `knowledge/`、`knowledge-backups/`、`npcs/`、`chat-memory/`、`module-clue-visibility/`、`analytics/`。历史目录 `/var/lib/trpg-ai-gateway/` 存在时也备份。 |
@@ -29,7 +30,7 @@
 
 ## 圣诞·树
 
-复用 `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`。迁移时一起保留账号、`christmas_trees`、`christmas_members` 和 `christmas_gifts`。礼物名称、贺卡和抽奖结果随礼物行保存，头像来自账号资料。整库快照包含三表，恢复后对照清单 `christmasCounts` 并抽查受邀权限、剩余机会和私密贺卡。不要把私有数据放进静态发布目录。
+复用 `/var/www/trpg-ai-gateway/shared/workbench/accounts/accounts.sqlite`。迁移时一起保留账号、`christmas_trees`、`christmas_members`、`christmas_gifts`、`christmas_limits` 和 `christmas_removed`。礼物名称、贺卡和抽奖结果随礼物行保存，头像来自账号资料。上限表保存每棵树的默认值与个人设置，删除记录只保留树、送礼人和送礼请求编号，防止网络重试恢复礼物。恢复后对照清单 `christmasCounts` 核对五表，抽查受邀权限、送礼上限、剩余机会和私密贺卡。不要把私有数据放进静态发布目录。
 
 ## Gateway 历史业务资料
 

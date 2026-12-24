@@ -186,6 +186,15 @@ textarea:placeholder-shown{font:30px/1.25 var(--hand);height:115px}
 .people label small{float:none;display:block;line-height:1.2}
 .people input{margin:0 0 0 auto;width:17px;height:17px;accent-color:var(--ink);flex-shrink:0}
 .people p{text-align:center;padding:5px 0 13px}
+.invite-heading{display:flex;align-items:center;flex-wrap:wrap;padding-right:30px}
+.gift-link{color:var(--berry);font-size:15px;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.gift-settings{margin-top:12px}
+.gift-settings select{width:100%;font:inherit;color:var(--ink);margin-top:5px;padding:10px;background:#fffefa;border:1px solid #88928a;border-radius:var(--radius)}
+.gift-settings .records{max-height:24dvh;margin-top:6px}
+.gift-settings .records>div{padding:3px 0;font-size:16px}
+.gift-settings .primary{margin-top:12px}
+.confirm-gifts{margin-top:14px;border-top:1px solid var(--line)}
+.confirm-gifts button{min-height:44px;margin-right:24px}
 .records,.members{max-height:60dvh;margin-top:16px}
 .records>div,.members>div{font-size:14px;padding:13px 0;border-top:1px solid var(--line);color:var(--soft);overflow-wrap:anywhere}
 .records b{color:var(--ink);font-weight:600}

@@ -172,12 +172,13 @@ export function Room({id,me,back,music,notify}:Props) {
         const next=await request<Detail>(path+'/'+action,me.id,body,action==='gifts'?'POST':'PUT')
         if(!mounted.current)return
         consume(next)
+        if(action==='gift-limit'||action==='remove-gifts')return true
         close()
         if(action==='gifts'){
           scene.current?.release()
           scene.current?.scatter(false)
           music.hang()
-          notify('礼物已挂好，抽奖机会 +1')
+          notify(tree.owed?'礼物已补挂':'礼物已挂好，抽奖机会 +1')
         } else if(action==='drawing') {
           if(next.drawing)scene.current?.celebrate()
           notify(next.drawing?'抽奖开始了':'已暂停抽奖，剩余机会保留')
@@ -246,7 +247,8 @@ export function Room({id,me,back,music,notify}:Props) {
       <button className="primary" onClick={()=>{close();setCamera(true)}}>开启摄像头</button>
     </Modal>}
     {panel==='send' && <Send {...edit} send={data=>perform('gifts',data)}/>}
-    {panel==='people' && (tree.canManage?<Invite {...edit} save={ids=>perform('members',{ids})}/>:
+    {panel==='people' && (tree.canManage?<Invite {...edit} save={ids=>perform('members',{ids})}
+      manage={perform} clearError={()=>setError('')}/>:
       <Modal title="树下的朋友" close={close}><h2>树下的朋友</h2><div className="members">{tree.members.map(p=><div key={p.id}><Avatar who={p}/>{p.nickname}{p.id===tree.owner.id?' · 树主':''}</div>)}</div></Modal>)}
     {panel==='theme' && <Modal title="更换装扮" close={close} busy={busy}>
       <h2>更换装扮</h2><ThemePicker value={theme} select={setTheme}/><p role="alert">{error}</p>

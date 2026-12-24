@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { ApiError, drawHint, request } from '../src/api.ts'
+import { ApiError, atGiftLimit, drawHint, request } from '../src/api.ts'
 
 test('抽奖需要成员身份、开关、机会和至少一个别人的礼物',()=>{
   const mine={sender:{id:'me'}}
@@ -35,4 +35,14 @@ test('拒绝访问时保留错误提示，未经标识的创建请求不自动�
   fetch.mock.mockImplementation(async()=>{throw new TypeError('disconnected')})
   await assert.rejects(request('','me',{theme:'gold'},'POST'),e=>e.status===0)
   assert.equal(fetch.mock.callCount(),2)
+})
+
+test('达到送礼上限仍能抽奖，已使用的机会需要先补挂',()=>{
+  const tree={canGive:true,drawing:true,chances:1,gifts:[{sender:{id:'friend'}}],giftLimit:1,sentCount:1}
+  assert.equal(atGiftLimit(tree),true)
+  assert.equal(atGiftLimit({...tree,giftLimit:0,sentCount:0}),true)
+  assert.equal(atGiftLimit({...tree,giftLimit:null}),false)
+  assert.equal(drawHint(tree,'me'),'')
+  assert.match(drawHint({...tree,chances:0},'me'),/上限/)
+  assert.match(drawHint({...tree,chances:0,owed:1,sentCount:0},'me'),/补挂/)
 })

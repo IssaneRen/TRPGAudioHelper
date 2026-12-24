@@ -57,7 +57,7 @@ function GroupedDirectory({creative}: {creative:boolean}) {
     <header className="portal-heading">
       <Link to="/apps/" className={styles.backLink}><ArrowLeft size={16} /> 全部应用</Link>
       <h1>{creative ? "创作" : "工具"}</h1>
-      {account === null && <a data-insight="register" href={"/account?mode=register&next=" + (creative ? "/create" : "/apps/%3Fview%3Dtools")}>注册账号，使用更多功能 ↗</a>}
+      {account === null && <a data-insight="register" href={"/account?mode=register&next=" + (creative ? "/create" : "/apps/%3Fview%3Dtools")}>凭邀请码注册，使用更多功能 ↗</a>}
     </header>
     <div className="portal-groups">{(creative ? creation : tools).map(([title,items]) =>
       <section key={title}><h2>{title}</h2>

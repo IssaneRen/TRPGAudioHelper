@@ -114,7 +114,7 @@ export default function HomePage() {
           {hasPortfolio && <Link className="lake-articles" to="/portfolio" data-insight="creation">文章作品集 <ArrowRight size={17}/></Link>}
         </section>
         {account === null && <aside className="lake-join">
-          <div><h2>注册账号</h2><p>可以保存文游进度和模组手记。</p></div>
+          <div><h2>凭邀请码注册</h2><p>可以保存文游进度和模组手记。</p></div>
           <Link data-insight="register" to="/account?mode=register">去注册 <ArrowRight size={18}/></Link>
         </aside>}
         <div className="folio-links">

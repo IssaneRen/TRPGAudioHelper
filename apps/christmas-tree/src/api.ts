@@ -7,13 +7,20 @@ export type Summary = {
 }
 export type Detail = Summary & {
   members:Person[]; gifts:Gift[]; draws:Draw[]; chances:number; canManage:boolean; canGive:boolean
+  giftLimit:number|null; sentCount:number; owed:number; limits?:Record<string,number>
 }
 export type Directory = { me:Person; isAdmin:boolean; trees:Summary[] }
 export const themes = { gold:'鎏金圣诞', pink:'粉色星河', ice:'冰雪幻境', night:'暗夜星辰' }
 
+export function atGiftLimit(tree:Detail) {
+  return tree.giftLimit!=null && tree.sentCount>=tree.giftLimit
+}
+
 export function drawHint(tree:Detail, me:string) {
   if (!tree.canGive) return '加入这棵树后，就能送礼和抽礼物'
   if (!tree.drawing) return '等待树主或管理员开启抽奖'
+  if (!tree.chances && atGiftLimit(tree)) return '已达送礼上限，暂无抽奖机会'
+  if (tree.owed) return `需先补挂 ${tree.owed} 份礼物，再送礼可获得抽奖机会`
   if (!tree.chances) return '每挂上一份礼物，获得一次抽奖机会'
   if (!tree.gifts.some(g=>g.sender.id!==me)) return '等朋友挂上新礼物吧，机会会为你保留'
   return ''

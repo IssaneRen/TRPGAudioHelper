@@ -162,6 +162,105 @@ function encodeAvatar(canvas: HTMLCanvasElement) {
   return small.toDataURL("image/png");
 }
 
+type Invite = {
+  id: number;
+  suffix: string;
+  expiresAt: number;
+  maxUses: number;
+  used: number;
+};
+
+function RegistrationInvites() {
+  const [invites, setInvites] = useState<Invite[]>();
+  const [codes, setCodes] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const list = await api<Invite[]>("invites");
+        if (active) setInvites(list);
+      } catch (error) {
+        if (active) setNote(error instanceof Error ? error.message : "读取邀请码失败");
+      }
+    };
+    if (busy) return;
+    void refresh();
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [busy]);
+
+  async function update(data: FormData | number) {
+    setBusy(true);
+    setNote("");
+    try {
+      if (typeof data === "number") {
+        await api("invites/" + data, "DELETE");
+        setInvites(list => list?.filter(item => item.id !== data));
+        setNote("已撤销邀请码，已注册的账号可继续使用。");
+      } else {
+        const { code, ...invite } = await api<Invite & { code: string }>("invites", "POST", {
+          hours: Number(data.get("hours")),
+          maxUses: Number(data.get("maxUses")),
+        });
+        setCodes(prev => ({ ...prev, [invite.id]: code }));
+        setInvites(list => [invite, ...(list ?? [])]);
+        setNote("请现在复制邀请码。离开或刷新页面后只能看到尾号。");
+      }
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : "操作失败");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copy(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setNote("邀请码已复制");
+    } catch {
+      setNote("请选中邀请码手动复制");
+    }
+  }
+
+  return (
+    <section className="account-invites" aria-labelledby="invites-heading">
+      <h2 id="invites-heading">注册邀请码</h2>
+      <p>每个邀请码到期或名额用完后自动失效。完整码仅在本页显示，请及时复制。</p>
+      <form onSubmit={e => { e.preventDefault(); void update(new FormData(e.currentTarget)); }}>
+        <label className="account-field">
+          有效期（小时）
+          <input type="number" name="hours" min="1" max="168" defaultValue="24" required />
+        </label>
+        <label className="account-field">
+          可注册人数
+          <input type="number" name="maxUses" min="1" max="100" defaultValue="1" required />
+        </label>
+        <button className="account-primary" disabled={busy}>生成邀请码</button>
+      </form>
+      <p className="account-feedback" role="status">{note}</p>
+      {invites?.length === 0 && <small>暂无有效邀请码，游客无法注册。</small>}
+      {invites?.map(item => (
+        <div className="account-invite" key={item.id}>
+          <div>
+            <code>{codes[item.id] || "…" + item.suffix}</code>
+            <small>剩余 {item.maxUses - item.used} / {item.maxUses} 个名额 · {new Date(item.expiresAt).toLocaleString("zh-CN", { hour12: false })} 到期</small>
+          </div>
+          {codes[item.id] && <button className="account-text" onClick={() => copy(codes[item.id])}>复制</button>}
+          <button className="account-danger" disabled={busy} onClick={() => update(item.id)}>撤销</button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function AccountPage() {
   const user = useContext(AccountContext);
   const managing = useLocation().pathname === "/account/users";
@@ -204,7 +303,10 @@ export function AccountPage() {
         await api(
           action,
           "POST",
-          { id: val("id"), nickname: val("nickname"), password: val("password") },
+          {
+            id: val("id"), nickname: val("nickname"), password: val("password"),
+            inviteCode: action === "register" ? val("inviteCode").trim() : undefined,
+          },
           action === "setup" ? val("keeper") : undefined,
         );
         storeAiToken("site-session");
@@ -315,7 +417,7 @@ export function AccountPage() {
               <h1 id="account-title">{titles[mode]}</h1>
               <p>
                 {mode === "register"
-                  ? "创建普通账号，保存文游进度、记录模组手记，也可以在本机制作视频。"
+                  ? "本站仅限受邀注册。请向管理员索取邀请码，在有效期内完成注册。"
                   : mode === "setup"
                     ? "首次使用时，凭原 KP 凭据为管理员 kp 设置密码。"
                     : "登录后可继续 AI 对话，阅读已授权的战报。"}
@@ -328,6 +430,7 @@ export function AccountPage() {
             >
               {mode === "register" ? (
                 <>
+                  {field("inviteCode", "邀请码", "text", "off")}
                   {field("id", "账号 ID", "text", "username")}
                   <small>3 至 32 位，以英文字母开头，可含数字、下划线和短横线。账号创建后无法更改。</small>
                   {field("nickname", "昵称", "text", "nickname")}
@@ -362,7 +465,7 @@ export function AccountPage() {
                       type="button"
                       onClick={() => changeMode("register")}
                     >
-                      注册账号
+                      使用邀请码注册
                     </button>
 
                   </>
@@ -406,6 +509,7 @@ export function AccountPage() {
               </form>
             )}
             {feedback}
+            <RegistrationInvites />
             <table className="account-table">
               <caption>全部账号 · {users.length}</caption>
               <thead>
