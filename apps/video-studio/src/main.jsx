@@ -298,7 +298,7 @@ function Studio({actor,docs,local}){
     {!c?<main className="home">
       <small>ISSANE　/　VIDEO STUDIO</small>
       <h1>选择视频形式</h1>
-      {admin&&<a href="?map-music" style={{color:'var(--lime)',marginBottom:18,minHeight:42}}>地图配乐 · 十六档试听与编辑 <ArrowUpRight/></a>}
+      {admin&&<a href="?map-music" style={{color:'var(--lime)',marginBottom:18,minHeight:42}}>地图配乐总表 · 十六档试听与编辑 <ArrowUpRight/></a>}
       <div className={admin?'covers with-board':'covers'}>{Object.entries(formats).map(([f,title],j)=>{
         const config=primary(f).config,script=config.scripts[0]
         const look=playbackConfig(config,script)
