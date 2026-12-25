@@ -17,12 +17,14 @@ import Theater from './Theater'
 import './style.css'
 import Storyboard from './Storyboard.jsx'
 
+const MapMusic=React.lazy(()=>import('./MapMusic.jsx'))
+const musicPage=new URLSearchParams(location.search).has('map-music')
 const storyboardPage=new URLSearchParams(location.search).has('storyboard')
 async function boardSession(){
   const r=await fetch('/site-api/api/account/me',{cache:'no-store'})
   if(!r.ok)throw Object.assign(Error('请先登录'),{auth:true})
   const user=await r.json()
-  if(user.role!=='admin')throw Error('仅管理员可访问分镜稿')
+  if(user.role!=='admin')throw Error('请使用管理员账号访问此页')
   return {actor:{id:user.id,admin:true}}
 }
 
@@ -45,7 +47,7 @@ function App(){
           fail('账号已更换，请刷新页面')
       }catch{/* Keep the local draft accessible offline. Server operations recheck the session. */}
     }
-    if(!session && storyboardPage)boardSession().then(data=>{if(live)set(data)}).catch(err=>{if(live)fail(err.message)})
+    if(!session && (storyboardPage||musicPage))boardSession().then(data=>{if(live)set(data)}).catch(err=>{if(live)fail(err.message)})
     else if(!session) api().then(async data=>{
       const local=await cache(data.actor.id).catch(()=>({last:{},docs:[]}))
       if(live)set({...data,local})
@@ -58,7 +60,8 @@ function App(){
     return ()=>{live=false;window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);window.removeEventListener('storage',check)}
   },[session])
   if(error||!session)return <main className="gate"><Clapperboard/><h2>{error||'正在载入工作室…'}</h2>
-    {error&&<a href={storyboardPage?'/account?next='+encodeURIComponent(location.pathname+location.search):'/account'}>前往账号中心 →</a>}</main>
+    {error&&<a href={storyboardPage||musicPage?'/account?next='+encodeURIComponent(location.pathname+location.search):'/account'}>前往账号中心 →</a>}</main>
+  if(musicPage)return <React.Suspense fallback={<main className="gate">正在打开地图配乐…</main>}><MapMusic actor={session.actor}/></React.Suspense>
   if(storyboardPage)return <Storyboard actor={session.actor}/>
   return <Studio {...session}/>
 }
@@ -295,6 +298,7 @@ function Studio({actor,docs,local}){
     {!c?<main className="home">
       <small>ISSANE　/　VIDEO STUDIO</small>
       <h1>选择视频形式</h1>
+      {admin&&<a href="?map-music" style={{color:'var(--lime)',marginBottom:18,minHeight:42}}>地图配乐 · 十六档试听与编辑 <ArrowUpRight/></a>}
       <div className={admin?'covers with-board':'covers'}>{Object.entries(formats).map(([f,title],j)=>{
         const config=primary(f).config,script=config.scripts[0]
         const look=playbackConfig(config,script)

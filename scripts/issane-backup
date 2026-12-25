@@ -163,7 +163,7 @@ def create():
             "storyFiles": story_files, "storyCounts": table_counts(root / ACCOUNT_DATABASE, ("story_runs",)),
             "sqliteSnapshots": databases, "quizCounts": table_counts(root / ACCOUNT_DATABASE, ("quiz_papers", "quiz_runs", "quiz_reviews", "quiz_marks")),
             "deskCounts": table_counts(root / ACCOUNT_DATABASE, ("fu_tables", "fu_archives", "fu_members", "fu_assets")),
-            "videoCounts": table_counts(root / ACCOUNT_DATABASE, ("video_configs", "video_defaults", "video_storyboards")),
+            "videoCounts": table_counts(root / ACCOUNT_DATABASE, ("video_configs", "video_defaults", "video_storyboards", "video_map_music")),
             "videoFiles": sorted(p.name for p in (root / ACCOUNT_DATABASE).parents[1].joinpath("video-presets").glob("*") if p.is_file()),
             "containers": images.splitlines(),
             "socialFiles": sorted(p.name for p in (root / "var/www/trpg-content/social").glob("*") if p.is_file()),

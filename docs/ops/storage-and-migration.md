@@ -89,6 +89,7 @@ Gateway 在 `shared/analytics/audit.sqlite` 保存访问事件、AI 请求及模
 
 ## 视频·创作
 
+- 管理员地图配乐的初始稿为 `/var/www/trpg-ai-gateway/shared/workbench/video-presets/lotm-map-music.json`，由私有制作仓的 `projects/map-script-board/tools/lotm_site.py` 生成。文件属服务账号、权限 0600，随 workbench 备份，不进入静态资源。个人改动连同所选音频片段写入账号库 `video_map_music`，按账号和版本校验，未保存时读取初始稿。恢复后核对 videoFiles 与 videoCounts.video_map_music，再登录验证曲名、缺曲数及试听。
 - 分镜编辑的稿件单独保存在 `shared/workbench/accounts/accounts.sqlite` 的 `video_storyboards` 表，包含稿件 ID、名称、帧率、镜头、字幕、图片文件名、当前版本和更新时间。目录和正文均仅管理员可读写。恢复后核对备份清单的 `videoCounts.video_storyboards` 并登录查看一份稿件。请另存本机图片目录，恢复后按文件名关联。不要把分镜稿放进 video-presets 或公开静态目录。
 - 登录可读的初始配置、故事和压缩音轨在 `/var/www/trpg-ai-gateway/shared/workbench/video-presets/`，含 `defaults.json` 和 8 个 MP3。文件通过登录网关提供。部署代码时保留此目录，勿复制到主站或公开 Git。
 - 仅 KP 可更新的配置、内含脚本和锁版快照保存在 `shared/workbench/accounts/accounts.sqlite` 的 `video_configs`，每种形式的默认配置在 `video_defaults`。快照记录锁版账号、时间、参数和内容及成片摘要。新机器要同时恢复账号库和完整初始素材目录。备份清单的 `videoCounts` 与 `videoFiles` 可用于核对。
